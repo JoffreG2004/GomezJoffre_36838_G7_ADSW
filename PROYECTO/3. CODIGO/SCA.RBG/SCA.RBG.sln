@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SCA.Datos", "SCA.Datos\SCA.Datos.csproj", "{02F70BA8-7C8B-4C39-A5AC-799FCFB27770}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SCA.Logica", "SCA.Logica\SCA.Logica.csproj", "{33344B4D-C739-4257-8674-2E8583DBFFC2}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SCA.Presentacion", "SCA.Presentacion\SCA.Presentacion.csproj", "{390B4B3B-1856-4E57-B2E5-F39CCC1ABAFF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{02F70BA8-7C8B-4C39-A5AC-799FCFB27770}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{02F70BA8-7C8B-4C39-A5AC-799FCFB27770}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{02F70BA8-7C8B-4C39-A5AC-799FCFB27770}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{02F70BA8-7C8B-4C39-A5AC-799FCFB27770}.Release|Any CPU.Build.0 = Release|Any CPU
+		{33344B4D-C739-4257-8674-2E8583DBFFC2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{33344B4D-C739-4257-8674-2E8583DBFFC2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{33344B4D-C739-4257-8674-2E8583DBFFC2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{33344B4D-C739-4257-8674-2E8583DBFFC2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{390B4B3B-1856-4E57-B2E5-F39CCC1ABAFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{390B4B3B-1856-4E57-B2E5-F39CCC1ABAFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{390B4B3B-1856-4E57-B2E5-F39CCC1ABAFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{390B4B3B-1856-4E57-B2E5-F39CCC1ABAFF}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

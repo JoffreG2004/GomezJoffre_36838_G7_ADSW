@@ -1,0 +1,59 @@
+@startuml
+title U2T1 - Arquitectura de tres capas para el CRUD Estudiante (G7)
+
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "presentacion" {
+  class CRUDEstudiantesGUI {
+    - control: ControlEstudiante
+    - onAgregar(e: ActionEvent): void
+    - onActualizar(e: ActionEvent): void
+    - onEliminar(e: ActionEvent): void
+    - actualizarLista(): void
+    + main(args: String[]): void
+  }
+
+  class PruebaCrudEstudiantes {
+    + main(args: String[]): void
+  }
+}
+
+package "logica" {
+  class ControlEstudiante {
+    - repo: RepositorioEstudiante
+    + agregarEstudiante(id: String, nombre: String, edad: int): String
+    + actualizarEstudiante(id: String, nuevoNombre: String, nuevaEdad: int): String
+    + eliminarEstudiante(id: String): String
+    + listarTodos(): List<Estudiante>
+    + validarDatos(id: String, nombre: String, edad: int): boolean
+    - cumpleReglaEliminacion(estudiante: Estudiante): boolean
+  }
+}
+
+package "datos" {
+  class RepositorioEstudiante {
+    - estudiantes: List<Estudiante>
+    + guardar(estudiante: Estudiante): void
+    + buscarPorId(id: String): Estudiante
+    + actualizar(estudiante: Estudiante): void
+    + eliminar(id: String): void
+    + listarTodos(): List<Estudiante>
+    + existeId(id: String): boolean
+  }
+}
+
+package "modelo" {
+  class Estudiante {
+    - id: String
+    - nombre: String
+    - edad: int
+  }
+}
+
+CRUDEstudiantesGUI --> ControlEstudiante : usa
+PruebaCrudEstudiantes --> ControlEstudiante : prueba
+ControlEstudiante --> RepositorioEstudiante : coordina
+ControlEstudiante ..> Estudiante : valida/crea
+RepositorioEstudiante o--> Estudiante : almacena
+@enduml

@@ -1,0 +1,22 @@
+@page
+@model SCA.Presentacion.Pages.Acceso.IndexModel
+@{ ViewData["Title"] = "Acceder"; }
+<div class="card login">
+    <h1>Acceder al sistema</h1>
+    <p class="sub">CU-06. Ingresa con el correo autorizado por RBG.</p>
+    @if (Model.Error != null) { <div class="aviso bad">@Model.Error</div> }
+    <form method="post">
+        <label for="correo">Correo</label>
+        <input id="correo" asp-for="Correo" type="email" autocomplete="username" />
+        <label for="clave">Contraseña</label>
+        <input id="clave" asp-for="Clave" type="password" autocomplete="current-password" />
+        <button type="submit">Ingresar</button>
+    </form>
+    <div class="demo">
+        <p class="sub" style="margin-top:20px">Cuentas de prueba (contraseña <b>Rbg2026*</b>):</p>
+        @foreach (var c in new[] { "gerente@rbg.com", "supervisor@rbg.com", "logistica@rbg.com", "contable@rbg.com", "carlos.andrade@rbg.com" })
+        {
+            <button type="button" class="sec mini" onclick="document.getElementById('correo').value='@c';document.getElementById('clave').value='Rbg2026*'">@c</button>
+        }
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@page
+@model SCA.Presentacion.Pages.ReportesModel
+@{ ViewData["Title"] = "Reportes de horas"; }
+<h1>CU-02 Generar reportes de horas</h1>
+<p class="sub">Horas de cada persona en el periodo: (salida − entrada) − descanso. Una jornada sin salida no suma horas.</p>
+<form method="get" class="card" style="display:flex;gap:16px;align-items:end;flex-wrap:wrap">
+    <div><label for="desde">Desde</label><input id="desde" type="date" asp-for="Desde" /></div>
+    <div><label for="hasta">Hasta</label><input id="hasta" type="date" asp-for="Hasta" /></div>
+    <button type="submit">Generar</button>
+    <button type="submit" class="sec" name="handler" value="Exportar">Exportar a Excel</button>
+</form>
+@if (Model.Error != null) { <div class="aviso bad">@Model.Error</div> }
+<table>
+    <thead><tr><th>Id</th><th>Nombres</th><th>Jornadas</th><th>Horas</th></tr></thead>
+    <tbody>
+        @foreach (var f in Model.Filas)
+        {
+            <tr><td>@f.IdPersonal</td><td>@f.Nombres</td><td>@f.Jornadas</td><td>@f.Horas.ToString("0.00")</td></tr>
+        }
+    </tbody>
+</table>

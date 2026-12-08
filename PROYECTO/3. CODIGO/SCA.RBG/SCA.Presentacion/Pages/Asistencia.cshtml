@@ -1,0 +1,110 @@
+@page
+@model SCA.Presentacion.Pages.AsistenciaModel
+@{
+    ViewData["Title"] = "Registrar asistencia";
+    var ultima = Model.Hoy.LastOrDefault();
+    bool puntual = Model.Hoy.Any(m => m.Tipo == "Entrada" && m.Puntos == 15);
+    bool completa = Model.Hoy.Count == 4;
+    string estado = Model.Res ?? (ultima != null ? "ok" : "idle");
+}
+<div class="escritorio">
+    <h1>CU-01 Registrar asistencia</h1>
+    <p class="sub">El supervisor escanea el QR de la credencial con su celular. El sistema revisa que el QR esté activo, que la persona tenga una obra vigente y que las marcaciones vayan en orden: entrada, inicio de descanso, fin de descanso y salida.</p>
+</div>
+
+@if (Model.Colaborador == null)
+{
+    <div class="card">No hay colaboradores con un QR activo. Genera uno en <a href="/CodigosQR">CU-03 Códigos QR</a>.</div>
+}
+else
+{
+    <div class="stage">
+        <div class="escritorio">
+            <form method="get" class="card" style="max-width:380px;margin:0 auto 18px">
+                <label for="colaborador">Colaborador</label>
+                <select id="colaborador" name="colaborador" onchange="this.form.submit()">
+                    @foreach (var c in Model.Colaboradores)
+                    {
+                        <option value="@c.Id" selected="@(c.Id == Model.Colaborador.Id)">@c.Nombres</option>
+                    }
+                </select>
+            </form>
+            <div class="credencial">
+                <div class="cred-top"><b>RBG · Credencial</b><span>QR @Model.QR!.Estado</span></div>
+                <div class="cred-body">
+                    <div class="qr">@Html.Raw(Model.SvgQR)</div>
+                    <h3 style="margin-top:12px">@Model.Colaborador.Nombres</h3>
+                    <p class="meta">@Model.Colaborador.TipoPersonal · @Model.Colaborador.Funcion</p>
+                    <div class="tok">Token: @Model.QR.Token</div>
+                </div>
+            </div>
+            <p class="meta" style="text-align:center;margin-top:12px">Escanéalo con la cámara del celular (misma red wifi) o usa el botón.</p>
+            <form method="post" asp-page-handler="Escanear" style="text-align:center">
+                <input type="hidden" name="token" value="@Model.QR.Token" />
+                <input type="hidden" name="colaborador" value="@Model.Colaborador.Id" />
+                <button type="submit">Escanear QR</button>
+            </form>
+        </div>
+
+        <div class="celular">
+            <div class="pantalla">
+                <div class="app-top">
+                    <small>Celular del Supervisor</small>
+                    <b>@Model.Colaborador.Nombres</b>
+                    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px">
+                        <span>@Model.Nivel</span><span class="pts">@Model.PuntosTotales pts</span>
+                    </div>
+                </div>
+                <div class="res @estado">
+                    @if (estado == "idle")
+                    {
+                        <div class="icono">?</div>
+                        <h2>Esperando escaneo</h2>
+                        <p>Todavía no hay marcaciones hoy.</p>
+                    }
+                    else if (Model.Res != null)
+                    {
+                        <div class="icono">@(estado == "ok" ? "✓" : "✕")</div>
+                        <h2>@Model.ResTitulo</h2>
+                        <p>@Model.ResDetalle</p>
+                        @if (estado == "ok") { <div class="grande">+@Model.ResPuntos pts</div> }
+                    }
+                    else
+                    {
+                        <div class="icono">✓</div>
+                        <h2>Última marcación</h2>
+                        <div class="grande">@ultima!.Tipo</div>
+                        <p>@ultima.FechaHora.ToString("HH:mm") · +@ultima.Puntos pts</p>
+                    }
+                </div>
+                <div class="pasos">
+                    @for (int i = 0; i < ControlAsistencia.Secuencia.Length; i++)
+                    {
+                        var m = i < Model.Hoy.Count ? Model.Hoy[i] : null;
+                        <div class="paso @(m != null ? "hecho" : "")"><b>@(m?.FechaHora.ToString("HH:mm") ?? "--:--")</b>@ControlAsistencia.Secuencia[i]</div>
+                    }
+                </div>
+                <div class="medallas">
+                    <span class="medalla @(puntual ? "on" : "")">Llegada puntual</span>
+                    <span class="medalla @(completa ? "on" : "")">Jornada completa</span>
+                    <span class="medalla @(Model.PuntosTotales >= 60 ? "on" : "")">Nivel Oficial</span>
+                </div>
+            </div>
+            <div class="vivo escritorio"><i></i>En vivo: se actualiza cuando se escanea desde el celular</div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (!Model.DesdeCelular)
+    {
+        <script>
+            // Cada 3 segundos pregunta si hubo una marcación nueva (por ejemplo, desde el celular) y recarga la pantalla.
+            const ultima = "@Model.UltimaId";
+            setInterval(async () => {
+                const r = await fetch("/api/ultima-marcacion");
+                if ((await r.text()) !== ultima) location.reload();
+            }, 3000);
+        </script>
+    }
+}

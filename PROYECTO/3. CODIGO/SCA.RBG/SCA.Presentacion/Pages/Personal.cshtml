@@ -1,0 +1,32 @@
+@page
+@model SCA.Presentacion.Pages.PersonalModel
+@{ ViewData["Title"] = "Personal de obra"; }
+<h1>CU-04 Gestionar personal de obra</h1>
+<p class="sub">Registrar a una persona no crea su cuenta. Las personas no se eliminan: se inactivan y se pueden reactivar.</p>
+<div class="grid2" style="grid-template-columns:minmax(280px,1fr) 2fr">
+    <form method="post" asp-page-handler="Registrar" class="card">
+        <h2>Registrar</h2>
+        <label for="nombres">Nombres completos</label><input id="nombres" name="nombres" />
+        <label for="documento">Cédula o pasaporte</label><input id="documento" name="documento" />
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo"><option>Colaborador</option><option>Supervisor</option></select>
+        <label for="funcion">Función</label><input id="funcion" name="funcion" placeholder="Albañilería, electricidad..." />
+        <button type="submit">Registrar</button>
+    </form>
+    <div class="card">
+        <h2>Personal registrado</h2>
+        <table>
+            <thead><tr><th>Id</th><th>Nombres</th><th>Documento</th><th>Tipo</th><th>Función</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var p in Model.Fachada.ListarPersonal())
+                {
+                    <tr>
+                        <td>@p.Id</td><td>@p.Nombres</td><td>@p.Documento</td><td>@p.TipoPersonal</td><td>@p.Funcion</td>
+                        <td><span class="estado @p.Estado">@p.Estado</span></td>
+                        <td><form method="post" asp-page-handler="Estado"><input type="hidden" name="idPersonal" value="@p.Id" /><button class="mini sec">@(p.Estado == "Activo" ? "Inactivar" : "Reactivar")</button></form></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

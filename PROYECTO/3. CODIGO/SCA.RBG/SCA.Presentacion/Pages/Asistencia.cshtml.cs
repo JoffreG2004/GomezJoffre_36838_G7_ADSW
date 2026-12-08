@@ -1,0 +1,74 @@
+using Microsoft.AspNetCore.Mvc;
+using SCA.Datos.Entidades;
+using SCA.Logica.Controles;
+using SCA.Logica.Fachada;
+using SCA.Presentacion.Utilidades;
+
+namespace SCA.Presentacion.Pages;
+
+/// <summary>
+/// CU-01 Registrar asistencia. A la izquierda la credencial con el QR del colaborador
+/// y a la derecha el celular del supervisor con el resultado de la marcación.
+/// </summary>
+public class AsistenciaModel : PaginaBase
+{
+    public AsistenciaModel(FachadaSCA fachada) : base(fachada) { }
+
+    public List<PersonalObra> Colaboradores { get; private set; } = new();
+    public PersonalObra? Colaborador { get; private set; }
+    public CodigoQR? QR { get; private set; }
+    public string? SvgQR { get; private set; }
+    public List<MarcacionAsistencia> Hoy { get; private set; } = new();
+    public int PuntosTotales { get; private set; }
+    public string Nivel { get; private set; } = "";
+    public string UltimaId { get; private set; } = "";
+    public bool DesdeCelular { get; private set; }
+
+    [TempData] public string? Res { get; set; }          // "ok" o "bad"
+    [TempData] public string? ResTitulo { get; set; }
+    [TempData] public string? ResDetalle { get; set; }
+    [TempData] public int ResPuntos { get; set; }
+
+    public IActionResult OnGet(string? colaborador, string? token, bool celular = false)
+    {
+        // Se abrió desde el celular al escanear el QR: se registra y se recarga para no repetir la marcación.
+        if (!string.IsNullOrEmpty(token))
+        {
+            var personaQR = Registrar(token);
+            return RedirectToPage(new { colaborador = personaQR, celular = true });
+        }
+
+        DesdeCelular = celular;
+        if (celular) ViewData["Solo"] = "solo";
+
+        Colaboradores = fachada.ListarPersonal().Where(p => p.TipoPersonal == "Colaborador" && fachada.QRActivo(p.Id) != null).ToList();
+        Colaborador = Colaboradores.FirstOrDefault(p => p.Id == colaborador) ?? Colaboradores.FirstOrDefault();
+        if (Colaborador != null)
+        {
+            QR = fachada.QRActivo(Colaborador.Id);
+            SvgQR = GeneradorQR.Svg(GeneradorQR.EnlaceAsistencia(Request, QR!.Token));
+            Hoy = fachada.MarcacionesDeHoy(Colaborador.Id);
+            PuntosTotales = fachada.ConsultarHistorial(Colaborador.Id, null).Sum(m => m.Puntos);
+            Nivel = ControlHistorial.Nivel(PuntosTotales);
+        }
+        UltimaId = fachada.UltimaMarcacionId();
+        return Page();
+    }
+
+    /// <summary>Botón "Escanear QR" de la computadora: simula al supervisor escaneando la credencial.</summary>
+    public IActionResult OnPostEscanear(string token, string colaborador)
+    {
+        Registrar(token);
+        return RedirectToPage(new { colaborador });
+    }
+
+    private string? Registrar(string token)
+    {
+        var r = fachada.RegistrarAsistencia(token);
+        Res = r.Exito ? "ok" : "bad";
+        ResTitulo = r.Exito ? "Marcación aprobada" : "Marcación rechazada";
+        ResDetalle = r.Mensaje;
+        ResPuntos = r.Dato?.Puntos ?? 0;
+        return r.Dato?.IdPersonal ?? fachada.ListarQR().FirstOrDefault(q => q.Token == token)?.IdPersonal;
+    }
+}

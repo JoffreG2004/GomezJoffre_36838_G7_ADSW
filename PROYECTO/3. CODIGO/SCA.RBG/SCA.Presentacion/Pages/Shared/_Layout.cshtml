@@ -1,0 +1,57 @@
+@inject SCA.Logica.Fachada.FachadaSCA Fachada
+@{
+    var ruta = Context.Request.Path.Value ?? "/";
+    var correo = Context.Session.GetString("Correo");
+    var rol = Context.Session.GetString("Rol");
+    string Activo(string r) => ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase) && (r != "/" || ruta == "/") ? "on" : "";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · SCA RBG</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="@(ViewData["Solo"] as string)">
+    <header class="top">
+        <div class="wrap top-row">
+            <a class="marca" href="/"><b>SCA</b> RBG <span>Control de asistencia</span></a>
+            @if (correo != null)
+            {
+                <div class="usuario">
+                    <span class="chip datos" title="Repositorio activo del patrón Bridge">Datos: @Fachada.OrigenDatos</span>
+                    <span>@correo · <b>@rol</b></span>
+                    <a href="/Acceso/Clave">Contraseña</a>
+                    <a href="/Acceso/Salir">Salir</a>
+                </div>
+            }
+        </div>
+        @if (correo != null)
+        {
+            <nav class="wrap menu">
+                <a class="@Activo("/")" href="/">Tablero</a>
+                <a class="@Activo("/Asistencia")" href="/Asistencia">CU-01 Asistencia</a>
+                <a class="@Activo("/Reportes")" href="/Reportes">CU-02 Reportes</a>
+                <a class="@Activo("/CodigosQR")" href="/CodigosQR">CU-03 Códigos QR</a>
+                <a class="@Activo("/Personal")" href="/Personal">CU-04 Personal</a>
+                <a class="@Activo("/Obras")" href="/Obras">CU-05 Obras</a>
+                <a class="@Activo("/Novedades")" href="/Novedades">CU-07 Novedades</a>
+                <a class="@Activo("/Usuarios")" href="/Usuarios">CU-08 Usuarios</a>
+                <a class="@Activo("/Historial")" href="/Historial">CU-09 Historial</a>
+            </nav>
+        }
+    </header>
+    <main class="wrap">
+        @if (TempData["Mensaje"] is string m)
+        {
+            <div class="aviso @((TempData["MensajeOk"] as bool?) == true ? "ok" : "bad")">@m</div>
+        }
+        @RenderBody()
+    </main>
+    <footer class="wrap pie">SCA RBG · Grupo 7 · NRC 36838 · Arquitectura de 3 capas con los patrones Fachada y Bridge · .NET 8</footer>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

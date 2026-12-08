@@ -1,0 +1,51 @@
+@page
+@model SCA.Presentacion.Pages.CodigosQRModel
+@{
+    ViewData["Title"] = "Códigos QR";
+    var colaboradores = Model.Fachada.ListarPersonal().Where(p => p.TipoPersonal == "Colaborador").ToList();
+}
+<h1>CU-03 Gestionar códigos QR</h1>
+<p class="sub">Cada colaborador tiene un solo QR activo. Al generar uno nuevo, el anterior queda inactivo y ya no sirve para marcar.</p>
+<div class="grid3">
+    @foreach (var c in colaboradores)
+    {
+        var qr = Model.Fachada.QRActivo(c.Id);
+        <div class="credencial">
+            <div class="cred-top"><b>@c.Nombres</b><span>@(qr == null ? "Sin QR" : "QR Activo")</span></div>
+            <div class="cred-body">
+                @if (qr != null)
+                {
+                    <div class="qr">@Html.Raw(GeneradorQR.Svg(GeneradorQR.EnlaceAsistencia(Request, qr.Token)))</div>
+                    <div class="tok">@qr.Token · @qr.FechaGeneracion.ToString("dd/MM/yyyy")</div>
+                }
+                else
+                {
+                    <p class="meta">@(c.Estado == "Activo" ? "Todavía no tiene un QR activo." : "Persona inactiva.")</p>
+                }
+                <form method="post" asp-page-handler="Generar" style="display:inline">
+                    <input type="hidden" name="idPersonal" value="@c.Id" />
+                    <button type="submit">@(qr == null ? "Generar QR" : "Reemplazar")</button>
+                </form>
+                @if (qr != null)
+                {
+                    <form method="post" asp-page-handler="Desactivar" style="display:inline">
+                        <input type="hidden" name="idQR" value="@qr.Id" />
+                        <button type="submit" class="sec">Desactivar</button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+</div>
+<div class="card" style="margin-top:22px">
+    <h2>Historial de códigos</h2>
+    <table>
+        <thead><tr><th>Id</th><th>Colaborador</th><th>Token</th><th>Generado</th><th>Estado</th></tr></thead>
+        <tbody>
+            @foreach (var q in Model.Fachada.ListarQR().OrderByDescending(q => q.FechaGeneracion))
+            {
+                <tr><td>@q.Id</td><td>@Model.Fachada.NombreDe(q.IdPersonal)</td><td>@q.Token</td><td>@q.FechaGeneracion.ToString("dd/MM/yyyy HH:mm")</td><td><span class="estado @q.Estado">@q.Estado</span></td></tr>
+            }
+        </tbody>
+    </table>
+</div>

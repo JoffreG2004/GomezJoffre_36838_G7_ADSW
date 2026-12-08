@@ -1,0 +1,101 @@
+@startuml
+title Práctica 2 - Patrón Observer: Estudiante (G7)
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassBorderColor #1F3A5F
+skinparam ClassHeaderBackgroundColor #D9E2F3
+skinparam ArrowColor #1F3A5F
+set separator none
+
+package "observer.presentacion" {
+  class ConsolaEstudiante <<Cliente>> {
+    - control : ControlEstudiante
+    - entrada : Scanner
+    - observadores : List<Observador>
+    - vistaPromedio : Observador
+    - vistaResultado : Observador
+    + iniciar() : void
+    - ingresarEstudiante() : void
+    - cambiarVistaResultado() : void
+    - leerNota(nombre : String) : double
+    - leer() : String
+    + {static} main(args : String[]) : void
+  }
+}
+
+package "observer.logica" {
+  class ControlEstudiante {
+    - {static} FORMATO_EMAIL : String
+    - estudiantes : List<Estudiante>
+    + validarDatos(id : String, apellidos : String, nombres : String, email : String) : void
+    + registrar(estudiante : Estudiante) : void
+    + consultar(id : String) : Estudiante
+    + listar() : List<Estudiante>
+    + actualizar(id : String, notaP1 : double, notaP2 : double, notaP3 : double) : void
+    + eliminar(id : String) : boolean
+    - vacio(texto : String) : boolean
+  }
+}
+
+package "observer.observador" {
+  interface Sujeto <<Subject>> {
+    + agregarObservador(observador : Observador) : void
+    + quitarObservador(observador : Observador) : void
+    + notificarObservadores() : void
+  }
+  interface Observador <<Observer>> {
+    + actualizar(estudiante : Estudiante) : void
+  }
+  class VistaPromedio <<ConcreteObserver>> {
+    + actualizar(estudiante : Estudiante) : void
+  }
+  class VistaResultado <<ConcreteObserver>> {
+    + actualizar(estudiante : Estudiante) : void
+  }
+}
+
+package "observer.modelo" {
+  class Estudiante <<ConcreteSubject>> {
+    + {static} NOTA_APROBACION : double = 14.0
+    - id : String
+    - apellidos : String
+    - nombres : String
+    - email : String
+    - notaP1 : double
+    - notaP2 : double
+    - notaP3 : double
+    - observadores : List<Observador>
+    + Estudiante(id : String, apellidos : String, nombres : String, email : String)
+    + agregarObservador(observador : Observador) : void
+    + quitarObservador(observador : Observador) : void
+    + notificarObservadores() : void
+    + setNotas(notaP1 : double, notaP2 : double, notaP3 : double) : void
+    + calcularPromedio() : double
+    + estaAprobado() : boolean
+    - validarNota(nombre : String, nota : double) : void
+    + getId() : String
+    + getApellidos() : String
+    + getNombres() : String
+    + getEmail() : String
+    + getNotaP1() : double
+    + getNotaP2() : double
+    + getNotaP3() : double
+    + setApellidos(apellidos : String) : void
+    + setNombres(nombres : String) : void
+    + setEmail(email : String) : void
+  }
+}
+
+Sujeto <|.. Estudiante
+Observador <|.. VistaPromedio
+Observador <|.. VistaResultado
+Estudiante o--> "0..*" Observador : observadores
+ConsolaEstudiante --> "1" ControlEstudiante
+ConsolaEstudiante --> "0..*" Observador : registra
+ControlEstudiante o--> "0..*" Estudiante : estudiantes
+VistaPromedio ..> Estudiante : calcularPromedio()
+VistaResultado ..> Estudiante : estaAprobado()
+@enduml

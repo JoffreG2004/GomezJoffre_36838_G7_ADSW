@@ -1,0 +1,47 @@
+@page
+@model SCA.Presentacion.Pages.UsuariosModel
+@{
+    ViewData["Title"] = "Usuarios y roles";
+    var roles = Model.Fachada.ListarRoles();
+}
+<h1>CU-08 Gestionar usuarios y roles</h1>
+<p class="sub">Cada cuenta tiene un único rol. Las cuentas nuevas reciben la clave temporal Rbg2026*.</p>
+<div class="grid2">
+    <form method="post" asp-page-handler="Usuario" class="card">
+        <h2>Crear cuenta</h2>
+        <label for="correo">Correo</label><input id="correo" name="correo" type="email" />
+        <label for="rol">Rol</label>
+        <select id="rol" name="rol">@foreach (var r in roles.Where(r => r.Estado == "Activo")) { <option>@r.Nombre</option> }</select>
+        <label for="idPersonal">Persona vinculada (opcional)</label>
+        <select id="idPersonal" name="idPersonal"><option value="">Cuenta administrativa</option>
+            @foreach (var p in Model.Fachada.ListarPersonal()) { <option value="@p.Id">@p.Nombres</option> }
+        </select>
+        <button type="submit">Crear cuenta</button>
+    </form>
+    <form method="post" asp-page-handler="Rol" class="card">
+        <h2>Crear rol</h2>
+        <label for="nombre">Nombre</label><input id="nombre" name="nombre" />
+        <label for="descripcion">Descripción</label><textarea id="descripcion" name="descripcion"></textarea>
+        <button type="submit">Crear rol</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Cuentas</h2>
+    <table>
+        <thead><tr><th>Id</th><th>Correo</th><th>Rol</th><th>Persona</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var u in Model.Fachada.ListarUsuarios())
+            {
+                <tr><td>@u.Id</td><td>@u.Correo</td><td>@u.Rol</td><td>@(string.IsNullOrEmpty(u.IdPersonal) ? "—" : Model.Fachada.NombreDe(u.IdPersonal))</td><td><span class="estado @u.Estado">@u.Estado</span></td>
+                    <td><form method="post" asp-page-handler="Estado"><input type="hidden" name="idUsuario" value="@u.Id" /><button class="mini sec">@(u.Estado == "Activa" ? "Inactivar" : "Reactivar")</button></form></td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="card">
+    <h2>Roles</h2>
+    <table>
+        <thead><tr><th>Id</th><th>Nombre</th><th>Descripción</th><th>Estado</th></tr></thead>
+        <tbody>@foreach (var r in roles) { <tr><td>@r.Id</td><td>@r.Nombre</td><td>@r.Descripcion</td><td><span class="estado @r.Estado">@r.Estado</span></td></tr> }</tbody>
+    </table>
+</div>

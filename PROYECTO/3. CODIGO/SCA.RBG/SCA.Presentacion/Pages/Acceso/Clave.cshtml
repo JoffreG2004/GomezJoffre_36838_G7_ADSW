@@ -1,0 +1,14 @@
+@page
+@model SCA.Presentacion.Pages.Acceso.ClaveModel
+@{ ViewData["Title"] = "Cambiar contraseña"; }
+<div class="card login">
+    <h1>Cambiar contraseña</h1>
+    <p class="sub">CU-06. Mínimo 8 caracteres, una mayúscula y un número.</p>
+    <form method="post">
+        <label for="actual">Contraseña actual</label>
+        <input id="actual" name="actual" type="password" autocomplete="current-password" />
+        <label for="nueva">Nueva contraseña</label>
+        <input id="nueva" name="nueva" type="password" autocomplete="new-password" />
+        <button type="submit">Guardar</button>
+    </form>
+</div>

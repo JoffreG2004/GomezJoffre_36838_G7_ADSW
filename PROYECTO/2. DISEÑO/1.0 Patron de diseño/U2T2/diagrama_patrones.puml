@@ -1,0 +1,97 @@
+@startuml
+title U2T2 - Bridge, Fachada y Observer en el CRUD Estudiante (G7)
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+package "presentacion" {
+  class CRUDEstudiantesGUI <<Concrete Observer>> {
+    - fachada: FachadaEstudiante
+    + actualizar(): void
+  }
+  abstract class PantallaPatron <<Concrete Observer>> {
+    - fachada: FachadaEstudiante
+    + actualizar(): void
+  }
+  class PantallaBridge
+  class PantallaFachada
+  class PantallaObserver
+  class PruebaCrudEstudiantes
+  class PruebaPatrones
+  class EstudianteUI {
+    - servicio: EstudianteServicio
+  }
+}
+package "fachada" {
+  class FachadaEstudiante <<Facade>> {
+    - control: ControlEstudiante
+    + agregarEstudiante(id: String, nombre: String, edad: int): String
+    + actualizarEstudiante(id: String, nombre: String, edad: int): String
+    + eliminarEstudiante(id: String): String
+    + listarTodos(): List<Estudiante>
+    + suscribir(observador: ObservadorEstudiante): void
+  }
+}
+package "observador" {
+  interface SujetoEstudiante <<Subject>> {
+    + agregarObservador(observador: ObservadorEstudiante): void
+    + quitarObservador(observador: ObservadorEstudiante): void
+    + notificarObservadores(): void
+  }
+  interface ObservadorEstudiante <<Observer>> {
+    + actualizar(): void
+  }
+}
+package "logica" {
+  class ControlEstudiante <<Concrete Subject>> {
+    - servicio: EstudianteServicio
+    - observadores: List<ObservadorEstudiante>
+  }
+}
+package "abstraccion" {
+  abstract class EstudianteServicio <<Abstraction>> {
+    # repositorio: EstudianteRepositorio
+  }
+  class EstudianteServicioBasico <<Refined Abstraction>>
+}
+package "implementacion" {
+  interface EstudianteRepositorio <<Implementor>>
+  class EstudianteRepositorioMemoria <<Concrete Implementor>>
+}
+package "modelo" {
+  class Estudiante
+}
+package "traza" {
+  class Traza {
+    + {static} registrar(patron: String, elemento: String, mensaje: String): void
+    + {static} conectar(nuevoDestino: Destino): void
+  }
+}
+class Main
+note bottom of EstudianteUI
+  Prueba por consola solo del Bridge.
+  No forma parte del flujo con la fachada.
+end note
+CRUDEstudiantesGUI --> FachadaEstudiante : usa
+PantallaPatron --> FachadaEstudiante : usa
+PantallaPatron <|-- PantallaBridge
+PantallaPatron <|-- PantallaFachada
+PantallaPatron <|-- PantallaObserver
+PruebaCrudEstudiantes --> FachadaEstudiante : usa
+PruebaPatrones --> FachadaEstudiante : usa
+FachadaEstudiante "1" *-- "1" ControlEstudiante : delega
+SujetoEstudiante <|.. ControlEstudiante
+ObservadorEstudiante <|.. CRUDEstudiantesGUI
+ObservadorEstudiante <|.. PantallaPatron
+ControlEstudiante "1" o--> "0..*" ObservadorEstudiante : notifica
+ControlEstudiante "1" --> "1" EstudianteServicio : usa
+Main ..> EstudianteUI : crea
+EstudianteUI --> EstudianteServicio : usa
+EstudianteServicio <|-- EstudianteServicioBasico
+EstudianteServicio "1" o-right-> "1" EstudianteRepositorio : bridge
+EstudianteRepositorio <|.. EstudianteRepositorioMemoria
+EstudianteRepositorioMemoria "1" --> "0..*" Estudiante : almacena
+FachadaEstudiante ..> Traza : registra
+ControlEstudiante ..> Traza : registra
+EstudianteServicio ..> Traza : registra
+EstudianteRepositorioMemoria ..> Traza : registra
+PantallaPatron ..> Traza : se conecta
+@enduml

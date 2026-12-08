@@ -1,0 +1,55 @@
+@page
+@model SCA.Presentacion.Pages.ObrasModel
+@{
+    ViewData["Title"] = "Obras y asignaciones";
+    var obras = Model.Fachada.ListarObras();
+}
+<h1>CU-05 Gestionar obras y asignaciones</h1>
+<p class="sub">Cada persona puede tener una sola obra vigente. Una obra se finaliza cuando ya no tiene personal asignado.</p>
+<div class="grid2">
+    <form method="post" asp-page-handler="Obra" class="card">
+        <h2>Registrar obra</h2>
+        <label for="nombre">Nombre</label><input id="nombre" name="nombre" />
+        <label for="ubicacion">Ubicación</label><input id="ubicacion" name="ubicacion" />
+        <label for="horaEntrada">Hora de entrada</label><input id="horaEntrada" name="horaEntrada" type="time" value="07:00" />
+        <button type="submit">Registrar obra</button>
+    </form>
+    <form method="post" asp-page-handler="Asignar" class="card">
+        <h2>Asignar personal</h2>
+        <label for="idPersonal">Persona</label>
+        <select id="idPersonal" name="idPersonal">
+            @foreach (var p in Model.Fachada.ListarPersonal().Where(p => p.Estado == "Activo")) { <option value="@p.Id">@p.Nombres</option> }
+        </select>
+        <label for="idObra">Obra</label>
+        <select id="idObra" name="idObra">
+            @foreach (var o in obras.Where(o => o.Estado == "Activa")) { <option value="@o.Id">@o.Nombre</option> }
+        </select>
+        <button type="submit">Asignar</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Obras</h2>
+    <table>
+        <thead><tr><th>Id</th><th>Nombre</th><th>Ubicación</th><th>Entrada</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var o in obras)
+            {
+                <tr><td>@o.Id</td><td>@o.Nombre</td><td>@o.Ubicacion</td><td>@o.HoraEntrada</td><td><span class="estado @o.Estado">@o.Estado</span></td>
+                    <td>@if (o.Estado == "Activa") {<form method="post" asp-page-handler="Finalizar"><input type="hidden" name="idObra" value="@o.Id" /><button class="mini sec">Finalizar</button></form>}</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<div class="card">
+    <h2>Asignaciones vigentes</h2>
+    <table>
+        <thead><tr><th>Id</th><th>Persona</th><th>Obra</th><th>Desde</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var a in Model.Fachada.ListarAsignaciones())
+            {
+                <tr><td>@a.Id</td><td>@Model.Fachada.NombreDe(a.IdPersonal)</td><td>@Model.Fachada.NombreObra(a.IdObra)</td><td>@a.FechaInicio.ToString("dd/MM/yyyy")</td>
+                    <td><form method="post" asp-page-handler="Retirar"><input type="hidden" name="idAsignacion" value="@a.Id" /><button class="mini sec">Retirar</button></form></td></tr>
+            }
+        </tbody>
+    </table>
+</div>

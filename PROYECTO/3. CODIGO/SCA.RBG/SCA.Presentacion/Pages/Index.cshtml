@@ -1,0 +1,39 @@
+@page
+@model SCA.Presentacion.Pages.IndexModel
+@{ ViewData["Title"] = "Tablero"; }
+<h1>Tablero de la obra</h1>
+<p class="sub">Resumen del día. Cada marcación aprobada suma puntos y sube de nivel: Aprendiz, Oficial, Capataz y Maestro de obra.</p>
+
+<div class="grid3" style="margin-bottom:22px">
+    <div class="kpi"><b>@Model.MarcacionesHoy</b>marcaciones hoy</div>
+    <div class="kpi"><b>@Model.PersonalActivo</b>personas activas</div>
+    <div class="kpi"><b>@Model.NovedadesPendientes</b>novedades pendientes</div>
+</div>
+
+<div class="grid2">
+    <div class="card">
+        <h2>Ranking de colaboradores</h2>
+        @foreach (var r in Model.Ranking)
+        {
+            <div class="xp">
+                <div class="xp-row"><b>@r.Nombres</b><span>@r.Nivel · @r.Puntos pts</span></div>
+                <div class="bar"><i style="width:@(IndexModel.Porcentaje(r.Puntos))%"></i></div>
+            </div>
+        }
+        <a class="boton" href="/Asistencia">Registrar asistencia</a>
+    </div>
+    <div class="card">
+        <h2>Casos de uso de nivel 0</h2>
+        <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
+            <a class="cu" href="/Asistencia"><b>CU-01</b><small>Registrar asistencia</small></a>
+            <a class="cu" href="/Reportes"><b>CU-02</b><small>Generar reportes de horas</small></a>
+            <a class="cu" href="/CodigosQR"><b>CU-03</b><small>Gestionar códigos QR</small></a>
+            <a class="cu" href="/Personal"><b>CU-04</b><small>Gestionar personal de obra</small></a>
+            <a class="cu" href="/Obras"><b>CU-05</b><small>Gestionar obras y asignaciones</small></a>
+            <a class="cu" href="/Acceso/Clave"><b>CU-06</b><small>Acceder al sistema</small></a>
+            <a class="cu" href="/Novedades"><b>CU-07</b><small>Gestionar novedades</small></a>
+            <a class="cu" href="/Usuarios"><b>CU-08</b><small>Gestionar usuarios y roles</small></a>
+            <a class="cu" href="/Historial"><b>CU-09</b><small>Consultar asistencia</small></a>
+        </div>
+    </div>
+</div>

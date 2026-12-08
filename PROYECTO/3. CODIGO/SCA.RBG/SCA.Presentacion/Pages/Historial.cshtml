@@ -1,0 +1,23 @@
+@page
+@model SCA.Presentacion.Pages.HistorialModel
+@{ ViewData["Title"] = "Historial"; }
+<h1>CU-09 Consultar asistencia e historial</h1>
+<p class="sub">Todas las marcaciones con su hora, modalidad y puntos ganados.</p>
+<form method="get" class="card" style="display:flex;gap:16px;align-items:end;flex-wrap:wrap">
+    <div><label for="persona">Persona</label>
+        <select id="persona" asp-for="IdPersonal"><option value="">Todas</option>
+            @foreach (var p in Model.Fachada.ListarPersonal()) { <option value="@p.Id">@p.Nombres</option> }
+        </select></div>
+    <div><label for="fecha">Fecha</label><input id="fecha" type="date" asp-for="Fecha" /></div>
+    <button type="submit">Consultar</button>
+</form>
+<table>
+    <thead><tr><th>Id</th><th>Persona</th><th>Obra</th><th>Tipo</th><th>Fecha y hora</th><th>Modalidad</th><th>Puntos</th></tr></thead>
+    <tbody>
+        @foreach (var m in Model.Marcaciones)
+        {
+            <tr><td>@m.Id</td><td>@Model.Fachada.NombreDe(m.IdPersonal)</td><td>@Model.Fachada.NombreObra(m.IdObra)</td><td>@m.Tipo</td><td>@m.FechaHora.ToString("dd/MM/yyyy HH:mm")</td><td>@m.Modalidad</td><td>+@m.Puntos</td></tr>
+        }
+        @if (Model.Marcaciones.Count == 0) { <tr><td colspan="7">No hay marcaciones con esos filtros.</td></tr> }
+    </tbody>
+</table>

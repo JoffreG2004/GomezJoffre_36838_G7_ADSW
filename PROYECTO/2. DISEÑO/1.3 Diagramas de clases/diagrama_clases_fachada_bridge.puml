@@ -1,0 +1,84 @@
+@startuml
+title SCA RBG - Clases de los patrones Fachada y Bridge
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+
+package "SCA.Presentacion" #FFF3C4 {
+  abstract class PaginaBase {
+    # fachada : FachadaSCA
+  }
+  class AsistenciaModel
+  class PersonalModel
+  class "... 7 pantallas más" as Otras
+  PaginaBase <|-- AsistenciaModel
+  PaginaBase <|-- PersonalModel
+  PaginaBase <|-- Otras
+}
+
+package "SCA.Logica" #E3F2FD {
+  class FachadaSCA <<Facade>> {
+    + RegistrarAsistencia(token)
+    + GenerarReporte(desde, hasta)
+    + GenerarQR(idPersonal)
+    + RegistrarPersonal(...)
+    + AsignarPersonal(idPersonal, idObra)
+    + IniciarSesion(correo, clave)
+    + ReportarNovedad(...)
+    + RegistrarUsuario(...)
+    + ConsultarHistorial(...)
+  }
+  class ControlAsistencia
+  class ControlReportes
+  class ControlQR
+  class ControlPersonal
+  class ControlObras
+  class ControlAcceso
+  class ControlNovedades
+  class ControlUsuariosRoles
+  class ControlHistorial
+
+  abstract class "Servicio<T>" as Servicio <<Abstraction>> {
+    # repositorio : IRepositorio<T>
+    + {abstract} Agregar(entidad) : bool
+    + {abstract} Actualizar(entidad) : bool
+    + Listar() : List<T>
+    + Buscar(id) : T
+  }
+  class "ServicioBasico<T>" as ServicioBasico <<RefinedAbstraction>>
+  Servicio <|-- ServicioBasico
+}
+
+package "SCA.Datos" #E8F5E9 {
+  interface "IRepositorio<T>" as IRepositorio <<Implementor>> {
+    + Agregar(entidad)
+    + Listar() : List<T>
+    + BuscarPorId(id) : T
+    + Actualizar(entidad)
+  }
+  class "RepositorioMemoria<T>" as RepositorioMemoria <<ConcreteImplementor>> {
+    - datos : List<T>
+  }
+  class "RepositorioExcel<T>" as RepositorioExcel <<ConcreteImplementor>> {
+    - rutaArchivo : string
+  }
+  IRepositorio <|.. RepositorioMemoria
+  IRepositorio <|.. RepositorioExcel
+}
+
+PaginaBase --> FachadaSCA : usa
+FachadaSCA --> ControlAsistencia
+FachadaSCA --> ControlReportes
+FachadaSCA --> ControlQR
+FachadaSCA --> ControlPersonal
+FachadaSCA --> ControlObras
+FachadaSCA --> ControlAcceso
+FachadaSCA --> ControlNovedades
+FachadaSCA --> ControlUsuariosRoles
+FachadaSCA --> ControlHistorial
+ControlAsistencia --> Servicio
+ControlPersonal --> Servicio
+ControlHistorial --> Servicio
+Servicio o--> IRepositorio : puente
+@enduml

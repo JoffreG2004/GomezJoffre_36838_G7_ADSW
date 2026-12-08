@@ -1,0 +1,37 @@
+@page
+@model SCA.Presentacion.Pages.NovedadesModel
+@{ ViewData["Title"] = "Novedades"; }
+<h1>CU-07 Gestionar novedades y correcciones</h1>
+<p class="sub">El colaborador o el supervisor reporta, y el Gerente General aprueba o rechaza. El registro original nunca se elimina.</p>
+<div class="grid2" style="grid-template-columns:minmax(280px,1fr) 2fr">
+    <form method="post" asp-page-handler="Reportar" class="card">
+        <h2>Reportar</h2>
+        <label for="idPersonal">Persona</label>
+        <select id="idPersonal" name="idPersonal">
+            @foreach (var p in Model.Fachada.ListarPersonal()) { <option value="@p.Id">@p.Nombres</option> }
+        </select>
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo"><option>Novedad</option><option>Corrección</option></select>
+        <label for="descripcion">Descripción</label><textarea id="descripcion" name="descripcion"></textarea>
+        <button type="submit">Enviar</button>
+    </form>
+    <div class="card">
+        <h2>Solicitudes</h2>
+        <table>
+            <thead><tr><th>Id</th><th>Persona</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var n in Model.Fachada.ListarNovedades())
+                {
+                    <tr><td>@n.Id</td><td>@Model.Fachada.NombreDe(n.IdPersonal)</td><td>@n.Tipo</td><td>@n.Descripcion</td><td><span class="estado @n.Estado">@n.Estado</span></td>
+                        <td style="white-space:nowrap">
+                            @if (n.Estado == "Pendiente")
+                            {
+                                <form method="post" asp-page-handler="Decidir" style="display:inline"><input type="hidden" name="idNovedad" value="@n.Id" /><input type="hidden" name="aprobar" value="true" /><button class="mini ok">Aprobar</button></form>
+                                <form method="post" asp-page-handler="Decidir" style="display:inline"><input type="hidden" name="idNovedad" value="@n.Id" /><input type="hidden" name="aprobar" value="false" /><button class="mini bad">Rechazar</button></form>
+                            }
+                        </td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,2 +1,10 @@
 # Archivos temporales de Office
 ~$*
+
+# Archivos compilados (Java y .NET)
+*.class
+target/
+bin/
+obj/
+.vs/
+*.user
