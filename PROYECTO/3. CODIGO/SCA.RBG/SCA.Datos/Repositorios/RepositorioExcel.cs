@@ -6,9 +6,12 @@ namespace SCA.Datos.Repositorios;
 
 /// <summary>
 /// BRIDGE - Concrete Implementor 2.
-/// Guarda los datos en un archivo Excel. Cada entidad tiene su propia hoja,
-/// la fila 1 tiene los nombres de las propiedades y cada fila siguiente es un registro.
-/// Los datos se conservan aunque se cierre la aplicación.
+/// Usa un archivo Excel para CARGAR y para GUARDAR los datos:
+///   1. Al crearse, carga en una lista todas las filas de su hoja (CargarDesdeExcel).
+///   2. Cada vez que se agrega o actualiza un registro, cambia la lista y vuelve
+///      a escribir la hoja en el Excel (GuardarEnExcel).
+/// Cada entidad tiene su propia hoja: la fila 1 tiene los nombres de las propiedades
+/// y cada fila siguiente es un registro. Así los datos se conservan al cerrar la aplicación.
 /// </summary>
 public class RepositorioExcel<T> : IRepositorio<T> where T : IEntidad, new()
 {
@@ -16,20 +19,42 @@ public class RepositorioExcel<T> : IRepositorio<T> where T : IEntidad, new()
     private readonly string rutaArchivo;
     private readonly string hoja = typeof(T).Name;                // ejemplo: hoja "PersonalObra"
     private readonly PropertyInfo[] columnas = typeof(T).GetProperties();
+    private readonly List<T> datos;                               // copia en memoria de lo que hay en el Excel
 
     public RepositorioExcel(string rutaArchivo)
     {
         this.rutaArchivo = rutaArchivo;
+        datos = CargarDesdeExcel();
     }
 
     public string Origen => "Excel (" + Path.GetFileName(rutaArchivo) + ")";
 
-    public List<T> Listar()
+    public List<T> Listar() => new List<T>(datos);
+
+    public T? BuscarPorId(string id) => datos.FirstOrDefault(d => d.Id == id);
+
+    public void Agregar(T entidad)
     {
+        datos.Add(entidad);
+        GuardarEnExcel();
+    }
+
+    public void Actualizar(T entidad)
+    {
+        int posicion = datos.FindIndex(d => d.Id == entidad.Id);
+        if (posicion < 0) return;
+        datos[posicion] = entidad;
+        GuardarEnExcel();
+    }
+
+    // ---------------- CARGA: Excel -> lista ----------------
+    private List<T> CargarDesdeExcel()
+    {
+        var resultado = new List<T>();
         lock (candado)
         {
-            using var libro = AbrirLibro();
-            var resultado = new List<T>();
+            if (!File.Exists(rutaArchivo)) return resultado;
+            using var libro = new XLWorkbook(rutaArchivo);
             if (!libro.TryGetWorksheet(hoja, out var ws)) return resultado;
 
             foreach (var fila in ws.RowsUsed().Skip(1))          // la fila 1 es el encabezado
@@ -39,52 +64,32 @@ public class RepositorioExcel<T> : IRepositorio<T> where T : IEntidad, new()
                     columnas[i].SetValue(entidad, Convertir(fila.Cell(i + 1), columnas[i].PropertyType));
                 resultado.Add(entidad);
             }
-            return resultado;
         }
+        return resultado;
     }
 
-    public T? BuscarPorId(string id) => Listar().FirstOrDefault(d => d.Id == id);
-
-    public void Agregar(T entidad)
-    {
-        var todos = Listar();
-        todos.Add(entidad);
-        GuardarTodo(todos);
-    }
-
-    public void Actualizar(T entidad)
-    {
-        var todos = Listar();
-        int posicion = todos.FindIndex(d => d.Id == entidad.Id);
-        if (posicion < 0) return;
-        todos[posicion] = entidad;
-        GuardarTodo(todos);
-    }
-
-    // Vuelve a escribir la hoja completa. Es lo más sencillo para un archivo pequeño.
-    private void GuardarTodo(List<T> todos)
+    // ---------------- GUARDADO: lista -> Excel ----------------
+    // Vuelve a escribir la hoja completa con lo que hay en la lista. Es lo más sencillo para un archivo pequeño.
+    private void GuardarEnExcel()
     {
         lock (candado)
         {
-            using var libro = AbrirLibro();
-            if (libro.TryGetWorksheet(hoja, out var anterior)) anterior.Delete();
-            var ws = libro.Worksheets.Add(hoja);
+            using var libro = File.Exists(rutaArchivo) ? new XLWorkbook(rutaArchivo) : new XLWorkbook();
+            if (libro.TryGetWorksheet(hoja, out var anterior)) anterior.Clear();
+            var ws = anterior ?? libro.Worksheets.Add(hoja);
 
             for (int c = 0; c < columnas.Length; c++)
                 ws.Cell(1, c + 1).Value = columnas[c].Name;
 
-            for (int f = 0; f < todos.Count; f++)
+            for (int f = 0; f < datos.Count; f++)
                 for (int c = 0; c < columnas.Length; c++)
-                    ws.Cell(f + 2, c + 1).Value = XLCellValue.FromObject(columnas[c].GetValue(todos[f]));
+                    ws.Cell(f + 2, c + 1).Value = XLCellValue.FromObject(columnas[c].GetValue(datos[f]));
 
             ws.Row(1).Style.Font.Bold = true;
             ws.Columns().AdjustToContents();
             libro.SaveAs(rutaArchivo);
         }
     }
-
-    private XLWorkbook AbrirLibro() =>
-        File.Exists(rutaArchivo) ? new XLWorkbook(rutaArchivo) : new XLWorkbook();
 
     // Pasa el valor de la celda al tipo de la propiedad (texto, número o fecha).
     private static object? Convertir(IXLCell celda, Type tipo)
