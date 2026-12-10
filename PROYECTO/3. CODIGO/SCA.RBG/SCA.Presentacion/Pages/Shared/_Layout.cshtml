@@ -2,7 +2,23 @@
     var ruta = Context.Request.Path.Value ?? "/";
     var correo = Context.Session.GetString("Correo");
     var rol = Context.Session.GetString("Rol");
-    string Activo(string r) => ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase) && (r != "/" || ruta == "/") ? "on" : "";
+    bool EsActivo(string r) => r == "/" ? ruta == "/" || ruta.StartsWith("/Index", StringComparison.OrdinalIgnoreCase)
+                                        : ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase);
+    string Activo(string r) => EsActivo(r) ? "on" : "";
+    var menu = new (string Ruta, string Nombre)[]
+    {
+        ("/", "Dashboard"),
+        ("/Asistencia", "Escaneo QR"),
+        ("/CodigosQR", "Credenciales QR"),
+        ("/Reportes", "Reportes"),
+        ("/Usuarios", "Usuarios"),
+        ("/Personal", "Personal"),
+        ("/Obras", "Obras"),
+        ("/Novedades", "Novedades"),
+        ("/Historial", "Historial"),
+    };
+    var seccion = menu.FirstOrDefault(x => EsActivo(x.Ruta)).Nombre
+                  ?? (ruta.StartsWith("/Acceso/Clave", StringComparison.OrdinalIgnoreCase) ? "Cuenta" : "SCA RBG");
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -11,45 +27,71 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · SCA RBG</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(ViewData["Solo"] as string)">
-    <header class="top">
-        <div class="wrap top-row">
-            <a class="marca" href="/"><b>SCA</b> RBG <span>Control de asistencia</span></a>
-            @if (correo != null)
-            {
-                <div class="usuario">
-                    <span>@correo · <b>@rol</b></span>
-                    <a href="/Acceso/Clave">Contraseña</a>
-                    <a href="/Acceso/Salir">Salir</a>
-                </div>
-            }
-        </div>
+<body class="@(correo != null ? "app" : "publico") @(ViewData["Solo"] as string)">
+    @if (correo != null)
+    {
+        <aside class="lateral">
+            <a class="marca" href="/">RBG · SCA<small>Sistema web</small></a>
+            <nav class="menu">
+                @foreach (var item in menu)
+                {
+                    <a class="@Activo(item.Ruta)" href="@item.Ruta">@item.Nombre</a>
+                }
+            </nav>
+            <div class="sesion">
+                <small>Usuario autenticado</small>
+                <b>@correo</b>
+                <span>@rol</span>
+            </div>
+        </aside>
+    }
+    <div class="contenido">
         @if (correo != null)
         {
-            <nav class="wrap menu">
-                <a class="@Activo("/")" href="/">Tablero</a>
-                <a class="@Activo("/Asistencia")" href="/Asistencia">Asistencia</a>
-                <a class="@Activo("/Reportes")" href="/Reportes">Reportes</a>
-                <a class="@Activo("/CodigosQR")" href="/CodigosQR">Códigos QR</a>
-                <a class="@Activo("/Personal")" href="/Personal">Personal</a>
-                <a class="@Activo("/Obras")" href="/Obras">Obras</a>
-                <a class="@Activo("/Novedades")" href="/Novedades">Novedades</a>
-                <a class="@Activo("/Usuarios")" href="/Usuarios">Usuarios</a>
-                <a class="@Activo("/Historial")" href="/Historial">Historial</a>
-            </nav>
+            <header class="barra">
+                <a class="atras" href="/" aria-label="Volver al inicio">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                </a>
+                <div class="titulos">
+                    <span class="titulo">@ViewData["Title"]</span>
+                    <small class="subtitulo">@seccion · @rol</small>
+                </div>
+                <div class="usuario">
+                    <a class="pildora" href="/Acceso/Clave">Contraseña</a>
+                    <a class="pildora" href="/Acceso/Salir">Salir</a>
+                </div>
+            </header>
         }
-    </header>
-    <main class="wrap">
-        @if (TempData["Mensaje"] is string m)
+        else
         {
-            <div class="aviso @((TempData["MensajeOk"] as bool?) == true ? "ok" : "bad")">@m</div>
+            <header class="barra publica"><span class="marca">RBG · SCA</span></header>
         }
-        @RenderBody()
-    </main>
-    <footer class="wrap pie">SCA RBG · RBG Ingeniería y Mantenimiento</footer>
+        <main class="wrap">
+            @if (TempData["Mensaje"] is string m)
+            {
+                <div class="aviso @((TempData["MensajeOk"] as bool?) == true ? "ok" : "bad")">@m</div>
+            }
+            @RenderBody()
+        </main>
+        <footer class="wrap pie">SCA RBG · RBG Ingeniería y Mantenimiento</footer>
+    </div>
+    @if (correo != null)
+    {
+        <nav class="inferior">
+            <a class="@Activo("/")" href="/">
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></i>Inicio
+            </a>
+            <a class="@Activo("/Asistencia")" href="/Asistencia">
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></i>Registro
+            </a>
+            <a class="@Activo("/Acceso/Clave")" href="/Acceso/Clave">
+                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i>Cuenta
+            </a>
+        </nav>
+    }
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

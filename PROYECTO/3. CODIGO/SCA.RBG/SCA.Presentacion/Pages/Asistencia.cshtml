@@ -49,10 +49,12 @@ else
         <div class="celular">
             <div class="pantalla">
                 <div class="app-top">
+                    <b class="app-titulo">Escanear código QR</b>
                     <small>Celular del Supervisor</small>
-                    <b>@Model.Colaborador.Nombres</b>
-                    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:14px">
-                        <span>@Model.Nivel</span><span class="pts">@Model.PuntosTotales pts</span>
+                    <div class="persona">
+                        <span class="avatar">@string.Concat(Model.Colaborador.Nombres.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0]))</span>
+                        <div><b>@Model.Colaborador.Nombres</b><small>@Model.Nivel</small></div>
+                        <span class="pts">@Model.PuntosTotales pts</span>
                     </div>
                 </div>
                 <div class="res @estado">
