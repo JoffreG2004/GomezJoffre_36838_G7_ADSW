@@ -1,4 +1,3 @@
-@inject SCA.Logica.Fachada.FachadaSCA Fachada
 @{
     var ruta = Context.Request.Path.Value ?? "/";
     var correo = Context.Session.GetString("Correo");
@@ -22,7 +21,6 @@
             @if (correo != null)
             {
                 <div class="usuario">
-                    <span class="chip datos" title="Repositorio activo del patrón Bridge">Datos: @Fachada.OrigenDatos</span>
                     <span>@correo · <b>@rol</b></span>
                     <a href="/Acceso/Clave">Contraseña</a>
                     <a href="/Acceso/Salir">Salir</a>
@@ -33,14 +31,14 @@
         {
             <nav class="wrap menu">
                 <a class="@Activo("/")" href="/">Tablero</a>
-                <a class="@Activo("/Asistencia")" href="/Asistencia">CU-01 Asistencia</a>
-                <a class="@Activo("/Reportes")" href="/Reportes">CU-02 Reportes</a>
-                <a class="@Activo("/CodigosQR")" href="/CodigosQR">CU-03 Códigos QR</a>
-                <a class="@Activo("/Personal")" href="/Personal">CU-04 Personal</a>
-                <a class="@Activo("/Obras")" href="/Obras">CU-05 Obras</a>
-                <a class="@Activo("/Novedades")" href="/Novedades">CU-07 Novedades</a>
-                <a class="@Activo("/Usuarios")" href="/Usuarios">CU-08 Usuarios</a>
-                <a class="@Activo("/Historial")" href="/Historial">CU-09 Historial</a>
+                <a class="@Activo("/Asistencia")" href="/Asistencia">Asistencia</a>
+                <a class="@Activo("/Reportes")" href="/Reportes">Reportes</a>
+                <a class="@Activo("/CodigosQR")" href="/CodigosQR">Códigos QR</a>
+                <a class="@Activo("/Personal")" href="/Personal">Personal</a>
+                <a class="@Activo("/Obras")" href="/Obras">Obras</a>
+                <a class="@Activo("/Novedades")" href="/Novedades">Novedades</a>
+                <a class="@Activo("/Usuarios")" href="/Usuarios">Usuarios</a>
+                <a class="@Activo("/Historial")" href="/Historial">Historial</a>
             </nav>
         }
     </header>
@@ -51,7 +49,7 @@
         }
         @RenderBody()
     </main>
-    <footer class="wrap pie">SCA RBG · Grupo 7 · NRC 36838 · Arquitectura de 3 capas con los patrones Fachada, Observer y Bridge · .NET 8</footer>
+    <footer class="wrap pie">SCA RBG · RBG Ingeniería y Mantenimiento</footer>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

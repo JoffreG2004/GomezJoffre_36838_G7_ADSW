@@ -3,7 +3,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>CU-03 Gestionar códigos QR: generar o reemplazar, consultar y desactivar.</summary>
+/// <summary>Códigos QR: generar o reemplazar, consultar y desactivar.</summary>
 public class ControlQR
 {
     private readonly Servicio<CodigoQR> codigos;

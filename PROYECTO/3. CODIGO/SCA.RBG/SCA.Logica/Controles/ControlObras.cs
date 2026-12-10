@@ -3,7 +3,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>CU-05 Gestionar obras y asignaciones: registrar y finalizar obras, asignar y retirar personal.</summary>
+/// <summary>Obras: registrar y finalizar obras, asignar y retirar personal.</summary>
 public class ControlObras
 {
     private readonly Servicio<Obra> obras;

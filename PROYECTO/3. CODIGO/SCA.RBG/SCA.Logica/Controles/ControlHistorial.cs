@@ -6,7 +6,7 @@ namespace SCA.Logica.Controles;
 /// <summary>Puntos acumulados por persona, para el tablero gamificado.</summary>
 public record Puntaje(string IdPersonal, string Nombres, int Puntos, string Nivel);
 
-/// <summary>CU-09 Consultar asistencia e historial de marcaciones, con filtros.</summary>
+/// <summary>Historial de marcaciones, con filtros.</summary>
 public class ControlHistorial
 {
     private readonly Servicio<MarcacionAsistencia> marcaciones;

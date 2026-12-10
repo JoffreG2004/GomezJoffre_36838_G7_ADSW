@@ -1,8 +1,8 @@
 @page
 @model SCA.Presentacion.Pages.ReportesModel
 @{ ViewData["Title"] = "Reportes de horas"; }
-<h1>CU-02 Generar reportes de horas</h1>
-<p class="sub">Horas de cada persona en el periodo: (salida − entrada) − descanso. Una jornada sin salida no suma horas.</p>
+<h1>Reportes de horas</h1>
+<p class="sub">Horas trabajadas por persona en el periodo elegido, sin contar el descanso.</p>
 <form method="get" class="card" style="display:flex;gap:16px;align-items:end;flex-wrap:wrap">
     <div><label for="desde">Desde</label><input id="desde" type="date" asp-for="Desde" /></div>
     <div><label for="hasta">Hasta</label><input id="hasta" type="date" asp-for="Hasta" /></div>

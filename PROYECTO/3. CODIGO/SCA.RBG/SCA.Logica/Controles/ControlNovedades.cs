@@ -3,7 +3,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>CU-07 Gestionar novedades y correcciones: reportar y aprobar o rechazar. Nada se elimina.</summary>
+/// <summary>Novedades y correcciones: reportar y aprobar o rechazar. Nada se elimina.</summary>
 public class ControlNovedades
 {
     private readonly Servicio<Novedad> novedades;

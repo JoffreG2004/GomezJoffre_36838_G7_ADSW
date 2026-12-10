@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Obra registrada por el Jefe de Logística (CU-05).</summary>
+/// <summary>Obra registrada por el Jefe de Logística.</summary>
 public class Obra : IEntidad
 {
     public string Id { get; set; } = "";

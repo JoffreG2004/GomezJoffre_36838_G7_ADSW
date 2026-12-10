@@ -10,12 +10,7 @@ builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(Syste
 builder.Services.AddRazorPages();
 builder.Services.AddSession(o => o.IdleTimeout = TimeSpan.FromHours(4));
 
-// ------------------------------------------------------------------
-// BRIDGE: aquí se elige CÓMO se guardan los datos.
-// En appsettings.json, "Repositorio" puede ser "Memoria" (ArrayList) o "Excel".
-// Es el único lugar que cambia para pasar de un repositorio a otro:
-// los servicios, los controles, la fachada y las pantallas no se tocan.
-// ------------------------------------------------------------------
+// Dónde se guardan los datos: en appsettings.json, "Repositorio" puede ser "Memoria" o "Excel".
 bool usarExcel = builder.Configuration["Repositorio"] == "Excel";
 string rutaExcel = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ArchivoExcel"]!);
 
@@ -23,7 +18,7 @@ IRepositorio<T> CrearRepositorio<T>() where T : IEntidad, new() =>
     usarExcel ? new RepositorioExcel<T>(rutaExcel)
               : new RepositorioMemoria<T>(DatosIniciales.De<T>());
 
-// FACHADA: se arma una sola vez con un servicio (abstracción del Bridge) por cada tipo de dato.
+// Un servicio por cada tipo de dato.
 var fachada = new FachadaSCA(
     new ServicioBasico<PersonalObra>(CrearRepositorio<PersonalObra>()),
     new ServicioBasico<Obra>(CrearRepositorio<Obra>()),
@@ -34,13 +29,13 @@ var fachada = new FachadaSCA(
     new ServicioBasico<CuentaUsuario>(CrearRepositorio<CuentaUsuario>()),
     new ServicioBasico<Rol>(CrearRepositorio<Rol>()));
 
-builder.Services.AddSingleton(fachada);   // las pantallas reciben solo la fachada
+builder.Services.AddSingleton(fachada);
 
 var app = builder.Build();
 app.UseStaticFiles();
 app.UseSession();
 
-// Si no hay sesión iniciada, se envía a la pantalla de acceso (CU-06).
+// Si no hay sesión iniciada, se envía a la pantalla de acceso.
 app.Use(async (contexto, siguiente) =>
 {
     var ruta = contexto.Request.Path.Value ?? "";
@@ -53,8 +48,7 @@ app.Use(async (contexto, siguiente) =>
     await siguiente();
 });
 
-// Lo usa la pantalla de asistencia para refrescarse cuando hay un check-in nuevo, registrado o no.
-// El número lo mantiene el TableroSupervisor, que es un observador del check-in (patrón Observer).
+// La pantalla de asistencia lo consulta para refrescarse cuando hay un check-in nuevo.
 app.MapGet("/api/ultimo-checkin", (FachadaSCA f) => Results.Text(f.UltimoCheckIn().ToString()));
 
 app.MapRazorPages();

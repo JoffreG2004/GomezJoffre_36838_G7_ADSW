@@ -3,7 +3,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>CU-04 Gestionar personal de obra: registrar, consultar, inactivar y reactivar.</summary>
+/// <summary>Personal de obra: registrar, consultar, inactivar y reactivar.</summary>
 public class ControlPersonal
 {
     private readonly Servicio<PersonalObra> personal;

@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Rol configurable que se asigna a las cuentas (CU-08).</summary>
+/// <summary>Rol configurable que se asigna a las cuentas.</summary>
 public class Rol : IEntidad
 {
     public string Id { get; set; } = "";

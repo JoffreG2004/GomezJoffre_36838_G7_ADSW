@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages.Acceso;
 
-/// <summary>CU-06 Acceder al sistema: pantalla de inicio de sesión.</summary>
+/// <summary>Inicio de sesión.</summary>
 public class IndexModel : PaginaBase
 {
     public IndexModel(FachadaSCA fachada) : base(fachada) { }

@@ -7,7 +7,7 @@ namespace SCA.Logica.Controles;
 /// <summary>Una fila del reporte de horas.</summary>
 public record FilaReporte(string IdPersonal, string Nombres, int Jornadas, double Horas);
 
-/// <summary>CU-02 Generar reportes de horas por persona y exportarlos a Excel.</summary>
+/// <summary>Reportes de horas por persona y exportarlos a Excel.</summary>
 public class ControlReportes
 {
     private readonly Servicio<MarcacionAsistencia> marcaciones;

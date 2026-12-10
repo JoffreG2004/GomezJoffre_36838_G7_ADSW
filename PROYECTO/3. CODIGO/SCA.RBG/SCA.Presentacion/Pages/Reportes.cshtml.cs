@@ -5,7 +5,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-02 Generar reportes de horas por persona y exportarlos a Excel.</summary>
+/// <summary>Reportes de horas por persona y exportarlos a Excel.</summary>
 public class ReportesModel : PaginaBase
 {
     public ReportesModel(FachadaSCA fachada) : base(fachada) { }

@@ -4,8 +4,8 @@
     ViewData["Title"] = "Códigos QR";
     var colaboradores = Model.Fachada.ListarPersonal().Where(p => p.TipoPersonal == "Colaborador").ToList();
 }
-<h1>CU-03 Gestionar códigos QR</h1>
-<p class="sub">Cada colaborador tiene un solo QR activo. Al generar uno nuevo, el anterior queda inactivo y ya no sirve para marcar.</p>
+<h1>Códigos QR</h1>
+<p class="sub">Al generar un QR nuevo, el anterior deja de servir para marcar.</p>
 <div class="grid3">
     @foreach (var c in colaboradores)
     {

@@ -5,7 +5,6 @@ using SCA.Datos.Entidades;
 namespace SCA.Datos.Repositorios;
 
 /// <summary>
-/// BRIDGE - Concrete Implementor 2.
 /// Usa un archivo Excel para CARGAR y para GUARDAR los datos:
 ///   1. Al crearse, carga en una lista todas las filas de su hoja (CargarDesdeExcel).
 ///   2. Cada vez que se agrega o actualiza un registro, cambia la lista y vuelve

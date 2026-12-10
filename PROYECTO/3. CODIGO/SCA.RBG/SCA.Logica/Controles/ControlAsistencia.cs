@@ -5,11 +5,9 @@ using SCA.Logica.Servicios;
 namespace SCA.Logica.Controles;
 
 /// <summary>
-/// CU-01 Registrar asistencia con el QR del colaborador.
+/// Registro de asistencia con el QR del colaborador.
 /// Valida el QR, el estado de la persona, su obra vigente y el orden de las marcaciones.
-/// Cada marcación válida suma puntos (parte gamificada).
-/// OBSERVER - Concrete Subject: al terminar cada check-in avisa a sus observadores
-/// si quedó "Registrado" o "No registrado".
+/// Cada marcación válida suma puntos. Al terminar cada check-in avisa a los suscritos.
 /// </summary>
 public class ControlAsistencia : ISujetoCheckIn
 {
@@ -37,7 +35,7 @@ public class ControlAsistencia : ISujetoCheckIn
         marcaciones.Filtrar(m => m.IdPersonal == idPersonal && m.FechaHora.Date == DateTime.Today)
                    .OrderBy(m => m.FechaHora).ToList();
 
-    // ---------------- OBSERVER: Subject ----------------
+    // Suscripción a los avisos de check-in
     public void Suscribir(IObservadorCheckIn observador) => observadores.Add(observador);
     public void Desuscribir(IObservadorCheckIn observador) => observadores.Remove(observador);
     public void Notificar(EventoCheckIn evento)

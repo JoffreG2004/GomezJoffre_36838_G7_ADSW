@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-05 Gestionar obras y asignaciones.</summary>
+/// <summary>Obras y asignaciones.</summary>
 public class ObrasModel : PaginaBase
 {
     public ObrasModel(FachadaSCA fachada) : base(fachada) { }

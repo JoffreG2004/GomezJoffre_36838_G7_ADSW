@@ -3,7 +3,6 @@ using SCA.Datos.Entidades;
 namespace SCA.Logica.Observador;
 
 /// <summary>
-/// OBSERVER - dato que el sujeto envía a los observadores.
 /// Resume cómo terminó un intento de check-in: "Registrado" o "No registrado".
 /// </summary>
 public record EventoCheckIn(

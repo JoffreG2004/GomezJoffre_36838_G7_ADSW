@@ -4,8 +4,8 @@
     ViewData["Title"] = "Obras y asignaciones";
     var obras = Model.Fachada.ListarObras();
 }
-<h1>CU-05 Gestionar obras y asignaciones</h1>
-<p class="sub">Cada persona puede tener una sola obra vigente. Una obra se finaliza cuando ya no tiene personal asignado.</p>
+<h1>Obras y asignaciones</h1>
+<p class="sub">Cada persona trabaja en una sola obra a la vez. Para finalizar una obra, primero retira a su personal.</p>
 <div class="grid2">
     <form method="post" asp-page-handler="Obra" class="card">
         <h2>Registrar obra</h2>

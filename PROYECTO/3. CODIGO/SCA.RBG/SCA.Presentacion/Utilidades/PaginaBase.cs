@@ -5,7 +5,7 @@ using SCA.Logica.Fachada;
 namespace SCA.Presentacion.Utilidades;
 
 /// <summary>
-/// Base de todas las pantallas. Solo guarda la fachada (la única clase de lógica que conocen)
+/// Base de todas las pantallas. Guarda la fachada del sistema
 /// y el mensaje que se muestra después de cada operación.
 /// </summary>
 public abstract class PaginaBase : PageModel

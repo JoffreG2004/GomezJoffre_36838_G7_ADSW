@@ -5,9 +5,7 @@ using SCA.Datos.Entidades;
 namespace SCA.Datos;
 
 /// <summary>
-/// Datos de prueba para el repositorio en memoria (ArrayList).
-/// El archivo Excel trae estos mismos datos y uno más (Diego Paredes),
-/// para que en la exposición se note de dónde vienen los datos.
+/// Datos iniciales cuando la aplicación guarda en memoria.
 /// </summary>
 public static class DatosIniciales
 {

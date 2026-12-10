@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-08 Gestionar usuarios y roles.</summary>
+/// <summary>Usuarios y roles.</summary>
 public class UsuariosModel : PaginaBase
 {
     public UsuariosModel(FachadaSCA fachada) : base(fachada) { }

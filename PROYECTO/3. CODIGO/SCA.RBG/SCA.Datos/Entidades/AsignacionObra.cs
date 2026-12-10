@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Relación entre una persona y la obra donde trabaja (CU-05).</summary>
+/// <summary>Relación entre una persona y la obra donde trabaja .</summary>
 public class AsignacionObra : IEntidad
 {
     public string Id { get; set; } = "";

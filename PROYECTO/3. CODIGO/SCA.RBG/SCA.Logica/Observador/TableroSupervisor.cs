@@ -1,7 +1,6 @@
 namespace SCA.Logica.Observador;
 
 /// <summary>
-/// OBSERVER - Concrete Observer.
 /// Guarda los últimos check-in, registrados y no registrados, para mostrarlos en la pantalla
 /// de la obra. La pantalla se recarga cuando cambia el número del último check-in.
 /// </summary>

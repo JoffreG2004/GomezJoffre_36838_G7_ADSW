@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Una marcación de la jornada: Entrada, Inicio de descanso, Fin de descanso o Salida (CU-01).</summary>
+/// <summary>Una marcación de la jornada: Entrada, Inicio de descanso, Fin de descanso o Salida.</summary>
 public class MarcacionAsistencia : IEntidad
 {
     public string Id { get; set; } = "";

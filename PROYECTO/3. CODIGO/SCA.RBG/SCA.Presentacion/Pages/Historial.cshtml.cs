@@ -5,7 +5,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-09 Consultar asistencia e historial.</summary>
+/// <summary>Historial de asistencia.</summary>
 public class HistorialModel : PaginaBase
 {
     public HistorialModel(FachadaSCA fachada) : base(fachada) { }

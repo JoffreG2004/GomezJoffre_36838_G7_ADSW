@@ -2,7 +2,7 @@
 @model SCA.Presentacion.Pages.IndexModel
 @{ ViewData["Title"] = "Tablero"; }
 <h1>Tablero de la obra</h1>
-<p class="sub">Resumen del día. Cada marcación aprobada suma puntos y sube de nivel: Aprendiz, Oficial, Capataz y Maestro de obra.</p>
+<p class="sub">Resumen del día. Cada marcación aprobada suma puntos para subir de nivel.</p>
 
 <div class="grid3" style="margin-bottom:22px">
     <div class="kpi"><b>@Model.MarcacionesHoy</b>marcaciones hoy</div>
@@ -23,17 +23,17 @@
         <a class="boton" href="/Asistencia">Registrar asistencia</a>
     </div>
     <div class="card">
-        <h2>Casos de uso de nivel 0</h2>
+        <h2>Accesos rápidos</h2>
         <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
-            <a class="cu" href="/Asistencia"><b>CU-01</b><small>Registrar asistencia</small></a>
-            <a class="cu" href="/Reportes"><b>CU-02</b><small>Generar reportes de horas</small></a>
-            <a class="cu" href="/CodigosQR"><b>CU-03</b><small>Gestionar códigos QR</small></a>
-            <a class="cu" href="/Personal"><b>CU-04</b><small>Gestionar personal de obra</small></a>
-            <a class="cu" href="/Obras"><b>CU-05</b><small>Gestionar obras y asignaciones</small></a>
-            <a class="cu" href="/Acceso/Clave"><b>CU-06</b><small>Acceder al sistema</small></a>
-            <a class="cu" href="/Novedades"><b>CU-07</b><small>Gestionar novedades</small></a>
-            <a class="cu" href="/Usuarios"><b>CU-08</b><small>Gestionar usuarios y roles</small></a>
-            <a class="cu" href="/Historial"><b>CU-09</b><small>Consultar asistencia</small></a>
+            <a class="cu" href="/Asistencia"><b>Asistencia</b><small>Registrar marcaciones</small></a>
+            <a class="cu" href="/Reportes"><b>Reportes</b><small>Horas trabajadas</small></a>
+            <a class="cu" href="/CodigosQR"><b>Códigos QR</b><small>Credenciales del personal</small></a>
+            <a class="cu" href="/Personal"><b>Personal</b><small>Personal de obra</small></a>
+            <a class="cu" href="/Obras"><b>Obras</b><small>Obras y asignaciones</small></a>
+            <a class="cu" href="/Acceso/Clave"><b>Contraseña</b><small>Cambiar contraseña</small></a>
+            <a class="cu" href="/Novedades"><b>Novedades</b><small>Novedades y correcciones</small></a>
+            <a class="cu" href="/Usuarios"><b>Usuarios</b><small>Cuentas y roles</small></a>
+            <a class="cu" href="/Historial"><b>Historial</b><small>Consultar asistencia</small></a>
         </div>
     </div>
 </div>

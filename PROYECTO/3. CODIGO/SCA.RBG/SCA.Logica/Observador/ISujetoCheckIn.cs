@@ -1,6 +1,6 @@
 namespace SCA.Logica.Observador;
 
-/// <summary>OBSERVER - Subject: guarda la lista de observadores y les avisa cada cambio de estado del check-in.</summary>
+/// <summary>Guarda la lista de observadores y les avisa cada cambio de estado del check-in.</summary>
 public interface ISujetoCheckIn
 {
     void Suscribir(IObservadorCheckIn observador);

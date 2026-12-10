@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Novedad o solicitud de corrección que decide el Gerente General (CU-07).</summary>
+/// <summary>Novedad o solicitud de corrección que decide el Gerente General.</summary>
 public class Novedad : IEntidad
 {
     public string Id { get; set; } = "";

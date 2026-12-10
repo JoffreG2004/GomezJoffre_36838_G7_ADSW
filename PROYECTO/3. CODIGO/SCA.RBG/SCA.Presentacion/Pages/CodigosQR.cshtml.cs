@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-03 Gestionar códigos QR: generar o reemplazar, consultar y desactivar.</summary>
+/// <summary>Códigos QR: generar o reemplazar, consultar y desactivar.</summary>
 public class CodigosQRModel : PaginaBase
 {
     public CodigosQRModel(FachadaSCA fachada) : base(fachada) { }

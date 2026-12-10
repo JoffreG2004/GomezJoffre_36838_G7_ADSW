@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-04 Gestionar personal de obra.</summary>
+/// <summary>Personal de obra.</summary>
 public class PersonalModel : PaginaBase
 {
     public PersonalModel(FachadaSCA fachada) : base(fachada) { }

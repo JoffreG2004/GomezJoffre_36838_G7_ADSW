@@ -4,14 +4,12 @@ using SCA.Datos.Repositorios;
 namespace SCA.Logica.Servicios;
 
 /// <summary>
-/// BRIDGE - Abstraction.
-/// Define QUÉ puede hacer la lógica con los datos (agregar, listar, buscar, actualizar).
-/// El atributo "repositorio" es el PUENTE: es de tipo interfaz, así que el servicio
-/// no sabe si los datos están en un ArrayList o en un Excel.
+/// Operaciones de la lógica sobre los datos: agregar, listar, buscar y actualizar.
+/// No depende de dónde se guardan: eso lo resuelve el repositorio.
 /// </summary>
 public abstract class Servicio<T> where T : IEntidad
 {
-    protected readonly IRepositorio<T> repositorio;   // <- EL PUENTE
+    protected readonly IRepositorio<T> repositorio;
 
     protected Servicio(IRepositorio<T> repositorio)
     {

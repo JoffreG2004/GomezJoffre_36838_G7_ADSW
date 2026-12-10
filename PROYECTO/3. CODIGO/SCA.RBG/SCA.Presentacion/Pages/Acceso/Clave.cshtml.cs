@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages.Acceso;
 
-/// <summary>CU-06 Acceder al sistema: cambiar la contraseña.</summary>
+/// <summary>Cambiar la contraseña.</summary>
 public class ClaveModel : PaginaBase
 {
     public ClaveModel(FachadaSCA fachada) : base(fachada) { }

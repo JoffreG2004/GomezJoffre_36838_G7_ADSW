@@ -4,7 +4,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>CU-08 Gestionar usuarios y roles: crear cuentas con un único rol, crear roles, activar e inactivar.</summary>
+/// <summary>Usuarios y roles: crear cuentas con un único rol, crear roles, activar e inactivar.</summary>
 public class ControlUsuariosRoles
 {
     private readonly Servicio<CuentaUsuario> usuarios;

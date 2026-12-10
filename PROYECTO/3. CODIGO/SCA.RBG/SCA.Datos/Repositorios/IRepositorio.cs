@@ -3,9 +3,8 @@ using SCA.Datos.Entidades;
 namespace SCA.Datos.Repositorios;
 
 /// <summary>
-/// BRIDGE - Implementor.
-/// Dice QUÉ operaciones de guardado existen, pero no CÓMO se hacen.
-/// No hay "Eliminar" porque el SRS pide inactivar y no borrar registros.
+/// Operaciones para guardar y leer datos.
+/// No hay "Eliminar": los registros se inactivan, no se borran.
 /// </summary>
 public interface IRepositorio<T> where T : IEntidad
 {
@@ -13,5 +12,5 @@ public interface IRepositorio<T> where T : IEntidad
     List<T> Listar();
     T? BuscarPorId(string id);
     void Actualizar(T entidad);
-    string Origen { get; }      // texto que se muestra en pantalla: de dónde salen los datos
+    string Origen { get; }      // de dónde salen los datos
 }

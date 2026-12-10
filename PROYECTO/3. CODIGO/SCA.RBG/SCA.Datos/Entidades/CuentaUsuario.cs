@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Cuenta para entrar al sistema (CU-06 y CU-08). Cada cuenta tiene un único rol.</summary>
+/// <summary>Cuenta para entrar al sistema Cada cuenta tiene un único rol.</summary>
 public class CuentaUsuario : IEntidad
 {
     public string Id { get; set; } = "";

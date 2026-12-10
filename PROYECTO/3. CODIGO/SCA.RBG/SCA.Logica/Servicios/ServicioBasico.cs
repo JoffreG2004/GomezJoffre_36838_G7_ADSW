@@ -4,8 +4,7 @@ using SCA.Datos.Repositorios;
 namespace SCA.Logica.Servicios;
 
 /// <summary>
-/// BRIDGE - Refined Abstraction.
-/// Revisa las reglas comunes a todos los datos antes de cruzar el puente:
+/// Revisa las reglas comunes a todos los datos antes de guardarlos:
 /// que exista el Id, que no se repita al agregar y que exista al actualizar.
 /// </summary>
 public class ServicioBasico<T> : Servicio<T> where T : IEntidad
@@ -16,14 +15,14 @@ public class ServicioBasico<T> : Servicio<T> where T : IEntidad
     {
         if (entidad == null || string.IsNullOrWhiteSpace(entidad.Id)) return false;
         if (repositorio.BuscarPorId(entidad.Id) != null) return false;   // Id repetido
-        repositorio.Agregar(entidad);                                     // cruza el puente
+        repositorio.Agregar(entidad);
         return true;
     }
 
     public override bool Actualizar(T entidad)
     {
         if (entidad == null || repositorio.BuscarPorId(entidad.Id) == null) return false;
-        repositorio.Actualizar(entidad);                                  // cruza el puente
+        repositorio.Actualizar(entidad);
         return true;
     }
 }

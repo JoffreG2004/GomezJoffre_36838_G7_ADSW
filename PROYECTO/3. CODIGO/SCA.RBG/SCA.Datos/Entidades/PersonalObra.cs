@@ -1,6 +1,6 @@
 namespace SCA.Datos.Entidades;
 
-/// <summary>Colaborador o Supervisor registrado por el Gerente General (CU-04).</summary>
+/// <summary>Colaborador o Supervisor registrado por el Gerente General.</summary>
 public class PersonalObra : IEntidad
 {
     public string Id { get; set; } = "";

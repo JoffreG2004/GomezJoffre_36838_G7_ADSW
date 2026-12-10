@@ -8,13 +8,13 @@
     string estado = Model.Res ?? (ultima != null ? "ok" : "idle");
 }
 <div class="escritorio">
-    <h1>CU-01 Registrar asistencia</h1>
-    <p class="sub">El supervisor escanea el QR de la credencial con su celular. El sistema revisa que el QR esté activo, que la persona tenga una obra vigente y que las marcaciones vayan en orden: entrada, inicio de descanso, fin de descanso y salida.</p>
+    <h1>Registrar asistencia</h1>
+    <p class="sub">Escanea la credencial del colaborador para registrar su entrada, descansos y salida.</p>
 </div>
 
 @if (Model.Colaborador == null)
 {
-    <div class="card">No hay colaboradores con un QR activo. Genera uno en <a href="/CodigosQR">CU-03 Códigos QR</a>.</div>
+    <div class="card">No hay colaboradores con un QR activo. Genera uno en <a href="/CodigosQR">Códigos QR</a>.</div>
 }
 else
 {
@@ -101,7 +101,7 @@ else
             <p class="meta">Hoy: @Model.Registrados registrados · @Model.NoRegistrados no registrados</p>
             @if (Model.CheckIns.Count == 0)
             {
-                <p class="meta">Todavía no hay check-in desde que se abrió el sistema.</p>
+                <p class="meta">Todavía no hay check-in.</p>
             }
             else
             {
@@ -128,7 +128,7 @@ else
     @if (!Model.DesdeCelular)
     {
         <script>
-            // Cada 3 segundos pregunta al TableroSupervisor (observador) si hubo un check-in nuevo y recarga la pantalla.
+            // Cada 3 segundos revisa si hubo un check-in nuevo y recarga la pantalla.
             const ultimo = "@Model.UltimoCheckIn";
             setInterval(async () => {
                 const r = await fetch("/api/ultimo-checkin");

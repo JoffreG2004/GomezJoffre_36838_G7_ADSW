@@ -3,9 +3,7 @@ using SCA.Datos.Entidades;
 namespace SCA.Datos.Repositorios;
 
 /// <summary>
-/// BRIDGE - Concrete Implementor 1.
-/// Guarda los datos en una lista en memoria. List&lt;T&gt; es el equivalente en C# del ArrayList de Java.
-/// Los datos se pierden al cerrar la aplicación.
+/// Guarda los datos en una lista en memoria. Se pierden al cerrar la aplicación.
 /// </summary>
 public class RepositorioMemoria<T> : IRepositorio<T> where T : IEntidad
 {
@@ -16,7 +14,7 @@ public class RepositorioMemoria<T> : IRepositorio<T> where T : IEntidad
         datos = new List<T>(datosIniciales);
     }
 
-    public string Origen => "ArrayList en memoria";
+    public string Origen => "Memoria";
 
     public void Agregar(T entidad) => datos.Add(entidad);
 

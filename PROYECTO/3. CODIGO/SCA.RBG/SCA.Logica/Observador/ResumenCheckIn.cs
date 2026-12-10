@@ -1,7 +1,6 @@
 namespace SCA.Logica.Observador;
 
 /// <summary>
-/// OBSERVER - Concrete Observer.
 /// Cuenta cuántos check-in del día quedaron registrados y cuántos no, para el resumen de la obra.
 /// </summary>
 public class ResumenCheckIn : IObservadorCheckIn

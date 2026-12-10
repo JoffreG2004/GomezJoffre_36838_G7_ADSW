@@ -4,7 +4,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>CU-06 Acceder al sistema: iniciar sesión y cambiar la contraseña.</summary>
+/// <summary>Iniciar sesión y cambiar la contraseña.</summary>
 public class ControlAcceso
 {
     private readonly Servicio<CuentaUsuario> usuarios;

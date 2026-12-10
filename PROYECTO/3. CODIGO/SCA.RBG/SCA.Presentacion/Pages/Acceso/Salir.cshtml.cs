@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace SCA.Presentacion.Pages.Acceso;
 
-/// <summary>CU-06: cierra la sesión.</summary>
+/// <summary>Cierra la sesión.</summary>
 public class SalirModel : PageModel
 {
     public IActionResult OnGet()

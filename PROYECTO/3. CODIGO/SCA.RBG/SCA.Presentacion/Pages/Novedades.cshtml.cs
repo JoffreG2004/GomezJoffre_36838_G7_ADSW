@@ -4,7 +4,7 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>CU-07 Gestionar novedades y correcciones.</summary>
+/// <summary>Novedades y correcciones.</summary>
 public class NovedadesModel : PaginaBase
 {
     public NovedadesModel(FachadaSCA fachada) : base(fachada) { }

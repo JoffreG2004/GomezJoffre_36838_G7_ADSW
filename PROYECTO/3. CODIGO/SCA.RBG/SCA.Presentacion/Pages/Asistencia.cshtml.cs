@@ -8,7 +8,7 @@ using SCA.Presentacion.Utilidades;
 namespace SCA.Presentacion.Pages;
 
 /// <summary>
-/// CU-01 Registrar asistencia. A la izquierda la credencial con el QR del colaborador
+/// Registrar asistencia. A la izquierda la credencial con el QR del colaborador
 /// y a la derecha el celular del supervisor con el resultado de la marcación.
 /// </summary>
 public class AsistenciaModel : PaginaBase
