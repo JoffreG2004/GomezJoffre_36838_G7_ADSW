@@ -1,0 +1,24 @@
+# 03 Bridge
+
+**Problema.** Queríamos empezar guardando los datos en listas en memoria (ArrayList) y poder pasar a Excel y, más adelante, a una base de datos, sin rehacer la lógica de los 9 casos de uso.
+
+**Solución.** `Servicio<T>` (abstracción) define qué se puede hacer con los datos. `IRepositorio<T>` (implementación) define dónde se guardan. El atributo `repositorio` de `Servicio<T>` es el puente entre los dos. Gracias a esto, el servicio crece cuando se le agregan funciones y el repositorio crece cuando se agregan formas de guardar, sin que uno afecte al otro. La única línea que elige el repositorio está en `Program.cs`.
+
+| Rol | Clase | Dónde | Estado |
+| --- | --- | --- | --- |
+| Abstraction | `Servicio<T>` | `SCA.Logica/Servicios` | Implementado |
+| Refined Abstraction | `ServicioBasico<T>` | `SCA.Logica/Servicios` | Implementado |
+| Implementor | `IRepositorio<T>` | `SCA.Datos/Repositorios` | Implementado |
+| Concrete Implementor | `RepositorioMemoria<T>`, `RepositorioExcel<T>` | `SCA.Datos/Repositorios` | Implementado |
+| Concrete Implementor | `RepositorioSql<T>` | `SCA.Datos/Repositorios` | Propuesto |
+| Exportación | `Reporte` → `IExportador` (`ExportadorExcel`, `ExportadorPDF`) | `SCA.Logica` | Propuesto (v1.1). Hoy la exportación a Excel está en `ControlReportes`. |
+| Auditoría | `Auditoria` → `IRegistroAuditoria` (Excel o base de datos) | `SCA.Logica` | Propuesto |
+
+Diagrama: `bridge.puml`.
+
+## Versiones
+
+| Versión | Qué incluye | Estado |
+| --- | --- | --- |
+| v1.0 | Repositorio en memoria y en Excel, elegido en `appsettings.json` | Implementado y probado |
+| v1.1 | Exportación del reporte a PDF y bitácora de auditoría | Propuesto |

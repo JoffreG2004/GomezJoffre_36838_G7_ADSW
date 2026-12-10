@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using SCA.Datos.Entidades;
 using SCA.Logica.Controles;
 using SCA.Logica.Fachada;
+using SCA.Logica.Observador;
 using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
@@ -21,7 +22,10 @@ public class AsistenciaModel : PaginaBase
     public List<MarcacionAsistencia> Hoy { get; private set; } = new();
     public int PuntosTotales { get; private set; }
     public string Nivel { get; private set; } = "";
-    public string UltimaId { get; private set; } = "";
+    public int UltimoCheckIn { get; private set; }
+    public List<EventoCheckIn> CheckIns { get; private set; } = new();
+    public int Registrados { get; private set; }
+    public int NoRegistrados { get; private set; }
     public bool DesdeCelular { get; private set; }
 
     [TempData] public string? Res { get; set; }          // "ok" o "bad"
@@ -51,7 +55,9 @@ public class AsistenciaModel : PaginaBase
             PuntosTotales = fachada.ConsultarHistorial(Colaborador.Id, null).Sum(m => m.Puntos);
             Nivel = ControlHistorial.Nivel(PuntosTotales);
         }
-        UltimaId = fachada.UltimaMarcacionId();
+        UltimoCheckIn = fachada.UltimoCheckIn();
+        CheckIns = fachada.UltimosCheckIn();
+        (Registrados, NoRegistrados) = fachada.ResumenCheckInDeHoy();
         return Page();
     }
 

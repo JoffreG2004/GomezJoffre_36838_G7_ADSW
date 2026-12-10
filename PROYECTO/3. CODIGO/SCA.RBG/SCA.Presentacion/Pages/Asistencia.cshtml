@@ -93,17 +93,46 @@ else
             <div class="vivo escritorio"><i></i>En vivo: se actualiza cuando se escanea desde el celular</div>
         </div>
     </div>
+
+    @if (!Model.DesdeCelular)
+    {
+        <div class="card escritorio" style="margin-top:18px">
+            <h3>Tablero del Supervisor: últimos check-in</h3>
+            <p class="meta">Hoy: @Model.Registrados registrados · @Model.NoRegistrados no registrados</p>
+            @if (Model.CheckIns.Count == 0)
+            {
+                <p class="meta">Todavía no hay check-in desde que se abrió el sistema.</p>
+            }
+            else
+            {
+                <table>
+                    <thead><tr><th>Hora</th><th>Colaborador</th><th>Estado</th><th>Detalle</th></tr></thead>
+                    <tbody>
+                        @foreach (var e in Model.CheckIns)
+                        {
+                            <tr>
+                                <td>@e.FechaHora.ToString("HH:mm:ss")</td>
+                                <td>@(e.IdPersonal == null ? "QR desconocido" : Model.Fachada.NombreDe(e.IdPersonal))</td>
+                                <td><b>@e.Estado</b></td>
+                                <td>@e.Mensaje</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    }
 }
 
 @section Scripts {
     @if (!Model.DesdeCelular)
     {
         <script>
-            // Cada 3 segundos pregunta si hubo una marcación nueva (por ejemplo, desde el celular) y recarga la pantalla.
-            const ultima = "@Model.UltimaId";
+            // Cada 3 segundos pregunta al TableroSupervisor (observador) si hubo un check-in nuevo y recarga la pantalla.
+            const ultimo = "@Model.UltimoCheckIn";
             setInterval(async () => {
-                const r = await fetch("/api/ultima-marcacion");
-                if ((await r.text()) !== ultima) location.reload();
+                const r = await fetch("/api/ultimo-checkin");
+                if ((await r.text()) !== ultimo) location.reload();
             }, 3000);
         </script>
     }

@@ -53,8 +53,9 @@ app.Use(async (contexto, siguiente) =>
     await siguiente();
 });
 
-// Lo usa la pantalla de asistencia para refrescarse cuando se escanea un QR desde el celular.
-app.MapGet("/api/ultima-marcacion", (FachadaSCA f) => Results.Text(f.UltimaMarcacionId()));
+// Lo usa la pantalla de asistencia para refrescarse cuando hay un check-in nuevo, registrado o no.
+// El número lo mantiene el TableroSupervisor, que es un observador del check-in (patrón Observer).
+app.MapGet("/api/ultimo-checkin", (FachadaSCA f) => Results.Text(f.UltimoCheckIn().ToString()));
 
 app.MapRazorPages();
 app.Run();

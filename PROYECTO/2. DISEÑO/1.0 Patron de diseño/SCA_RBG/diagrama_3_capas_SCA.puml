@@ -1,0 +1,39 @@
+@startuml
+!pragma layout smetana
+title SCA RBG - Arquitectura de 3 capas con Fachada, Observer y Bridge (.NET 8)
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam componentStyle rectangle
+skinparam defaultFontName Arial
+
+package "Capa de presentación\nSCA.Presentacion (ASP.NET Core Razor Pages)" #FFF3C4 {
+  [Pantallas CU-01 a CU-09\nAsistencia, Reportes, CodigosQR, Personal,\nObras, Acceso, Novedades, Usuarios, Historial] as UI
+  [Program.cs\n(elige el repositorio)] as Prog
+}
+
+package "Capa de lógica\nSCA.Logica" #E3F2FD {
+  [FachadaSCA\n<<Facade>>] as Fachada
+  [9 controles\nControlAsistencia ... ControlHistorial] as Controles
+  [Observadores del check-in\nTableroSupervisor, ResumenCheckIn\n<<Observer>>] as Obs
+  [Servicio<T> / ServicioBasico<T>\n<<Abstraction>>] as Servicio
+}
+
+package "Capa de datos\nSCA.Datos" #E8F5E9 {
+  [IRepositorio<T>\n<<Implementor>>] as IRepo
+  [RepositorioMemoria<T>\nArrayList (List<T>)] as Mem
+  [RepositorioExcel<T>\nSCA_RBG_Datos.xlsx] as Xls
+  [Entidades\nPersonalObra, Obra, CodigoQR, ...] as Ent
+}
+
+UI --> Fachada : solo conoce la fachada
+Fachada --> Controles : delega
+Controles --> Servicio : usa
+Controles --> Obs : ControlAsistencia avisa\nRegistrado / No registrado
+Servicio --> IRepo : puente
+Mem ..> IRepo : implementa
+Xls ..> IRepo : implementa
+Mem ..> Ent
+Xls ..> Ent
+Prog ..> Mem : Repositorio = Memoria
+Prog ..> Xls : Repositorio = Excel
+@enduml

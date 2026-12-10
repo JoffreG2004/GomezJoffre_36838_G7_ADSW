@@ -1,5 +1,6 @@
 using SCA.Datos.Entidades;
 using SCA.Logica.Controles;
+using SCA.Logica.Observador;
 using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Fachada;
@@ -23,6 +24,8 @@ public class FachadaSCA
     private readonly ControlHistorial historial;            // CU-09
     private readonly Servicio<PersonalObra> servicioPersonal;
     private readonly Servicio<Obra> servicioObras;
+    private readonly TableroSupervisor tablero = new();      // OBSERVER - observador 1
+    private readonly ResumenCheckIn resumen = new();         // OBSERVER - observador 2
 
     /// <summary>Recibe un servicio (lado abstracción del Bridge) por cada tipo de dato y arma los controles.</summary>
     public FachadaSCA(Servicio<PersonalObra> sPersonal, Servicio<Obra> sObras, Servicio<AsignacionObra> sAsignaciones,
@@ -40,6 +43,10 @@ public class FachadaSCA
         novedades = new ControlNovedades(sNovedades, sPersonal);
         usuariosRoles = new ControlUsuariosRoles(sUsuarios, sRoles);
         historial = new ControlHistorial(sMarcaciones, sPersonal);
+
+        // OBSERVER: los observadores se suscriben al check-in (sujeto).
+        asistencia.Suscribir(tablero);
+        asistencia.Suscribir(resumen);
     }
 
     // Datos generales que usan varias pantallas
@@ -50,6 +57,10 @@ public class FachadaSCA
     // CU-01 Registrar asistencia
     public Resultado<MarcacionAsistencia> RegistrarAsistencia(string token) => asistencia.RegistrarConQR(token);
     public List<MarcacionAsistencia> MarcacionesDeHoy(string idPersonal) => asistencia.MarcacionesDeHoy(idPersonal);
+    public List<EventoCheckIn> UltimosCheckIn() => tablero.Ultimos();
+    public int UltimoCheckIn() => tablero.UltimoNumero();
+    public (int Registrados, int NoRegistrados) ResumenCheckInDeHoy() =>
+        (resumen.Registrados, resumen.NoRegistrados);
 
     // CU-02 Generar reportes de horas
     public Resultado<List<FilaReporte>> GenerarReporte(DateTime desde, DateTime hasta) => reportes.Generar(desde, hasta);

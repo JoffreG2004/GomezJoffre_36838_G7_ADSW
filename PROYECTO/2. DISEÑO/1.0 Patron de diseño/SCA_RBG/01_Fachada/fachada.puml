@@ -1,0 +1,25 @@
+@startuml
+title SCA RBG - Patrón Fachada en el check-in (CU-01)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class PaginaBase <<Client>>
+class FachadaSCA <<Facade>> {
+  + RegistrarAsistencia(token)
+  + UltimosCheckIn()
+  + ResumenCheckInDeHoy()
+  .. 9 casos de uso ..
+}
+class ControlAsistencia <<Subsystem>>
+class ControlQR <<Subsystem>>
+class ControlPersonal <<Subsystem>>
+class ControlObras <<Subsystem>>
+class "ValidadorUbicacion\n(propuesto v1.1)" as VU <<Subsystem>>
+class "ValidadorSupervisor\n(propuesto v1.1)" as VS <<Subsystem>>
+PaginaBase --> FachadaSCA : solo conoce la fachada
+FachadaSCA --> ControlAsistencia : check-in por QR
+FachadaSCA --> ControlQR
+FachadaSCA --> ControlPersonal
+FachadaSCA --> ControlObras
+FachadaSCA ..> VU
+FachadaSCA ..> VS
+@enduml

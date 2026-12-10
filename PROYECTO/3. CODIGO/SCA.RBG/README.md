@@ -1,9 +1,12 @@
-# SCA RBG: Fachada y Bridge en arquitectura de 3 capas (.NET 8)
+# SCA RBG: Fachada, Observer y Bridge en arquitectura de 3 capas (.NET 8)
 
-Implementación de los 9 casos de uso de nivel 0 del Sistema de Control de Asistencia (SCA) de RBG Ingeniería y Mantenimiento. Se aplican dos patrones de diseño:
+Implementación de los 9 casos de uso de nivel 0 del Sistema de Control de Asistencia (SCA) de RBG Ingeniería y Mantenimiento. Se aplican tres patrones de diseño:
 
 - **Bridge**, para separar la lógica de la forma de guardar los datos. Hay dos repositorios: uno en memoria (ArrayList) y otro cargado desde Excel.
 - **Fachada**, para que la capa de presentación tenga una sola puerta de entrada a la lógica.
+- **Observer**, para avisar el estado de cada check-in (Registrado o No registrado) al tablero del Supervisor y al resumen del día.
+
+El diseño de cada patrón, con su versión, está en [`PROYECTO/2. DISEÑO/1.0 Patron de diseño/SCA_RBG`](../../2.%20DISE%C3%91O/1.0%20Patron%20de%20dise%C3%B1o/SCA_RBG/README.md).
 
 ## Tecnologías utilizadas
 
@@ -76,6 +79,9 @@ SCA.RBG.sln
 ├── SCA.Logica/              CAPA DE LÓGICA
 │   ├── Fachada/FachadaSCA.cs            FACHADA
 │   ├── Controles/Control*.cs            9 controles, uno por caso de uso
+│   │                                    (ControlAsistencia es el OBSERVER - Concrete Subject)
+│   ├── Observador/                      OBSERVER - ISujetoCheckIn, IObservadorCheckIn,
+│   │                                    EventoCheckIn, TableroSupervisor, ResumenCheckIn
 │   ├── Servicios/Servicio.cs            BRIDGE - Abstraction
 │   └── Servicios/ServicioBasico.cs      BRIDGE - Refined Abstraction
 └── SCA.Datos/               CAPA DE DATOS
@@ -103,6 +109,11 @@ Cada capa es un proyecto aparte. La presentación solo llama a `FachadaSCA`; la 
 | Bridge | Concrete Implementor | `RepositorioMemoria<T>` | `SCA.Datos/Repositorios` | Guarda en una lista en memoria. Es rápido para probar. |
 | Bridge | Concrete Implementor | `RepositorioExcel<T>` | `SCA.Datos/Repositorios` | Carga los datos desde el Excel al iniciar y los guarda en el Excel en cada cambio, con una hoja por entidad. Muestra que el sistema puede cambiar de almacenamiento sin tocar la lógica. |
 | Bridge | Cliente que arma el puente | `Program.cs` | `SCA.Presentacion` | Es el único lugar donde se elige el repositorio. |
+| Observer | Subject | `ISujetoCheckIn` | `SCA.Logica/Observador` | Define suscribir, desuscribir y notificar. |
+| Observer | Concrete Subject | `ControlAsistencia` | `SCA.Logica/Controles` | Al terminar cada check-in avisa si quedó Registrado o No registrado, con su motivo. |
+| Observer | Observer | `IObservadorCheckIn` | `SCA.Logica/Observador` | Toda clase que quiera enterarse del resultado del check-in. |
+| Observer | Concrete Observer | `TableroSupervisor` | `SCA.Logica/Observador` | Guarda los últimos 8 check-in, incluidos los rechazados, para la tabla de la pantalla de asistencia. |
+| Observer | Concrete Observer | `ResumenCheckIn` | `SCA.Logica/Observador` | Cuenta los check-in registrados y no registrados del día. |
 
 ### Casos de uso
 
@@ -125,10 +136,13 @@ Se ejecutó la aplicación con los dos repositorios y se probaron las operacione
 - **Con memoria (ArrayList):** las 4 marcaciones de Carlos Andrade se aprobaron en orden y la quinta se rechazó con "La jornada de hoy ya tiene sus 4 marcaciones". Un QR reemplazado y un colaborador inactivo también se rechazaron. Además, se rechazaron un documento repetido, una persona con dos obras vigentes y una contraseña nueva sin mayúscula ni número.
 - **Con Excel:** el indicador mostró "Datos: Excel". Diego Paredes, que solo existe en el Excel, marcó su entrada. El reporte del 1 al 8 de diciembre dio 4 jornadas y 32 horas a Carlos Andrade, y 5 jornadas y 32 horas a Diego Paredes, porque su jornada de hoy aún no tenía salida. Se registró a Ana Ruiz, se marcó una entrada y se rechazó una novedad desde las pantallas. Al cerrar y volver a abrir la aplicación, los tres cambios seguían ahí porque se cargaron otra vez desde el Excel.
 
+- **Observer (con memoria):** se escaneó 5 veces el QR de Carlos Andrade. Los cuatro primeros escaneos quedaron como "Registrado" en el tablero y el quinto como "No registrado", con el mensaje "La jornada de hoy ya tiene sus 4 marcaciones.". El resumen mostró "4 registrados · 1 no registrados" y `/api/ultimo-checkin` pasó de 0 a 5. Con un token inválido apareció "QR desconocido / No registrado" con el mensaje "El código QR no existe." y el contador subió a 2 no registrados. Ver `capturas/observer_tablero.png`.
+
 Las capturas están en la carpeta `capturas`.
 
 ## Limitaciones
 
 - Los permisos por rol no se aplican pantalla por pantalla: cualquier cuenta con sesión iniciada ve los 9 casos de uso.
 - El repositorio Excel vuelve a escribir la hoja completa en cada cambio, y si se edita el Excel a mano mientras la aplicación está abierta, el cambio se ve recién al reiniciarla. Funciona bien con pocos datos, pero no está pensado para muchos usuarios a la vez.
+- El tablero del Observer guarda los check-in en memoria: al reiniciar la aplicación, la lista y el contador vuelven a cero. La pantalla sigue preguntando cada 3 segundos si hubo un check-in nuevo, porque una página web no recibe avisos del servidor sin una tecnología adicional como SignalR.
 - No se implementaron la activación de cuenta ni la recuperación de contraseña por correo de CU-06, porque requieren un servidor de correo.

@@ -1,0 +1,38 @@
+@startuml
+title SCA RBG - Patrón Observer en el check-in (CU-01)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+interface ISujetoCheckIn <<Subject>> {
+  + Suscribir(observador)
+  + Desuscribir(observador)
+  + Notificar(evento)
+}
+interface IObservadorCheckIn <<Observer>> {
+  + Actualizar(evento)
+}
+class ControlAsistencia <<ConcreteSubject>> {
+  - observadores : List<IObservadorCheckIn>
+  + RegistrarConQR(token)
+}
+class EventoCheckIn {
+  + Numero : int
+  + Estado : Registrado | No registrado
+  + Mensaje : string
+}
+class TableroSupervisor <<ConcreteObserver>> {
+  + Ultimos() : List<EventoCheckIn>
+  + UltimoNumero() : int
+}
+class ResumenCheckIn <<ConcreteObserver>> {
+  + Registrados : int
+  + NoRegistrados : int
+}
+class FachadaSCA <<Facade>>
+ISujetoCheckIn <|.. ControlAsistencia
+IObservadorCheckIn <|.. TableroSupervisor
+IObservadorCheckIn <|.. ResumenCheckIn
+ControlAsistencia o--> IObservadorCheckIn : avisa
+ControlAsistencia ..> EventoCheckIn : crea
+FachadaSCA ..> TableroSupervisor : suscribe
+FachadaSCA ..> ResumenCheckIn : suscribe
+@enduml

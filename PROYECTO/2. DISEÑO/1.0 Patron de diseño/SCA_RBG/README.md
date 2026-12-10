@@ -1,0 +1,21 @@
+# SCA RBG: diseño por patrón
+
+Antes de implementar, cada patrón del SCA tiene su propia carpeta. En ella se explica qué problema resuelve, dónde se aplica, por qué se eligió y en qué versión está. El código está en [`PROYECTO/3. CODIGO/SCA.RBG`](../../../3.%20CODIGO/SCA.RBG/README.md).
+
+| Orden en el check-in | Carpeta | Patrón | Versión | Estado |
+| --- | --- | --- | --- | --- |
+| 1 | [01_Fachada](01_Fachada/README.md) | Fachada | v1.0 | Implementado (registro por QR). Las modalidades por ubicación y por Supervisor están propuestas para la v1.1. |
+| 2 | [02_Observer](02_Observer/README.md) | Observer | v1.0 | Implementado (estado Registrado / No registrado del check-in). |
+| 3 (base) | [03_Bridge](03_Bridge/README.md) | Bridge | v1.0 | Implementado (repositorio en memoria y en Excel). La exportación a PDF y la auditoría están propuestas para la v1.1. |
+
+Diagramas generales (PlantUML):
+
+- `diagrama_3_capas_SCA.puml`: arquitectura de 3 capas con los tres patrones.
+- `diagrama_clases_fachada_observer_bridge.puml`: diagrama de clases de los tres patrones.
+
+## Cómo se versiona
+
+- **Versión del patrón:** usamos 0.x mientras el patrón solo está diseñado y 1.0 cuando ya está implementado y probado. Los cambios menores suben a 1.1, 1.2, etc. Cada carpeta tiene una tabla con su historial de versiones.
+- **Ramas:** cada patrón tiene su propia rama mientras se trabaja, por ejemplo `feature/fachada-ubicacion`. Cuando funciona, se une a `main`.
+- **Etiquetas de Git:** se crea una etiqueta por versión de cada patrón, por ejemplo `fachada-v1.0`, `observer-v1.0` y `bridge-v1.0`.
+- **Commits:** el mensaje indica el patrón y el caso de uso, por ejemplo "Observer: aviso de check-in en CU-01".

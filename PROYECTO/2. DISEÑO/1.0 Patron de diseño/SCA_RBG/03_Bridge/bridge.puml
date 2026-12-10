@@ -1,0 +1,22 @@
+@startuml
+title SCA RBG - Patrón Bridge (almacenamiento)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+abstract class "Servicio<T>" as Servicio <<Abstraction>> {
+  # repositorio : IRepositorio<T>
+  + Agregar(entidad)
+  + Listar()
+  + Buscar(id)
+  + Actualizar(entidad)
+}
+class "ServicioBasico<T>" as ServicioBasico <<RefinedAbstraction>>
+interface "IRepositorio<T>" as IRepositorio <<Implementor>>
+class "RepositorioMemoria<T>" as Mem <<ConcreteImplementor>>
+class "RepositorioExcel<T>" as Xls <<ConcreteImplementor>>
+class "RepositorioSql<T>\n(propuesto)" as Sql <<ConcreteImplementor>>
+Servicio <|-- ServicioBasico
+Servicio o--> IRepositorio : puente
+IRepositorio <|.. Mem
+IRepositorio <|.. Xls
+IRepositorio <|.. Sql
+@enduml

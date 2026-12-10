@@ -1,4 +1,5 @@
 using SCA.Datos.Entidades;
+using SCA.Logica.Observador;
 using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
@@ -7,8 +8,10 @@ namespace SCA.Logica.Controles;
 /// CU-01 Registrar asistencia con el QR del colaborador.
 /// Valida el QR, el estado de la persona, su obra vigente y el orden de las marcaciones.
 /// Cada marcación válida suma puntos (parte gamificada).
+/// OBSERVER - Concrete Subject: al terminar cada check-in avisa a sus observadores
+/// si quedó "Registrado" o "No registrado".
 /// </summary>
-public class ControlAsistencia
+public class ControlAsistencia : ISujetoCheckIn
 {
     public static readonly string[] Secuencia = { "Entrada", "Inicio de descanso", "Fin de descanso", "Salida" };
 
@@ -17,6 +20,8 @@ public class ControlAsistencia
     private readonly Servicio<AsignacionObra> asignaciones;
     private readonly Servicio<Obra> obras;
     private readonly Servicio<MarcacionAsistencia> marcaciones;
+    private readonly List<IObservadorCheckIn> observadores = new();
+    private int numeroCheckIn = 0;
 
     public ControlAsistencia(Servicio<CodigoQR> codigos, Servicio<PersonalObra> personal,
         Servicio<AsignacionObra> asignaciones, Servicio<Obra> obras, Servicio<MarcacionAsistencia> marcaciones)
@@ -32,7 +37,31 @@ public class ControlAsistencia
         marcaciones.Filtrar(m => m.IdPersonal == idPersonal && m.FechaHora.Date == DateTime.Today)
                    .OrderBy(m => m.FechaHora).ToList();
 
+    // ---------------- OBSERVER: Subject ----------------
+    public void Suscribir(IObservadorCheckIn observador) => observadores.Add(observador);
+    public void Desuscribir(IObservadorCheckIn observador) => observadores.Remove(observador);
+    public void Notificar(EventoCheckIn evento)
+    {
+        foreach (var observador in observadores.ToList()) observador.Actualizar(evento);
+    }
+
+    /// <summary>Registra el check-in y avisa a los observadores cómo terminó.</summary>
     public Resultado<MarcacionAsistencia> RegistrarConQR(string token, string modalidad = "QR")
+    {
+        var resultado = Procesar(token, modalidad);
+        string? idPersonal = resultado.Dato?.IdPersonal
+                             ?? codigos.Filtrar(c => c.Token == token?.Trim()).FirstOrDefault()?.IdPersonal;
+        Notificar(new EventoCheckIn(
+            Interlocked.Increment(ref numeroCheckIn),
+            idPersonal,
+            resultado.Exito ? EventoCheckIn.Registrado : EventoCheckIn.NoRegistrado,
+            resultado.Mensaje,
+            resultado.Dato,
+            DateTime.Now));
+        return resultado;
+    }
+
+    private Resultado<MarcacionAsistencia> Procesar(string token, string modalidad)
     {
         // 1. El QR debe existir y estar activo
         var qr = codigos.Filtrar(c => c.Token == token?.Trim()).FirstOrDefault();
