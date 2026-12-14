@@ -1,5 +1,4 @@
 @startuml
-!pragma layout smetana
 title SCA RBG - Arquitectura de 3 capas con Fachada, Observer y Bridge (.NET 8)
 skinparam shadowing false
 skinparam packageStyle rectangle
@@ -7,8 +6,9 @@ skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 
 package "Capa de presentación\nSCA.Presentacion (ASP.NET Core Razor Pages)" #FFF3C4 {
-  [Pantallas CU-01 a CU-09\nAsistencia, Reportes, CodigosQR, Personal,\nObras, Acceso, Novedades, Usuarios, Historial] as UI
+  [Pantallas CU-01 a CU-09\nAsistencia, Marcar, Reportes, CodigosQR, Personal,\nObras, Acceso, Novedades, Usuarios, Historial] as UI
   [Program.cs\n(elige el repositorio)] as Prog
+  [PaginaBase + Permisos\n(permisos por rol)] as Perm
 }
 
 package "Capa de lógica\nSCA.Logica" #E3F2FD {
@@ -22,6 +22,7 @@ package "Capa de datos\nSCA.Datos" #E8F5E9 {
   [IRepositorio<T>\n<<Implementor>>] as IRepo
   [RepositorioMemoria<T>\nArrayList (List<T>)] as Mem
   [RepositorioExcel<T>\nSCA_RBG_Datos.xlsx] as Xls
+  [RepositorioSqlServer<T>\nbase SQL Server SCA_RBG] as Sql
   [Entidades\nPersonalObra, Obra, CodigoQR, ...] as Ent
 }
 
@@ -32,8 +33,12 @@ Controles --> Obs : ControlAsistencia avisa\nRegistrado / No registrado
 Servicio --> IRepo : puente
 Mem ..> IRepo : implementa
 Xls ..> IRepo : implementa
+Sql ..> IRepo : implementa
+Sql ..> Ent
+UI --> Perm : revisa el rol
 Mem ..> Ent
 Xls ..> Ent
 Prog ..> Mem : Repositorio = Memoria
 Prog ..> Xls : Repositorio = Excel
+Prog ..> Sql : Repositorio = SqlServer
 @enduml

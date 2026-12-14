@@ -20,12 +20,20 @@ public class ControlObras
     public List<Obra> ListarObras() => obras.Listar();
     public List<AsignacionObra> ListarAsignaciones() => asignaciones.Filtrar(a => a.Estado == "Vigente");
 
-    public Resultado<Obra> RegistrarObra(string nombre, string ubicacion, string horaEntrada)
+    /// <summary>Obra activa en la que trabaja hoy la persona, o null si no tiene.</summary>
+    public Obra? ObraVigenteDe(string idPersonal)
+    {
+        var asignacion = ListarAsignaciones().FirstOrDefault(a => a.IdPersonal == idPersonal);
+        var obra = asignacion == null ? null : obras.Buscar(asignacion.IdObra);
+        return obra?.Estado == "Activa" ? obra : null;
+    }
+
+    public Resultado<Obra> RegistrarObra(string nombre, string ubicacion, string horaEntrada, double latitud = 0, double longitud = 0)
     {
         if (string.IsNullOrWhiteSpace(nombre)) return Resultado<Obra>.Error("El nombre de la obra es obligatorio.");
         if (!TimeOnly.TryParse(horaEntrada, out _)) return Resultado<Obra>.Error("La hora de entrada debe tener el formato HH:mm.");
 
-        var obra = new Obra { Id = obras.SiguienteId("OBR"), Nombre = nombre.Trim(), Ubicacion = ubicacion?.Trim() ?? "", HoraEntrada = horaEntrada };
+        var obra = new Obra { Id = obras.SiguienteId("OBR"), Nombre = nombre.Trim(), Ubicacion = ubicacion?.Trim() ?? "", HoraEntrada = horaEntrada, Latitud = latitud, Longitud = longitud };
         obras.Agregar(obra);
         return Resultado<Obra>.Ok("Obra registrada: " + obra.Nombre + ".", obra);
     }

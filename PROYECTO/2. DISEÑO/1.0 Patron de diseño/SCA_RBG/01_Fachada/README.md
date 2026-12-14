@@ -8,7 +8,7 @@
 | --- | --- | --- | --- |
 | Facade | `FachadaSCA` | `SCA.Logica/Fachada` | Implementado |
 | Subsistema | `ControlAsistencia` … `ControlHistorial` (9 controles) | `SCA.Logica/Controles` | Implementado |
-| Subsistema del check-in | `ValidadorQR`, `ValidadorUbicacion`, `ValidadorSupervisor` | `SCA.Logica/Controles` | Propuesto (v1.1). Hoy la validación del QR está dentro de `ControlAsistencia`. |
+| Subsistema del check-in | `ControlAsistencia.RegistrarConQR`, `RegistrarPorUbicacion`, `RegistrarPorSupervisor` | `SCA.Logica/Controles` | Implementado (v1.1). Las tres modalidades comparten las mismas validaciones en `Procesar`. |
 | Cliente | `PaginaBase` y las pantallas | `SCA.Presentacion/Pages` | Implementado |
 
 Diagrama: `fachada.puml`.
@@ -18,4 +18,4 @@ Diagrama: `fachada.puml`.
 | Versión | Qué incluye | Estado |
 | --- | --- | --- |
 | v1.0 | Fachada de los 9 casos de uso, con check-in por QR (`RegistrarAsistencia`) | Implementado |
-| v1.1 | Métodos `RegistrarPorUbicacion` y `RegistrarPorSupervisor` para las otras dos modalidades del SRS | Propuesto |
+| v1.1 | Métodos `RegistrarPorUbicacion` (a menos de 200 m de la obra) y `RegistrarPorSupervisor` (colaborador de la misma obra) para las otras dos modalidades del SRS | Implementado y probado |

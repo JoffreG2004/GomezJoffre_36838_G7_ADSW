@@ -23,8 +23,8 @@ public static class DatosIniciales
 
     public static List<Obra> Obras() => new()
     {
-        new() { Id = "OBR-001", Nombre = "Edificio Mirador, Bloque B", Ubicacion = "Quito, Cumbayá", HoraEntrada = "07:00" },
-        new() { Id = "OBR-002", Nombre = "Galpón Industrial Sur", Ubicacion = "Quito, Quitumbe", HoraEntrada = "08:00" },
+        new() { Id = "OBR-001", Nombre = "Edificio Mirador, Bloque B", Ubicacion = "Quito, Cumbayá", HoraEntrada = "07:00", Latitud = -0.2016, Longitud = -78.4300 },
+        new() { Id = "OBR-002", Nombre = "Galpón Industrial Sur", Ubicacion = "Quito, Quitumbe", HoraEntrada = "08:00", Latitud = -0.2930, Longitud = -78.5470 },
     };
 
     public static List<AsignacionObra> Asignaciones() => new()

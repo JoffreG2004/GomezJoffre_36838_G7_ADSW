@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using SCA.Logica.Fachada;
 
@@ -18,6 +19,26 @@ public abstract class PaginaBase : PageModel
 
     [TempData] public string? Mensaje { get; set; }
     [TempData] public bool MensajeOk { get; set; }
+
+    // Datos de la sesión iniciada
+    public string? RolSesion => HttpContext.Session.GetString("Rol");
+    public string IdPersonalSesion => HttpContext.Session.GetString("IdPersonal") ?? "";
+    public bool EsColaborador => RolSesion == Permisos.Colaborador;
+
+    /// <summary>Antes de cada pedido revisa que el rol de la sesión tenga permiso para esta pantalla.</summary>
+    public override void OnPageHandlerExecuting(PageHandlerExecutingContext contexto)
+    {
+        if (!Permisos.Puede(RolSesion, Request.Path.Value ?? "/"))
+        {
+            TempData["Mensaje"] = "Tu rol (" + RolSesion + ") no tiene permiso para abrir esa pantalla.";
+            TempData["MensajeOk"] = false;
+            contexto.Result = Redirect("/");
+        }
+    }
+
+    // Lee un número con punto decimal (como lo envía el navegador), sin importar el idioma de Windows.
+    protected static double Numero(string? texto) =>
+        double.TryParse(texto, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
 
     protected IActionResult Avisar(bool exito, string mensaje)
     {

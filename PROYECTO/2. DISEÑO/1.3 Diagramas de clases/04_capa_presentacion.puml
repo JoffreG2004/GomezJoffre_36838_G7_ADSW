@@ -1,0 +1,87 @@
+@startuml
+title SCA RBG - Diagrama de clases: capa de presentación (SCA.Presentacion)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+hide empty members
+
+package "SCA.Presentacion" #FFF3C4 {
+  abstract class PageModel <<ASP.NET Core>>
+  abstract class PaginaBase {
+    # fachada : FachadaSCA
+    + RolSesion : string
+    + IdPersonalSesion : string
+    + EsColaborador : bool
+    + OnPageHandlerExecuting(contexto)
+    # Avisar(exito, mensaje)
+    # {static} Numero(texto) : double
+  }
+  class Permisos <<static>> {
+    - pantallas : Dictionary<string, string[]>
+    + Puede(rol, ruta) : bool
+  }
+  class GeneradorQR <<static>> {
+    + Svg(texto) : string
+    + EnlaceAsistencia(request, token) : string
+  }
+  class Program <<arma el Bridge>> {
+    CrearRepositorio<T>() : IRepositorio<T>
+  }
+
+  class IndexModel <<Dashboard>>
+  class AsistenciaModel <<CU-01 QR y Supervisor>> {
+    + OnPostEscanear(token, colaborador)
+    + OnPostPorSupervisor(idColaborador)
+    + ColaboradoresDeMiObra()
+  }
+  class MarcarModel <<CU-01 Ubicación>> {
+    + OnPost(latitud, longitud)
+  }
+  class ReportesModel <<CU-02>> {
+    + OnGet() / OnGetExportar()
+  }
+  class CodigosQRModel <<CU-03>> {
+    + OnPostGenerar(idPersonal)
+    + OnPostDesactivar(idQR)
+  }
+  class PersonalModel <<CU-04>> {
+    + OnPostRegistrar(...)
+    + OnPostEstado(idPersonal)
+  }
+  class ObrasModel <<CU-05>> {
+    + OnPostObra(...) / OnPostFinalizar(id)
+    + OnPostAsignar(...) / OnPostRetirar(id)
+  }
+  class "Acceso.IndexModel / ClaveModel / SalirModel" as Acceso <<CU-06>>
+  class NovedadesModel <<CU-07>> {
+    + OnPostReportar(...)
+    + OnPostDecidir(idNovedad, aprobar)
+  }
+  class UsuariosModel <<CU-08>> {
+    + OnPostUsuario(...) / OnPostEstado(id) / OnPostRol(...)
+  }
+  class HistorialModel <<CU-09>> {
+    + OnGet()
+  }
+
+  PageModel <|-- PaginaBase
+  PaginaBase <|-- IndexModel
+  PaginaBase <|-- AsistenciaModel
+  PaginaBase <|-- MarcarModel
+  PaginaBase <|-- ReportesModel
+  PaginaBase <|-- CodigosQRModel
+  PaginaBase <|-- PersonalModel
+  PaginaBase <|-- ObrasModel
+  PaginaBase <|-- Acceso
+  PaginaBase <|-- NovedadesModel
+  PaginaBase <|-- UsuariosModel
+  PaginaBase <|-- HistorialModel
+  PaginaBase ..> Permisos : revisa el rol
+  AsistenciaModel ..> GeneradorQR
+}
+
+class FachadaSCA <<Facade - SCA.Logica>>
+PaginaBase --> FachadaSCA : única entrada a la lógica
+Program ..> FachadaSCA : crea
+@enduml

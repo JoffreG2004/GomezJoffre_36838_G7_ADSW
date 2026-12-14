@@ -1,0 +1,39 @@
+@startuml
+title SCA RBG - Diagrama de componentes
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Gerente, Jefe de Logística,\nAsistente contable" as Admin
+actor "Supervisor de obra" as Sup
+actor "Colaborador" as Col
+
+node "Servidor web (.NET 8)" {
+  component "SCA.Presentacion\n(ASP.NET Core Razor Pages)\nHTTP :5080" as P
+  component "SCA.Logica\n(FachadaSCA, controles,\nservicios, observadores)" as L
+  component "SCA.Datos\n(entidades y repositorios)" as D
+  interface "FachadaSCA" as IF
+  interface "IRepositorio<T>" as IR
+  component "QRCoder" as QR
+  component "ClosedXML" as CX
+  component "Microsoft.Data.SqlClient" as SC
+}
+database "SQL Server\nbase SCA_RBG" as BD
+file "SCA_RBG_Datos.xlsx" as XL
+collections "Memoria\n(List<T>)" as MEM
+
+Admin --> P : navegador
+Sup --> P : celular / navegador
+Col --> P : celular (GPS)
+P -- IF
+IF )-- L
+L -- IR
+IR )-- D
+P ..> QR : dibuja el QR
+L ..> CX : exporta el reporte
+D ..> CX
+D ..> SC
+D --> MEM : "Memoria"
+D --> XL : "Excel"
+SC --> BD : "SqlServer"
+note bottom of D : appsettings.json → "Repositorio":\nMemoria, Excel o SqlServer
+@enduml

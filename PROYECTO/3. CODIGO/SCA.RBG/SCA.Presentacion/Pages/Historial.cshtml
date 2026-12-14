@@ -5,8 +5,8 @@
 <p class="sub">Todas las marcaciones con su hora, modalidad y puntos ganados.</p>
 <form method="get" class="card" style="display:flex;gap:16px;align-items:end;flex-wrap:wrap">
     <div><label for="persona">Persona</label>
-        <select id="persona" asp-for="IdPersonal"><option value="">Todas</option>
-            @foreach (var p in Model.Fachada.ListarPersonal()) { <option value="@p.Id">@p.Nombres</option> }
+        <select id="persona" asp-for="IdPersonal">@if (!Model.EsColaborador) {<option value="">Todas</option>}
+            @foreach (var p in Model.Fachada.ListarPersonal().Where(x => !Model.EsColaborador || x.Id == Model.IdPersonalSesion)) { <option value="@p.Id">@p.Nombres</option> }
         </select></div>
     <div><label for="fecha">Fecha</label><input id="fecha" type="date" asp-for="Fecha" /></div>
     <button type="submit">Consultar</button>

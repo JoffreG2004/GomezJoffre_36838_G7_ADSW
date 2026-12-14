@@ -54,6 +54,11 @@ public class FachadaSCA
 
     // Asistencia
     public Resultado<MarcacionAsistencia> RegistrarAsistencia(string token) => asistencia.RegistrarConQR(token);
+    public Resultado<MarcacionAsistencia> RegistrarPorUbicacion(string idPersonal, double latitud, double longitud) =>
+        asistencia.RegistrarPorUbicacion(idPersonal, latitud, longitud);
+    public Resultado<MarcacionAsistencia> RegistrarPorSupervisor(string idSupervisor, string idColaborador) =>
+        asistencia.RegistrarPorSupervisor(idSupervisor, idColaborador);
+    public Obra? ObraVigenteDe(string idPersonal) => obras.ObraVigenteDe(idPersonal);
     public List<MarcacionAsistencia> MarcacionesDeHoy(string idPersonal) => asistencia.MarcacionesDeHoy(idPersonal);
     public List<EventoCheckIn> UltimosCheckIn() => tablero.Ultimos();
     public int UltimoCheckIn() => tablero.UltimoNumero();
@@ -79,7 +84,8 @@ public class FachadaSCA
     // Obras
     public List<Obra> ListarObras() => obras.ListarObras();
     public List<AsignacionObra> ListarAsignaciones() => obras.ListarAsignaciones();
-    public Resultado<Obra> RegistrarObra(string nombre, string ubicacion, string horaEntrada) => obras.RegistrarObra(nombre, ubicacion, horaEntrada);
+    public Resultado<Obra> RegistrarObra(string nombre, string ubicacion, string horaEntrada, double latitud = 0, double longitud = 0) =>
+        obras.RegistrarObra(nombre, ubicacion, horaEntrada, latitud, longitud);
     public Resultado<Obra> FinalizarObra(string idObra) => obras.FinalizarObra(idObra);
     public Resultado<AsignacionObra> AsignarPersonal(string idPersonal, string idObra) => obras.Asignar(idPersonal, idObra);
     public Resultado<AsignacionObra> RetirarAsignacion(string idAsignacion) => obras.Retirar(idAsignacion);

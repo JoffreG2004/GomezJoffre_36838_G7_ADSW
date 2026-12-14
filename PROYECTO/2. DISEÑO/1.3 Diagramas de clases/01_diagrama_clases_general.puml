@@ -1,0 +1,61 @@
+@startuml
+title SCA RBG - Diagrama de clases general (3 capas, 9 casos de uso)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+hide empty members
+
+package "Capa de presentación (SCA.Presentacion)" #FFF3C4 {
+  abstract class PaginaBase {
+    # fachada : FachadaSCA
+    + OnPageHandlerExecuting()
+  }
+  class Permisos <<static>> {
+    + Puede(rol, ruta) : bool
+  }
+  class "11 pantallas\n(Index, Asistencia, Marcar, Reportes,\nCodigosQR, Personal, Obras, Acceso,\nNovedades, Usuarios, Historial)" as Pantallas
+  PaginaBase <|-- Pantallas
+  PaginaBase ..> Permisos
+}
+
+package "Capa de lógica (SCA.Logica)" #E3F2FD {
+  class FachadaSCA <<Facade>>
+  class ControlAsistencia <<Subject>> {
+    + RegistrarConQR(token)
+    + RegistrarPorUbicacion(id, lat, lon)
+    + RegistrarPorSupervisor(idSup, idCol)
+  }
+  class "ControlReportes, ControlQR,\nControlPersonal, ControlObras,\nControlAcceso, ControlNovedades,\nControlUsuariosRoles, ControlHistorial" as OtrosControles
+  interface IObservadorCheckIn <<Observer>>
+  class TableroSupervisor
+  class ResumenCheckIn
+  abstract class "Servicio<T>" as Servicio <<Abstraction>>
+  class "ServicioBasico<T>" as ServicioBasico <<RefinedAbstraction>>
+  IObservadorCheckIn <|.. TableroSupervisor
+  IObservadorCheckIn <|.. ResumenCheckIn
+  Servicio <|-- ServicioBasico
+}
+
+package "Capa de datos (SCA.Datos)" #E8F5E9 {
+  interface "IRepositorio<T>" as IRepositorio <<Implementor>>
+  class "RepositorioMemoria<T>\n(ArrayList)" as RepositorioMemoria
+  class "RepositorioExcel<T>\n(SCA_RBG_Datos.xlsx)" as RepositorioExcel
+  class "RepositorioSqlServer<T>\n(base SCA_RBG)" as RepositorioSqlServer
+  interface IEntidad
+  class "PersonalObra, Obra, AsignacionObra,\nCodigoQR, MarcacionAsistencia,\nNovedad, CuentaUsuario, Rol" as Entidades
+  IRepositorio <|.. RepositorioMemoria
+  IRepositorio <|.. RepositorioExcel
+  IRepositorio <|.. RepositorioSqlServer
+  IEntidad <|.. Entidades
+}
+
+Pantallas --> FachadaSCA : usa
+FachadaSCA *-- ControlAsistencia
+FachadaSCA *-- OtrosControles
+ControlAsistencia o--> IObservadorCheckIn : avisa
+ControlAsistencia --> Servicio
+OtrosControles --> Servicio
+Servicio o--> IRepositorio : puente
+IRepositorio ..> Entidades : guarda
+@enduml

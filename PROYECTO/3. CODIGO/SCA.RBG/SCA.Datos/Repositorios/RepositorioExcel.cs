@@ -94,6 +94,7 @@ public class RepositorioExcel<T> : IRepositorio<T> where T : IEntidad, new()
     private static object? Convertir(IXLCell celda, Type tipo)
     {
         if (tipo == typeof(int)) return celda.IsEmpty() ? 0 : (int)celda.GetDouble();
+        if (tipo == typeof(double)) return celda.IsEmpty() ? 0.0 : celda.GetDouble();
         if (tipo == typeof(DateTime)) return celda.IsEmpty() ? DateTime.MinValue : celda.GetDateTime();
         return celda.GetFormattedString();
     }

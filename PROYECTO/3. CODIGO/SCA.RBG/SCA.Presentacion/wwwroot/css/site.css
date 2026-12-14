@@ -152,3 +152,11 @@ body.solo .lateral,body.solo .barra,body.solo .pie,body.solo .escritorio{display
 body.solo .contenido{margin-left:0;padding-top:12px}
 body.solo .celular{width:100%;border-radius:0;padding:0;background:none;box-shadow:none}
 body.solo .pantalla{border-radius:16px;border:1px solid var(--line)}
+
+/* Dos campos en la misma fila (latitud y longitud) */
+.fila { display: flex; gap: 8px; }
+.fila input { flex: 1; min-width: 0; }
+
+/* Indicador del repositorio en uso (Bridge): ArrayList, Excel o SQL Server */
+.pildora.datos { background: var(--pri-cl); color: var(--pri); cursor: default; }
+@media (max-width: 760px) { .pildora.datos { display: none; } }

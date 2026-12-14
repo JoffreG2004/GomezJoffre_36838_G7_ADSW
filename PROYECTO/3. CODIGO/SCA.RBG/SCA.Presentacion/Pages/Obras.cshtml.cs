@@ -9,9 +9,9 @@ public class ObrasModel : PaginaBase
 {
     public ObrasModel(FachadaSCA fachada) : base(fachada) { }
 
-    public IActionResult OnPostObra(string nombre, string ubicacion, string horaEntrada)
+    public IActionResult OnPostObra(string nombre, string ubicacion, string horaEntrada, string? latitud, string? longitud)
     {
-        var r = fachada.RegistrarObra(nombre, ubicacion, horaEntrada);
+        var r = fachada.RegistrarObra(nombre, ubicacion, horaEntrada, Numero(latitud), Numero(longitud));
         return Avisar(r.Exito, r.Mensaje);
     }
 

@@ -13,7 +13,7 @@ class "ServicioBasico<T>" as ServicioBasico <<RefinedAbstraction>>
 interface "IRepositorio<T>" as IRepositorio <<Implementor>>
 class "RepositorioMemoria<T>" as Mem <<ConcreteImplementor>>
 class "RepositorioExcel<T>" as Xls <<ConcreteImplementor>>
-class "RepositorioSql<T>\n(propuesto)" as Sql <<ConcreteImplementor>>
+class "RepositorioSqlServer<T>\n(base SCA_RBG)" as Sql <<ConcreteImplementor>>
 Servicio <|-- ServicioBasico
 Servicio o--> IRepositorio : puente
 IRepositorio <|.. Mem

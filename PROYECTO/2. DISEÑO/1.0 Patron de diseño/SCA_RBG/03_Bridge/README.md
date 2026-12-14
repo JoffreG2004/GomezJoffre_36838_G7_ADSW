@@ -10,7 +10,7 @@
 | Refined Abstraction | `ServicioBasico<T>` | `SCA.Logica/Servicios` | Implementado |
 | Implementor | `IRepositorio<T>` | `SCA.Datos/Repositorios` | Implementado |
 | Concrete Implementor | `RepositorioMemoria<T>`, `RepositorioExcel<T>` | `SCA.Datos/Repositorios` | Implementado |
-| Concrete Implementor | `RepositorioSql<T>` | `SCA.Datos/Repositorios` | Propuesto |
+| Concrete Implementor | `RepositorioSqlServer<T>` | `SCA.Datos/Repositorios` | Implementado (v2.0). Una tabla por entidad en la base `SCA_RBG`. |
 | Exportación | `Reporte` → `IExportador` (`ExportadorExcel`, `ExportadorPDF`) | `SCA.Logica` | Propuesto (v1.1). Hoy la exportación a Excel está en `ControlReportes`. |
 | Auditoría | `Auditoria` → `IRegistroAuditoria` (Excel o base de datos) | `SCA.Logica` | Propuesto |
 
@@ -21,4 +21,5 @@ Diagrama: `bridge.puml`.
 | Versión | Qué incluye | Estado |
 | --- | --- | --- |
 | v1.0 | Repositorio en memoria y en Excel, elegido en `appsettings.json` | Implementado y probado |
-| v1.1 | Exportación del reporte a PDF y bitácora de auditoría | Propuesto |
+| v2.0 | Repositorio SQL Server (`RepositorioSqlServer<T>` y `BaseDatosSql`), elegido con `"Repositorio": "SqlServer"` | Implementado y probado |
+| v2.1 | Exportación del reporte a PDF y bitácora de auditoría | Propuesto |

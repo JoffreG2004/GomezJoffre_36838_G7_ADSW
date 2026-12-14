@@ -8,4 +8,6 @@ public class Obra : IEntidad
     public string Ubicacion { get; set; } = "";
     public string HoraEntrada { get; set; } = "07:00";          // horario vigente de entrada
     public string Estado { get; set; } = "Activa";              // Activa o Finalizada
+    public double Latitud { get; set; }                         // ubicación de la obra, para marcar por ubicación
+    public double Longitud { get; set; }                        // 0 y 0 = la obra aún no tiene ubicación
 }

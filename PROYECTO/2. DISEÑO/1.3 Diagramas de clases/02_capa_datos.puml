@@ -1,0 +1,135 @@
+@startuml
+title SCA RBG - Diagrama de clases: capa de datos (SCA.Datos)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+hide empty members
+
+package "SCA.Datos.Entidades" #E8F5E9 {
+  interface IEntidad {
+    + Id : string
+  }
+  class PersonalObra {
+    + Id : string
+    + Nombres : string
+    + Documento : string
+    + TipoPersonal : string
+    + Funcion : string
+    + Estado : string
+  }
+  class Obra {
+    + Id : string
+    + Nombre : string
+    + Ubicacion : string
+    + HoraEntrada : string
+    + Estado : string
+    + Latitud : double
+    + Longitud : double
+  }
+  class AsignacionObra {
+    + Id : string
+    + IdPersonal : string
+    + IdObra : string
+    + FechaInicio : DateTime
+    + Estado : string
+  }
+  class CodigoQR {
+    + Id : string
+    + IdPersonal : string
+    + Token : string
+    + FechaGeneracion : DateTime
+    + Estado : string
+  }
+  class MarcacionAsistencia {
+    + Id : string
+    + IdPersonal : string
+    + IdObra : string
+    + Tipo : string
+    + FechaHora : DateTime
+    + Modalidad : string
+    + Puntos : int
+  }
+  class Novedad {
+    + Id : string
+    + IdPersonal : string
+    + Tipo : string
+    + Descripcion : string
+    + Fecha : DateTime
+    + Estado : string
+  }
+  class CuentaUsuario {
+    + Id : string
+    + Correo : string
+    + ClaveHash : string
+    + Rol : string
+    + IdPersonal : string
+    + Estado : string
+  }
+  class Rol {
+    + Id : string
+    + Nombre : string
+    + Descripcion : string
+    + Estado : string
+  }
+  IEntidad <|.. PersonalObra
+  IEntidad <|.. Obra
+  IEntidad <|.. AsignacionObra
+  IEntidad <|.. CodigoQR
+  IEntidad <|.. MarcacionAsistencia
+  IEntidad <|.. Novedad
+  IEntidad <|.. CuentaUsuario
+  IEntidad <|.. Rol
+
+  PersonalObra "1" -- "0..*" AsignacionObra
+  Obra "1" -- "0..*" AsignacionObra
+  PersonalObra "1" -- "0..*" CodigoQR
+  PersonalObra "1" -- "0..*" MarcacionAsistencia
+  Obra "1" -- "0..*" MarcacionAsistencia
+  PersonalObra "1" -- "0..*" Novedad
+  Rol "1" -- "0..*" CuentaUsuario
+  PersonalObra "0..1" -- "0..*" CuentaUsuario
+}
+
+package "SCA.Datos.Repositorios" #DCEFDC {
+  interface "IRepositorio<T>" as IRepositorio <<Implementor>> {
+    + Origen : string
+    + Agregar(entidad : T)
+    + Listar() : List<T>
+    + BuscarPorId(id : string) : T
+    + Actualizar(entidad : T)
+  }
+  class "RepositorioMemoria<T>" as RepositorioMemoria <<ConcreteImplementor>> {
+    - datos : List<T>
+    + RepositorioMemoria(datosIniciales)
+  }
+  class "RepositorioExcel<T>" as RepositorioExcel <<ConcreteImplementor>> {
+    - rutaArchivo : string
+    - hoja : string
+    - datos : List<T>
+    - CargarDesdeExcel() : List<T>
+    - GuardarEnExcel()
+  }
+  class "RepositorioSqlServer<T>" as RepositorioSqlServer <<ConcreteImplementor>> {
+    - cadenaConexion : string
+    - tabla : string
+    - Ejecutar(sql, entidad)
+    - Consultar(sql, id) : List<T>
+  }
+  IRepositorio <|.. RepositorioMemoria
+  IRepositorio <|.. RepositorioExcel
+  IRepositorio <|.. RepositorioSqlServer
+}
+
+class DatosIniciales <<static>> {
+  + ClaveDemo : string
+  + Hash(texto) : string
+  + De<T>() : IEnumerable<T>
+}
+class BaseDatosSql <<static>> {
+  + Preparar(cadenaConexion, rutaScript)
+}
+RepositorioMemoria ..> DatosIniciales : datos de prueba
+RepositorioSqlServer ..> BaseDatosSql : la base se crea\nantes de usarlo
+IRepositorio ..> IEntidad : T : IEntidad
+@enduml

@@ -1,0 +1,59 @@
+@page
+@model SCA.Presentacion.Pages.MarcarModel
+@using System.Globalization
+@{ ViewData["Title"] = "Marcar asistencia"; var ci = CultureInfo.InvariantCulture; }
+<h1>Marcar con mi ubicación</h1>
+<p class="sub">Marca tu entrada, tus descansos y tu salida desde tu celular. El sistema revisa que estés dentro de tu obra.</p>
+<div class="grid2">
+    <form method="post" class="card">
+        <h2>@(Model.MiObra?.Nombre ?? "Sin obra vigente")</h2>
+        <p class="meta">@Model.MiObra?.Ubicacion</p>
+        <label for="latitud">Mi ubicación (latitud y longitud)</label>
+        <div class="fila">
+            <input id="latitud" name="latitud" type="number" step="any" required />
+            <input id="longitud" name="longitud" type="number" step="any" required aria-label="Longitud" />
+        </div>
+        <div class="fila" style="margin:10px 0">
+            <button type="button" class="sec" onclick="usarGps()">Usar mi GPS</button>
+            @if (Model.MiObra != null)
+            {
+                <button type="button" class="sec" onclick="simular()">Simular que estoy en la obra</button>
+            }
+        </div>
+        <p class="meta" id="estadoGps"></p>
+        <button type="submit">Marcar @(Model.Hoy.Count < 4 ? SCA.Logica.Controles.ControlAsistencia.Secuencia[Model.Hoy.Count].ToLower() : "")</button>
+    </form>
+    <div class="card">
+        <h2>Mis marcaciones de hoy</h2>
+        @if (Model.Hoy.Count == 0) { <p class="meta">Todavía no marcas hoy.</p> }
+        <table>
+            <tbody>
+                @foreach (var m in Model.Hoy)
+                {
+                    <tr><td>@m.FechaHora.ToString("HH:mm")</td><td>@m.Tipo</td><td>@m.Modalidad</td><td>+@m.Puntos pts</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // El navegador entrega la ubicación del celular (solo funciona en localhost o con HTTPS).
+        function usarGps() {
+            const estado = document.getElementById("estadoGps");
+            if (!navigator.geolocation) { estado.textContent = "Este navegador no permite leer la ubicación."; return; }
+            estado.textContent = "Leyendo la ubicación...";
+            navigator.geolocation.getCurrentPosition(p => {
+                document.getElementById("latitud").value = p.coords.latitude.toFixed(6);
+                document.getElementById("longitud").value = p.coords.longitude.toFixed(6);
+                estado.textContent = "Ubicación lista.";
+            }, () => estado.textContent = "No se pudo leer la ubicación. Puedes escribirla a mano.");
+        }
+        // Para la exposición: pone las coordenadas de la obra.
+        function simular() {
+            document.getElementById("latitud").value = "@(Model.MiObra?.Latitud.ToString(ci))";
+            document.getElementById("longitud").value = "@(Model.MiObra?.Longitud.ToString(ci))";
+        }
+    </script>
+}

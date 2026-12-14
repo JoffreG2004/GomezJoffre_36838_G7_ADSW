@@ -20,20 +20,26 @@
                 <div class="bar"><i style="width:@(IndexModel.Porcentaje(r.Puntos))%"></i></div>
             </div>
         }
-        <a class="boton" href="/Asistencia">Registrar asistencia</a>
+        @if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.RolSesion, "/Asistencia"))
+        {
+            <a class="boton" href="/Asistencia">Registrar asistencia</a>
+        }
     </div>
     <div class="card">
         <h2>Accesos rápidos</h2>
         <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
-            <a class="cu" href="/Asistencia"><b>Asistencia</b><small>Registrar marcaciones</small></a>
-            <a class="cu" href="/Reportes"><b>Reportes</b><small>Horas trabajadas</small></a>
-            <a class="cu" href="/CodigosQR"><b>Códigos QR</b><small>Credenciales del personal</small></a>
-            <a class="cu" href="/Personal"><b>Personal</b><small>Personal de obra</small></a>
-            <a class="cu" href="/Obras"><b>Obras</b><small>Obras y asignaciones</small></a>
-            <a class="cu" href="/Acceso/Clave"><b>Contraseña</b><small>Cambiar contraseña</small></a>
-            <a class="cu" href="/Novedades"><b>Novedades</b><small>Novedades y correcciones</small></a>
-            <a class="cu" href="/Usuarios"><b>Usuarios</b><small>Cuentas y roles</small></a>
-            <a class="cu" href="/Historial"><b>Historial</b><small>Consultar asistencia</small></a>
+            @foreach (var (ruta, nombre, detalle) in new[] {
+                ("/Asistencia", "Asistencia", "Registrar marcaciones"), ("/Marcar", "Marcar", "Marcar con mi ubicación"),
+                ("/Reportes", "Reportes", "Horas trabajadas"), ("/CodigosQR", "Códigos QR", "Credenciales del personal"),
+                ("/Personal", "Personal", "Personal de obra"), ("/Obras", "Obras", "Obras y asignaciones"),
+                ("/Acceso/Clave", "Contraseña", "Cambiar contraseña"), ("/Novedades", "Novedades", "Novedades y correcciones"),
+                ("/Usuarios", "Usuarios", "Cuentas y roles"), ("/Historial", "Historial", "Consultar asistencia") })
+            {
+                if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.RolSesion, ruta))
+                {
+                    <a class="cu" href="@ruta"><b>@nombre</b><small>@detalle</small></a>
+                }
+            }
         </div>
     </div>
 </div>

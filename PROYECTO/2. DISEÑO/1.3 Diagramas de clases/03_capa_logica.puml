@@ -1,0 +1,144 @@
+@startuml
+title SCA RBG - Diagrama de clases: capa de lógica (SCA.Logica)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontName Arial
+skinparam packageStyle rectangle
+hide empty members
+
+package "Fachada" #E3F2FD {
+  class FachadaSCA <<Facade>> {
+    - tablero : TableroSupervisor
+    - resumen : ResumenCheckIn
+    + OrigenDatos : string
+    + RegistrarAsistencia(token)
+    + RegistrarPorUbicacion(idPersonal, latitud, longitud)
+    + RegistrarPorSupervisor(idSupervisor, idColaborador)
+    + ObraVigenteDe(idPersonal) : Obra
+    + UltimosCheckIn() : List<EventoCheckIn>
+    + GenerarReporte(desde, hasta)
+    + ExportarReporte(filas, desde, hasta) : byte[]
+    + GenerarQR(idPersonal) / DesactivarQR(idQR)
+    + RegistrarPersonal(...) / CambiarEstadoPersonal(id)
+    + RegistrarObra(...) / FinalizarObra(id)
+    + AsignarPersonal(idPersonal, idObra) / RetirarAsignacion(id)
+    + IniciarSesion(correo, clave) / CambiarContrasena(...)
+    + ReportarNovedad(...) / DecidirNovedad(id, aprobar)
+    + RegistrarUsuario(...) / CambiarEstadoUsuario(id) / CrearRol(...)
+    + ConsultarHistorial(idPersonal, fecha) / Ranking()
+  }
+}
+
+package "Controles (un control por caso de uso)" #E3F2FD {
+  class ControlAsistencia <<CU-01>> {
+    + {static} Secuencia : string[]
+    + {static} RadioPermitido : int = 200
+    - observadores : List<IObservadorCheckIn>
+    + RegistrarConQR(token)
+    + RegistrarPorUbicacion(idPersonal, lat, lon)
+    + RegistrarPorSupervisor(idSupervisor, idColaborador)
+    + MarcacionesDeHoy(idPersonal)
+    + Suscribir(o) / Desuscribir(o) / Notificar(evento)
+    - Procesar(idPersonal, modalidad)
+    - CalcularPuntos(posicion, hora, horaEntrada) : int
+    + {static} DistanciaEnMetros(...) : double
+  }
+  class ControlReportes <<CU-02>> {
+    + Generar(desde, hasta)
+    + ExportarExcel(filas, desde, hasta) : byte[]
+  }
+  class ControlQR <<CU-03>> {
+    + Listar() / BuscarActivo(idPersonal)
+    + Generar(idPersonal) / Desactivar(idQR)
+  }
+  class ControlPersonal <<CU-04>> {
+    + Listar() / Registrar(...) / CambiarEstado(id)
+  }
+  class ControlObras <<CU-05>> {
+    + RegistrarObra(...) / FinalizarObra(id)
+    + Asignar(idPersonal, idObra) / Retirar(id)
+    + ObraVigenteDe(idPersonal)
+  }
+  class ControlAcceso <<CU-06>> {
+    + IniciarSesion(correo, clave)
+    + CambiarContrasena(idUsuario, actual, nueva)
+  }
+  class ControlNovedades <<CU-07>> {
+    + Reportar(idPersonal, tipo, descripcion)
+    + Decidir(idNovedad, aprobar)
+  }
+  class ControlUsuariosRoles <<CU-08>> {
+    + RegistrarUsuario(correo, rol, idPersonal)
+    + CambiarEstado(id) / CrearRol(nombre, descripcion)
+  }
+  class ControlHistorial <<CU-09>> {
+    + Consultar(idPersonal, fecha)
+    + Ranking() : List<Puntaje>
+    + {static} Nivel(puntos) : string
+  }
+  class "Resultado<T>" as Resultado {
+    + Exito : bool
+    + Mensaje : string
+    + Dato : T
+  }
+}
+
+package "Observador" #FCE4EC {
+  interface ISujetoCheckIn <<Subject>> {
+    + Suscribir(o) / Desuscribir(o)
+    + Notificar(evento)
+  }
+  interface IObservadorCheckIn <<Observer>> {
+    + Actualizar(evento)
+  }
+  class EventoCheckIn <<record>> {
+    + Numero : int
+    + IdPersonal : string
+    + Estado : string
+    + Mensaje : string
+    + Marcacion : MarcacionAsistencia
+  }
+  class TableroSupervisor <<ConcreteObserver>> {
+    + Ultimos() : List<EventoCheckIn>
+    + UltimoNumero() : int
+  }
+  class ResumenCheckIn <<ConcreteObserver>> {
+    + Registrados : int
+    + NoRegistrados : int
+  }
+  IObservadorCheckIn <|.. TableroSupervisor
+  IObservadorCheckIn <|.. ResumenCheckIn
+}
+
+package "Servicios" #E3F2FD {
+  abstract class "Servicio<T>" as Servicio <<Abstraction>> {
+    # repositorio : IRepositorio<T>
+    + {abstract} Agregar(entidad) : bool
+    + {abstract} Actualizar(entidad) : bool
+    + Listar() / Buscar(id) / Filtrar(condicion)
+    + SiguienteId(prefijo) : string
+  }
+  class "ServicioBasico<T>" as ServicioBasico <<RefinedAbstraction>>
+  Servicio <|-- ServicioBasico
+}
+
+interface "IRepositorio<T>" as IRepositorio <<Implementor - SCA.Datos>>
+
+FachadaSCA *-- ControlAsistencia
+FachadaSCA *-- ControlReportes
+FachadaSCA *-- ControlQR
+FachadaSCA *-- ControlPersonal
+FachadaSCA *-- ControlObras
+FachadaSCA *-- ControlAcceso
+FachadaSCA *-- ControlNovedades
+FachadaSCA *-- ControlUsuariosRoles
+FachadaSCA *-- ControlHistorial
+FachadaSCA ..> TableroSupervisor : suscribe
+FachadaSCA ..> ResumenCheckIn : suscribe
+ISujetoCheckIn <|.. ControlAsistencia
+ControlAsistencia o--> "0..*" IObservadorCheckIn : avisa
+ControlAsistencia ..> EventoCheckIn : crea
+ControlAsistencia --> Servicio : cada control usa\nlos servicios que necesita
+ControlAsistencia ..> Resultado
+Servicio o--> IRepositorio : puente
+@enduml

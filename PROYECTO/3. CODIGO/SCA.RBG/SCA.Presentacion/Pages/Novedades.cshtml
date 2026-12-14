@@ -8,7 +8,7 @@
         <h2>Reportar</h2>
         <label for="idPersonal">Persona</label>
         <select id="idPersonal" name="idPersonal">
-            @foreach (var p in Model.Fachada.ListarPersonal()) { <option value="@p.Id">@p.Nombres</option> }
+            @foreach (var p in Model.Personas) { <option value="@p.Id">@p.Nombres</option> }
         </select>
         <label for="tipo">Tipo</label>
         <select id="tipo" name="tipo"><option>Novedad</option><option>Corrección</option></select>
@@ -20,11 +20,11 @@
         <table>
             <thead><tr><th>Id</th><th>Persona</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
             <tbody>
-                @foreach (var n in Model.Fachada.ListarNovedades())
+                @foreach (var n in Model.Solicitudes)
                 {
                     <tr><td>@n.Id</td><td>@Model.Fachada.NombreDe(n.IdPersonal)</td><td>@n.Tipo</td><td>@n.Descripcion</td><td><span class="estado @n.Estado">@n.Estado</span></td>
                         <td style="white-space:nowrap">
-                            @if (n.Estado == "Pendiente")
+                            @if (n.Estado == "Pendiente" && Model.PuedeDecidir)
                             {
                                 <form method="post" asp-page-handler="Decidir" style="display:inline"><input type="hidden" name="idNovedad" value="@n.Id" /><input type="hidden" name="aprobar" value="true" /><button class="mini ok">Aprobar</button></form>
                                 <form method="post" asp-page-handler="Decidir" style="display:inline"><input type="hidden" name="idNovedad" value="@n.Id" /><input type="hidden" name="aprobar" value="false" /><button class="mini bad">Rechazar</button></form>

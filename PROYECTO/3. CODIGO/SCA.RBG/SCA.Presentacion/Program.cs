@@ -10,13 +10,22 @@ builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(Syste
 builder.Services.AddRazorPages();
 builder.Services.AddSession(o => o.IdleTimeout = TimeSpan.FromHours(4));
 
-// Dónde se guardan los datos: en appsettings.json, "Repositorio" puede ser "Memoria" o "Excel".
-bool usarExcel = builder.Configuration["Repositorio"] == "Excel";
+// BRIDGE: aquí se elige dónde se guardan los datos.
+// En appsettings.json, "Repositorio" puede ser "Memoria" (ArrayList), "Excel" o "SqlServer".
+// Es el único lugar que cambia: servicios, controles, fachada y pantallas no se tocan.
+string tipoRepositorio = builder.Configuration["Repositorio"] ?? "Memoria";
 string rutaExcel = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ArchivoExcel"]!);
+string cadenaSql = builder.Configuration.GetConnectionString("SqlServer")!;
 
-IRepositorio<T> CrearRepositorio<T>() where T : IEntidad, new() =>
-    usarExcel ? new RepositorioExcel<T>(rutaExcel)
-              : new RepositorioMemoria<T>(DatosIniciales.De<T>());
+if (tipoRepositorio == "SqlServer")   // crea la base y sus tablas la primera vez
+    BaseDatosSql.Preparar(cadenaSql, Path.Combine(builder.Environment.ContentRootPath, "Datos", "SCA_RBG_BaseDatos.sql"));
+
+IRepositorio<T> CrearRepositorio<T>() where T : IEntidad, new() => tipoRepositorio switch
+{
+    "Excel" => new RepositorioExcel<T>(rutaExcel),
+    "SqlServer" => new RepositorioSqlServer<T>(cadenaSql),
+    _ => new RepositorioMemoria<T>(DatosIniciales.De<T>())
+};
 
 // Un servicio por cada tipo de dato.
 var fachada = new FachadaSCA(

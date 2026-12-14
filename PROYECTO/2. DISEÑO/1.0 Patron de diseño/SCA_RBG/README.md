@@ -4,14 +4,16 @@ Antes de implementar, cada patrón del SCA tiene su propia carpeta. En ella se e
 
 | Orden en el check-in | Carpeta | Patrón | Versión | Estado |
 | --- | --- | --- | --- | --- |
-| 1 | [01_Fachada](01_Fachada/README.md) | Fachada | v1.0 | Implementado (registro por QR). Las modalidades por ubicación y por Supervisor están propuestas para la v1.1. |
+| 1 | [01_Fachada](01_Fachada/README.md) | Fachada | v1.1 | Implementado: check-in por QR, por ubicación y por Supervisor. |
 | 2 | [02_Observer](02_Observer/README.md) | Observer | v1.0 | Implementado (estado Registrado / No registrado del check-in). |
-| 3 (base) | [03_Bridge](03_Bridge/README.md) | Bridge | v1.0 | Implementado (repositorio en memoria y en Excel). La exportación a PDF y la auditoría están propuestas para la v1.1. |
+| 3 (base) | [03_Bridge](03_Bridge/README.md) | Bridge | v2.0 | Implementado: repositorio en memoria (ArrayList), en Excel y en SQL Server. La exportación a PDF y la auditoría siguen propuestas. |
 
 Diagramas generales (PlantUML):
 
 - `diagrama_3_capas_SCA.puml`: arquitectura de 3 capas con los tres patrones.
 - `diagrama_clases_fachada_observer_bridge.puml`: diagrama de clases de los tres patrones.
+
+Los diagramas de clases completos de cada capa están en [`1.3 Diagramas de clases`](../../1.3%20Diagramas%20de%20clases/README.md) y el diagrama entidad relación de la base de datos en [`1.5 Diagramas ER`](../../1.5%20Diagramas%20ER/README.md).
 
 ## Cómo se versiona
 

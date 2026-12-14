@@ -1,25 +1,34 @@
 @startuml
-title SCA RBG - Patrón Fachada en el check-in (CU-01)
+title SCA RBG - Patrón Fachada en el check-in (CU-01), v1.1
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 class PaginaBase <<Client>>
 class FachadaSCA <<Facade>> {
   + RegistrarAsistencia(token)
+  + RegistrarPorUbicacion(idPersonal, latitud, longitud)
+  + RegistrarPorSupervisor(idSupervisor, idColaborador)
   + UltimosCheckIn()
   + ResumenCheckInDeHoy()
   .. 9 casos de uso ..
 }
-class ControlAsistencia <<Subsystem>>
+class ControlAsistencia <<Subsystem>> {
+  + RegistrarConQR(token)
+  + RegistrarPorUbicacion(...)
+  + RegistrarPorSupervisor(...)
+  - Procesar(idPersonal, modalidad)
+}
 class ControlQR <<Subsystem>>
 class ControlPersonal <<Subsystem>>
 class ControlObras <<Subsystem>>
-class "ValidadorUbicacion\n(propuesto v1.1)" as VU <<Subsystem>>
-class "ValidadorSupervisor\n(propuesto v1.1)" as VS <<Subsystem>>
 PaginaBase --> FachadaSCA : solo conoce la fachada
-FachadaSCA --> ControlAsistencia : check-in por QR
+FachadaSCA --> ControlAsistencia : check-in en sus 3 modalidades
 FachadaSCA --> ControlQR
 FachadaSCA --> ControlPersonal
-FachadaSCA --> ControlObras
-FachadaSCA ..> VU
-FachadaSCA ..> VS
+FachadaSCA --> ControlObras : ObraVigenteDe(idPersonal)
+note right of ControlAsistencia
+  Las tres modalidades comparten
+  las mismas validaciones (Procesar):
+  persona activa, obra vigente,
+  orden y máximo 4 por día.
+end note
 @enduml

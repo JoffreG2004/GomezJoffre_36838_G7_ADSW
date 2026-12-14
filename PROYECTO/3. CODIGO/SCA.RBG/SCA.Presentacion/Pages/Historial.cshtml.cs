@@ -14,5 +14,9 @@ public class HistorialModel : PaginaBase
     [BindProperty(SupportsGet = true)] public DateTime? Fecha { get; set; }
     public List<MarcacionAsistencia> Marcaciones { get; private set; } = new();
 
-    public void OnGet() => Marcaciones = fachada.ConsultarHistorial(IdPersonal, Fecha);
+    public void OnGet()
+    {
+        if (EsColaborador) IdPersonal = IdPersonalSesion;   // el colaborador solo consulta su propia asistencia
+        Marcaciones = fachada.ConsultarHistorial(IdPersonal, Fecha);
+    }
 }

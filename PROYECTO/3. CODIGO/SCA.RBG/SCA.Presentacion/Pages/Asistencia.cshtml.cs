@@ -68,13 +68,35 @@ public class AsistenciaModel : PaginaBase
         return RedirectToPage(new { colaborador });
     }
 
+    /// <summary>Modalidad Supervisor: registra la marcación de un colaborador de su obra sin escanear el QR.</summary>
+    public IActionResult OnPostPorSupervisor(string idColaborador)
+    {
+        Mostrar(fachada.RegistrarPorSupervisor(IdPersonalSesion, idColaborador));
+        return RedirectToPage(new { colaborador = idColaborador });
+    }
+
+    // Colaboradores de la obra del Supervisor que inició sesión (vacío si no es Supervisor)
+    public List<PersonalObra> ColaboradoresDeMiObra()
+    {
+        var obra = fachada.ObraVigenteDe(IdPersonalSesion);
+        if (RolSesion != Permisos.Supervisor || obra == null) return new();
+        return fachada.ListarPersonal()
+            .Where(p => p.TipoPersonal == "Colaborador" && p.Estado == "Activo" && fachada.ObraVigenteDe(p.Id)?.Id == obra.Id)
+            .ToList();
+    }
+
     private string? Registrar(string token)
     {
         var r = fachada.RegistrarAsistencia(token);
+        Mostrar(r);
+        return r.Dato?.IdPersonal ?? fachada.ListarQR().FirstOrDefault(q => q.Token == token)?.IdPersonal;
+    }
+
+    private void Mostrar(SCA.Logica.Resultado<MarcacionAsistencia> r)
+    {
         Res = r.Exito ? "ok" : "bad";
         ResTitulo = r.Exito ? "Marcación aprobada" : "Marcación rechazada";
         ResDetalle = r.Mensaje;
         ResPuntos = r.Dato?.Puntos ?? 0;
-        return r.Dato?.IdPersonal ?? fachada.ListarQR().FirstOrDefault(q => q.Token == token)?.IdPersonal;
     }
 }

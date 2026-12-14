@@ -1,0 +1,87 @@
+@startuml
+title SCA RBG - Diagrama entidad relación (base de datos SQL Server SCA_RBG)
+skinparam shadowing false
+skinparam defaultFontName Arial
+hide circle
+skinparam linetype ortho
+
+entity PersonalObra {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * Nombres : NVARCHAR(100)
+  * Documento : NVARCHAR(20) <<UNIQUE>>
+  * TipoPersonal : NVARCHAR(20)
+  * Funcion : NVARCHAR(60)
+  * Estado : NVARCHAR(10)
+}
+entity Obra {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * Nombre : NVARCHAR(100)
+  * Ubicacion : NVARCHAR(100)
+  * HoraEntrada : NVARCHAR(5)
+  * Estado : NVARCHAR(12)
+  * Latitud : FLOAT
+  * Longitud : FLOAT
+}
+entity AsignacionObra {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(20) <<FK>>
+  * IdObra : NVARCHAR(20) <<FK>>
+  * FechaInicio : DATETIME2
+  * Estado : NVARCHAR(10)
+}
+entity CodigoQR {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(20) <<FK>>
+  * Token : NVARCHAR(40) <<UNIQUE>>
+  * FechaGeneracion : DATETIME2
+  * Estado : NVARCHAR(10)
+}
+entity MarcacionAsistencia {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(20) <<FK>>
+  * IdObra : NVARCHAR(20) <<FK>>
+  * Tipo : NVARCHAR(30)
+  * FechaHora : DATETIME2
+  * Modalidad : NVARCHAR(20)
+  * Puntos : INT
+}
+entity Novedad {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(20) <<FK>>
+  * Tipo : NVARCHAR(20)
+  * Descripcion : NVARCHAR(500)
+  * Fecha : DATETIME2
+  * Estado : NVARCHAR(12)
+}
+entity Rol {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * Nombre : NVARCHAR(50) <<UNIQUE>>
+  * Descripcion : NVARCHAR(200)
+  * Estado : NVARCHAR(10)
+}
+entity CuentaUsuario {
+  * Id : NVARCHAR(20) <<PK>>
+  --
+  * Correo : NVARCHAR(100) <<UNIQUE>>
+  * ClaveHash : NVARCHAR(64)
+  * Rol : NVARCHAR(50) <<FK Rol.Nombre>>
+  * IdPersonal : NVARCHAR(20)
+  * Estado : NVARCHAR(10)
+}
+
+PersonalObra ||--o{ AsignacionObra
+Obra ||--o{ AsignacionObra
+PersonalObra ||--o{ CodigoQR
+PersonalObra ||--o{ MarcacionAsistencia
+Obra ||--o{ MarcacionAsistencia
+PersonalObra ||--o{ Novedad
+Rol ||--o{ CuentaUsuario
+PersonalObra |o..o{ CuentaUsuario : vacío en cuentas\nadministrativas
+@enduml

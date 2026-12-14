@@ -12,6 +12,8 @@
         <label for="nombre">Nombre</label><input id="nombre" name="nombre" />
         <label for="ubicacion">Ubicación</label><input id="ubicacion" name="ubicacion" />
         <label for="horaEntrada">Hora de entrada</label><input id="horaEntrada" name="horaEntrada" type="time" value="07:00" />
+        <label for="latitud">Latitud y longitud (para marcar por ubicación)</label>
+        <div class="fila"><input id="latitud" name="latitud" type="number" step="any" placeholder="-0.2016" /><input name="longitud" type="number" step="any" placeholder="-78.4300" aria-label="Longitud" /></div>
         <button type="submit">Registrar obra</button>
     </form>
     <form method="post" asp-page-handler="Asignar" class="card">

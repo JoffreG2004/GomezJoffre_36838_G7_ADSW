@@ -98,6 +98,20 @@ else
 
     @if (!Model.DesdeCelular)
     {
+        var deMiObra = Model.ColaboradoresDeMiObra();
+        if (deMiObra.Count > 0)
+        {
+            <form method="post" asp-page-handler="PorSupervisor" class="card escritorio" style="margin-top:18px">
+                <h3>Registrar sin QR (modalidad Supervisor)</h3>
+                <p class="meta">Si un colaborador de tu obra olvidó su credencial, registra su marcación desde tu cuenta.</p>
+                <div class="fila">
+                    <select name="idColaborador" aria-label="Colaborador">
+                        @foreach (var p in deMiObra) { <option value="@p.Id">@p.Nombres</option> }
+                    </select>
+                    <button type="submit">Registrar marcación</button>
+                </div>
+            </form>
+        }
         <div class="card escritorio" style="margin-top:18px">
             <h3>Tablero del Supervisor: últimos check-in</h3>
             <p class="meta">Hoy: @Model.Registrados registrados · @Model.NoRegistrados no registrados</p>
