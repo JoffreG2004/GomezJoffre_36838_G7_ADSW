@@ -9,7 +9,7 @@ public class NovedadesModel : PaginaBase
 {
     public NovedadesModel(FachadaSCA fachada) : base(fachada) { }
 
-    public bool PuedeDecidir => RolSesion == Permisos.Gerente;
+    public bool PuedeDecidir => IdRolSesion == Permisos.Gerente;
 
     // El colaborador solo ve y reporta sus propias novedades.
     public List<SCA.Datos.Entidades.PersonalObra> Personas =>

@@ -1,0 +1,30 @@
+@page
+@model SCA.Presentacion.Pages.Acceso.RestablecerModel
+@{ ViewData["Title"] = Model.Cuenta?.Estado == "Pendiente" ? "Activar cuenta" : "Restablecer contraseña"; }
+<div class="card login">
+    @if (Model.Cuenta == null)
+    {
+        <h1>Enlace no válido</h1>
+        <p class="sub">El enlace no existe, ya se usó o venció. Pide uno nuevo.</p>
+        <a class="boton" href="/Acceso/Recuperar" style="width:100%">Recuperar contraseña</a>
+        <a class="boton sec" href="/Acceso" style="width:100%">Ir al inicio de sesión</a>
+    }
+    else
+    {
+        <h1>@ViewData["Title"]</h1>
+        <p class="sub">
+            Cuenta <b>@Model.Cuenta.Correo</b> · rol @Model.Cuenta.Rol.<br />
+            Crea tu contraseña: mínimo 8 caracteres, una mayúscula y un número.
+            El enlace vence el @Model.Cuenta.TokenVence.ToString("dd/MM/yyyy HH:mm").
+        </p>
+        @if (Model.Error != null) { <div class="aviso bad">@Model.Error</div> }
+        <form method="post">
+            <input type="hidden" name="token" value="@Model.Token" />
+            <label for="nueva">Nueva contraseña</label>
+            <input id="nueva" name="nueva" type="password" autocomplete="new-password" />
+            <label for="confirmacion">Repite la contraseña</label>
+            <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password" />
+            <button type="submit" style="width:100%">@(Model.Cuenta.Estado == "Pendiente" ? "Activar cuenta" : "Guardar contraseña")</button>
+        </form>
+    }
+</div>

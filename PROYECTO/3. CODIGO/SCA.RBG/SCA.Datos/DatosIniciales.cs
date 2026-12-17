@@ -58,9 +58,9 @@ public static class DatosIniciales
 
     public static List<CuentaUsuario> Usuarios() => new()
     {
-        new() { Id = "USR-001", Correo = "gerente@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Gerente General" },
-        new() { Id = "USR-002", Correo = "logistica@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Jefe de Logística" },
-        new() { Id = "USR-003", Correo = "contable@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Asistente contable" },
+        new() { Id = "USR-001", Correo = "gerente@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Gerente General", Titular = "Ramiro Bustos" },
+        new() { Id = "USR-002", Correo = "logistica@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Jefe de Logística", Titular = "Paola Gualotuña" },
+        new() { Id = "USR-003", Correo = "contable@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Asistente contable", Titular = "Sofía Herrera" },
         new() { Id = "USR-004", Correo = "supervisor@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Supervisor de obra", IdPersonal = "PER-002" },
         new() { Id = "USR-005", Correo = "carlos.andrade@rbg.com", ClaveHash = Hash(ClaveDemo), Rol = "Colaborador", IdPersonal = "PER-001" },
     };

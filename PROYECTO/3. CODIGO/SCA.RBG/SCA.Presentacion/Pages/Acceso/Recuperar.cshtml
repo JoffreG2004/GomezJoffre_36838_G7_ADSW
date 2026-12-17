@@ -1,0 +1,13 @@
+@page
+@model SCA.Presentacion.Pages.Acceso.RecuperarModel
+@{ ViewData["Title"] = "Recuperar contraseña"; }
+<div class="card login">
+    <h1>Recuperar contraseña</h1>
+    <p class="sub">Escribe el correo de tu cuenta. Te enviaremos un enlace que sirve una sola vez y vence en 30 minutos.</p>
+    <form method="post">
+        <label for="correo">Correo</label>
+        <input id="correo" name="correo" type="email" autocomplete="username" />
+        <button type="submit">Enviar enlace</button>
+    </form>
+    <a class="boton sec" href="/Acceso" style="width:100%">Volver al inicio de sesión</a>
+</div>

@@ -3,7 +3,7 @@ using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>Personal de obra: registrar, consultar, inactivar y reactivar.</summary>
+/// <summary>Personal de obra: registrar, consultar, actualizar (RF-04.02), inactivar y reactivar.</summary>
 public class ControlPersonal
 {
     private readonly Servicio<PersonalObra> personal;
@@ -29,6 +29,26 @@ public class ControlPersonal
         };
         personal.Agregar(nuevo);
         return Resultado<PersonalObra>.Ok("Personal registrado: " + nuevo.Nombres + ".", nuevo);
+    }
+
+    /// <summary>
+    /// RF-04.02: cambia los datos permitidos (nombres, documento y función).
+    /// El Id, el tipo, el estado, la cuenta, las asignaciones, el QR y el historial no cambian.
+    /// </summary>
+    public Resultado<PersonalObra> Actualizar(string idPersonal, string nombres, string documento, string funcion)
+    {
+        var persona = personal.Buscar(idPersonal);
+        if (persona == null) return Resultado<PersonalObra>.Error("No se encontró a la persona.");
+        if (string.IsNullOrWhiteSpace(nombres) || string.IsNullOrWhiteSpace(documento))
+            return Resultado<PersonalObra>.Error("Los nombres y el documento son obligatorios.");
+        if (personal.Filtrar(p => p.Id != idPersonal && p.Documento == documento.Trim()).Any())
+            return Resultado<PersonalObra>.Error("Ya existe otra persona con el documento " + documento + ".");
+
+        persona.Nombres = nombres.Trim();
+        persona.Documento = documento.Trim();
+        persona.Funcion = funcion?.Trim() ?? "";
+        personal.Actualizar(persona);
+        return Resultado<PersonalObra>.Ok("Datos de " + persona.Nombres + " actualizados.", persona);
     }
 
     public Resultado<PersonalObra> CambiarEstado(string idPersonal)

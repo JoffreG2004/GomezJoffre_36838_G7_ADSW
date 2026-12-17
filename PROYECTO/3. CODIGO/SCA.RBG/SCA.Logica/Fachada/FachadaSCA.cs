@@ -28,7 +28,7 @@ public class FachadaSCA
     /// <summary>Recibe un servicio por cada tipo de dato y arma los controles.</summary>
     public FachadaSCA(Servicio<PersonalObra> sPersonal, Servicio<Obra> sObras, Servicio<AsignacionObra> sAsignaciones,
         Servicio<CodigoQR> sQR, Servicio<MarcacionAsistencia> sMarcaciones, Servicio<Novedad> sNovedades,
-        Servicio<CuentaUsuario> sUsuarios, Servicio<Rol> sRoles)
+        Servicio<CuentaUsuario> sUsuarios, Servicio<Rol> sRoles, BuzonCorreo buzon)
     {
         servicioPersonal = sPersonal;
         servicioObras = sObras;
@@ -37,9 +37,9 @@ public class FachadaSCA
         qr = new ControlQR(sQR, sPersonal);
         personal = new ControlPersonal(sPersonal);
         obras = new ControlObras(sObras, sAsignaciones, sPersonal);
-        acceso = new ControlAcceso(sUsuarios);
+        acceso = new ControlAcceso(sUsuarios, sRoles, buzon);
         novedades = new ControlNovedades(sNovedades, sPersonal);
-        usuariosRoles = new ControlUsuariosRoles(sUsuarios, sRoles);
+        usuariosRoles = new ControlUsuariosRoles(sUsuarios, sRoles, acceso);
         historial = new ControlHistorial(sMarcaciones, sPersonal);
 
         // Avisos de cada check-in
@@ -49,6 +49,7 @@ public class FachadaSCA
 
     // Datos generales que usan varias pantallas
     public string OrigenDatos => servicioPersonal.Origen;
+    public PersonalObra? BuscarPersona(string idPersonal) => servicioPersonal.Buscar(idPersonal);
     public string NombreDe(string idPersonal) => servicioPersonal.Buscar(idPersonal)?.Nombres ?? idPersonal;
     public string NombreObra(string idObra) => servicioObras.Buscar(idObra)?.Nombre ?? idObra;
 
@@ -79,6 +80,8 @@ public class FachadaSCA
     public List<PersonalObra> ListarPersonal() => personal.Listar();
     public Resultado<PersonalObra> RegistrarPersonal(string nombres, string documento, string tipo, string funcion) =>
         personal.Registrar(nombres, documento, tipo, funcion);
+    public Resultado<PersonalObra> ActualizarPersonal(string idPersonal, string nombres, string documento, string funcion) =>
+        personal.Actualizar(idPersonal, nombres, documento, funcion);
     public Resultado<PersonalObra> CambiarEstadoPersonal(string idPersonal) => personal.CambiarEstado(idPersonal);
 
     // Obras
@@ -93,6 +96,10 @@ public class FachadaSCA
     // Acceso
     public Resultado<CuentaUsuario> IniciarSesion(string correo, string clave) => acceso.IniciarSesion(correo, clave);
     public Resultado<bool> CambiarContrasena(string idUsuario, string actual, string nueva) => acceso.CambiarContrasena(idUsuario, actual, nueva);
+    public CuentaUsuario? BuscarCuenta(string idUsuario) => acceso.BuscarCuenta(idUsuario);
+    public Resultado<bool> SolicitarRecuperacion(string correo, string urlBase) => acceso.SolicitarRecuperacion(correo, urlBase);
+    public CuentaUsuario? BuscarCuentaPorToken(string? token) => acceso.BuscarPorToken(token);
+    public Resultado<CuentaUsuario> DefinirClave(string token, string nueva, string confirmacion) => acceso.DefinirClave(token, nueva, confirmacion);
 
     // Novedades
     public List<Novedad> ListarNovedades() => novedades.Listar();
@@ -102,9 +109,15 @@ public class FachadaSCA
     // Usuarios y roles
     public List<CuentaUsuario> ListarUsuarios() => usuariosRoles.ListarUsuarios();
     public List<Rol> ListarRoles() => usuariosRoles.ListarRoles();
-    public Resultado<CuentaUsuario> RegistrarUsuario(string correo, string rol, string idPersonal) => usuariosRoles.RegistrarUsuario(correo, rol, idPersonal);
+    public Rol? RolPorNombre(string nombre) => usuariosRoles.ListarRoles().FirstOrDefault(r => r.Nombre == nombre);
+    public Resultado<CuentaUsuario> RegistrarUsuario(string correo, string rol, string idPersonal, string titular, string urlBase) =>
+        usuariosRoles.RegistrarUsuario(correo, rol, idPersonal, titular, urlBase);
+    public Resultado<CuentaUsuario> ActualizarUsuario(string idUsuario, string correo, string titular) => usuariosRoles.ActualizarUsuario(idUsuario, correo, titular);
     public Resultado<CuentaUsuario> CambiarEstadoUsuario(string idUsuario) => usuariosRoles.CambiarEstado(idUsuario);
+    public Resultado<CuentaUsuario> ReenviarActivacion(string idUsuario, string urlBase) => usuariosRoles.ReenviarActivacion(idUsuario, urlBase);
     public Resultado<Rol> CrearRol(string nombre, string descripcion) => usuariosRoles.CrearRol(nombre, descripcion);
+    public Resultado<Rol> ActualizarRol(string idRol, string nombre, string descripcion) => usuariosRoles.ActualizarRol(idRol, nombre, descripcion);
+    public Resultado<Rol> CambiarEstadoRol(string idRol, string motivo) => usuariosRoles.CambiarEstadoRol(idRol, motivo);
 
     // Historial
     public List<MarcacionAsistencia> ConsultarHistorial(string? idPersonal, DateTime? fecha) => historial.Consultar(idPersonal, fecha);

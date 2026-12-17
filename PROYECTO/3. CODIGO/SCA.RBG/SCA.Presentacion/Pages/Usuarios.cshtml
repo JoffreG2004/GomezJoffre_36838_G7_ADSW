@@ -3,20 +3,56 @@
 @{
     ViewData["Title"] = "Usuarios y roles";
     var roles = Model.Fachada.ListarRoles();
+    var cuentaEditar = Model.Fachada.ListarUsuarios().FirstOrDefault(u => u.Id == Model.EditarUsuario);
+    var rolEditar = roles.FirstOrDefault(r => r.Id == Model.EditarRol);
 }
 <h1>Usuarios y roles</h1>
-<p class="sub">Cada cuenta tiene un rol. Las cuentas nuevas reciben la clave temporal Rbg2026*.</p>
+<p class="sub">Cada cuenta tiene un rol. La cuenta nueva queda Pendiente hasta que el usuario crea su contraseña con el enlace que llega a su correo.</p>
+
+@if (cuentaEditar != null)
+{
+    <form method="post" asp-page-handler="ActualizarUsuario" class="card">
+        <h2>Actualizar cuenta @cuentaEditar.Id</h2>
+        <input type="hidden" name="idUsuario" value="@cuentaEditar.Id" />
+        <label for="correoEditar">Correo</label><input id="correoEditar" name="correo" type="email" value="@cuentaEditar.Correo" />
+        @if (string.IsNullOrEmpty(cuentaEditar.IdPersonal))
+        {
+            <label for="titularEditar">Titular de la cuenta administrativa</label><input id="titularEditar" name="titular" value="@cuentaEditar.Titular" />
+        }
+        else
+        {
+            <p class="meta">Cuenta de @Model.Fachada.NombreDe(cuentaEditar.IdPersonal). Sus datos personales se cambian en Personal.</p>
+        }
+        <p class="meta">Rol: @cuentaEditar.Rol · Estado: @cuentaEditar.Estado (no cambian aquí).</p>
+        <button type="submit">Guardar cambios</button>
+        <a class="boton sec" href="/Usuarios">Cancelar</a>
+    </form>
+}
+@if (rolEditar != null)
+{
+    <form method="post" asp-page-handler="ActualizarRol" class="card">
+        <h2>Actualizar rol @rolEditar.Id</h2>
+        <input type="hidden" name="idRol" value="@rolEditar.Id" />
+        <label for="nombreEditar">Nombre</label><input id="nombreEditar" name="nombre" value="@rolEditar.Nombre" />
+        <label for="descripcionEditar">Descripción</label><textarea id="descripcionEditar" name="descripcion">@rolEditar.Descripcion</textarea>
+        <p class="meta">Se conservan el Id, el estado, los permisos y las cuentas que tienen este rol.</p>
+        <button type="submit">Guardar cambios</button>
+        <a class="boton sec" href="/Usuarios">Cancelar</a>
+    </form>
+}
+
 <div class="grid2">
     <form method="post" asp-page-handler="Usuario" class="card">
         <h2>Crear cuenta</h2>
         <label for="correo">Correo</label><input id="correo" name="correo" type="email" />
         <label for="rol">Rol</label>
         <select id="rol" name="rol">@foreach (var r in roles.Where(r => r.Estado == "Activo")) { <option>@r.Nombre</option> }</select>
-        <label for="idPersonal">Persona vinculada (opcional)</label>
+        <label for="idPersonal">Persona vinculada</label>
         <select id="idPersonal" name="idPersonal"><option value="">Cuenta administrativa</option>
             @foreach (var p in Model.Fachada.ListarPersonal()) { <option value="@p.Id">@p.Nombres</option> }
         </select>
-        <button type="submit">Crear cuenta</button>
+        <label for="titular">Titular (solo cuentas administrativas)</label><input id="titular" name="titular" />
+        <button type="submit">Crear y enviar enlace</button>
     </form>
     <form method="post" asp-page-handler="Rol" class="card">
         <h2>Crear rol</h2>
@@ -28,12 +64,22 @@
 <div class="card">
     <h2>Cuentas</h2>
     <table>
-        <thead><tr><th>Id</th><th>Correo</th><th>Rol</th><th>Persona</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Id</th><th>Correo</th><th>Rol</th><th>Titular o persona</th><th>Estado</th><th></th></tr></thead>
         <tbody>
             @foreach (var u in Model.Fachada.ListarUsuarios())
             {
-                <tr><td>@u.Id</td><td>@u.Correo</td><td>@u.Rol</td><td>@(string.IsNullOrEmpty(u.IdPersonal) ? "—" : Model.Fachada.NombreDe(u.IdPersonal))</td><td><span class="estado @u.Estado">@u.Estado</span></td>
-                    <td><form method="post" asp-page-handler="Estado"><input type="hidden" name="idUsuario" value="@u.Id" /><button class="mini sec">@(u.Estado == "Activa" ? "Inactivar" : "Reactivar")</button></form></td></tr>
+                <tr><td>@u.Id</td><td>@u.Correo</td><td>@u.Rol</td><td>@(string.IsNullOrEmpty(u.IdPersonal) ? (u.Titular == "" ? "—" : u.Titular) : Model.Fachada.NombreDe(u.IdPersonal))</td><td><span class="estado @u.Estado">@u.Estado</span></td>
+                    <td style="white-space:nowrap">
+                        <a class="boton sec mini" href="/Usuarios?editarUsuario=@u.Id">Editar</a>
+                        @if (u.Estado == "Pendiente")
+                        {
+                            <form method="post" asp-page-handler="Reenviar" style="display:inline"><input type="hidden" name="idUsuario" value="@u.Id" /><button class="mini sec">Reenviar enlace</button></form>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="Estado" style="display:inline"><input type="hidden" name="idUsuario" value="@u.Id" /><button class="mini sec">@(u.Estado == "Activa" ? "Inactivar" : "Reactivar")</button></form>
+                        }
+                    </td></tr>
             }
         </tbody>
     </table>
@@ -41,7 +87,27 @@
 <div class="card">
     <h2>Roles</h2>
     <table>
-        <thead><tr><th>Id</th><th>Nombre</th><th>Descripción</th><th>Estado</th></tr></thead>
-        <tbody>@foreach (var r in roles) { <tr><td>@r.Id</td><td>@r.Nombre</td><td>@r.Descripcion</td><td><span class="estado @r.Estado">@r.Estado</span></td></tr> }</tbody>
+        <thead><tr><th>Id</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th>Motivo de desactivación</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var r in roles)
+            {
+                <tr><td>@r.Id</td><td>@r.Nombre</td><td>@r.Descripcion</td><td><span class="estado @r.Estado">@r.Estado</span></td><td>@(r.Motivo == "" ? "—" : r.Motivo)</td>
+                    <td style="white-space:nowrap">
+                        <a class="boton sec mini" href="/Usuarios?editarRol=@r.Id">Editar</a>
+                        <form method="post" asp-page-handler="EstadoRol" style="display:inline">
+                            <input type="hidden" name="idRol" value="@r.Id" />
+                            @if (r.Estado == "Activo")
+                            {
+                                <input name="motivo" placeholder="Motivo" aria-label="Motivo para desactivar @r.Nombre" style="width:140px;padding:6px 8px;font-size:13px" />
+                                <button class="mini sec">Desactivar</button>
+                            }
+                            else
+                            {
+                                <button class="mini sec">Reactivar</button>
+                            }
+                        </form>
+                    </td></tr>
+            }
+        </tbody>
     </table>
 </div>

@@ -82,7 +82,11 @@ public class RepositorioExcel<T> : IRepositorio<T> where T : IEntidad, new()
 
             for (int f = 0; f < datos.Count; f++)
                 for (int c = 0; c < columnas.Length; c++)
-                    ws.Cell(f + 2, c + 1).Value = XLCellValue.FromObject(columnas[c].GetValue(datos[f]));
+                {
+                    object? valor = columnas[c].GetValue(datos[f]);
+                    if (valor is DateTime fecha && fecha == DateTime.MinValue) valor = "";   // fecha sin valor: celda vacía
+                    ws.Cell(f + 2, c + 1).Value = XLCellValue.FromObject(valor);
+                }
 
             ws.Row(1).Style.Font.Bold = true;
             ws.Columns().AdjustToContents();

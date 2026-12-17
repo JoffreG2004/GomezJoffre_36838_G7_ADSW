@@ -6,5 +6,6 @@ public class Rol : IEntidad
     public string Id { get; set; } = "";
     public string Nombre { get; set; } = "";
     public string Descripcion { get; set; } = "";
-    public string Estado { get; set; } = "Activo";
+    public string Estado { get; set; } = "Activo";              // Activo o Inactivo
+    public string Motivo { get; set; } = "";                    // por qué se desactivó (se conserva como historial)
 }

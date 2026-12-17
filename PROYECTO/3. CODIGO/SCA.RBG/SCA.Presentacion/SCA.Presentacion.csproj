@@ -13,6 +13,8 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- La clave de Gmail se guarda con "dotnet user-secrets", fuera del proyecto: no se sube a GitHub -->
+    <UserSecretsId>sca-rbg-presentacion</UserSecretsId>
   </PropertyGroup>
 
 </Project>

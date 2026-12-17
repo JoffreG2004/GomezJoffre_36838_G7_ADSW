@@ -1,0 +1,87 @@
+@page
+@model SCA.Presentacion.Pages.CodigosQR.ExportarModel
+@{
+    Layout = null;
+    var p = Model.Persona;
+    var qr = Model.QR;
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Credencial QR · @(p?.Nombres ?? "SCA RBG")</title>
+    <style>
+        body{margin:0;background:#f1f2f4;font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:#1d2125}
+        .hoja{max-width:420px;margin:32px auto;padding:0 16px}
+        .cred{background:#fff;border:1px solid #d6d9dc;border-radius:14px;overflow:hidden;text-align:center}
+        .cab{background:#1d2125;color:#fff;padding:16px 20px;font-weight:800;letter-spacing:.02em}
+        .cab small{display:block;font-weight:500;color:#b7bbbf;letter-spacing:0}
+        .cuerpo{padding:22px}
+        .cuerpo img{width:260px;height:260px;image-rendering:pixelated}
+        .nombre{font-size:20px;font-weight:800;margin:10px 0 0}
+        .dato{color:#5e6266;margin:2px 0}
+        .estado{display:inline-block;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:3px 12px;border-radius:99px;background:#e3f6ec;color:#16794a;margin-top:6px}
+        .acciones{display:flex;gap:10px;margin-top:18px}
+        .acciones button,.acciones a{flex:1;font:600 15px Inter,"Segoe UI",sans-serif;min-height:42px;border-radius:9px;border:1px solid #c8102e;background:#c8102e;color:#fff;cursor:pointer;text-decoration:none;display:flex;align-items:center;justify-content:center}
+        .acciones .sec{background:#fff;color:#c8102e;border-color:#d6d9dc}
+        .aviso{background:#fdecee;color:#b3261e;padding:14px 18px;border-radius:10px;font-weight:600}
+        @@media print{ body{background:#fff} .acciones{display:none} .hoja{margin:0 auto} }
+    </style>
+</head>
+<body>
+<div class="hoja">
+    @if (p == null || qr == null)
+    {
+        <div class="aviso">La persona no tiene un QR Activo para exportar.</div>
+        <div class="acciones"><a class="sec" href="/CodigosQR">Volver</a></div>
+    }
+    else
+    {
+        @* Solo se muestran la imagen, los nombres, el tipo, el estado y la fecha. El token no se imprime. *@
+        <div class="cred" id="credencial">
+            <div class="cab">RBG · SCA<small>Credencial de asistencia</small></div>
+            <div class="cuerpo">
+                <img id="imagenQR" src="data:image/png;base64,@Model.ImagenQR" alt="Código QR de @p.Nombres" />
+                <p class="nombre">@p.Nombres</p>
+                <p class="dato">Colaborador</p>
+                <span class="estado">QR @qr.Estado</span>
+                <p class="dato">Generado el @qr.FechaGeneracion.ToString("dd/MM/yyyy")</p>
+            </div>
+        </div>
+        <div class="acciones">
+            <button type="button" onclick="descargarPng()">Descargar PNG</button>
+            <button type="button" onclick="window.print()">Descargar PDF</button>
+        </div>
+        <div class="acciones"><a class="sec" href="/CodigosQR">Volver a Códigos QR</a></div>
+        <script>
+            // Dibuja la credencial en un lienzo y la descarga como PNG (no hace falta ninguna librería).
+            function descargarPng() {
+                const c = document.createElement('canvas');
+                c.width = 600; c.height = 820;
+                const g = c.getContext('2d');
+                g.fillStyle = '#ffffff'; g.fillRect(0, 0, 600, 820);
+                g.fillStyle = '#1d2125'; g.fillRect(0, 0, 600, 96);
+                g.fillStyle = '#ffffff'; g.textAlign = 'center';
+                g.font = '800 30px Segoe UI, sans-serif'; g.fillText('RBG · SCA', 300, 50);
+                g.font = '18px Segoe UI, sans-serif'; g.fillText('Credencial de asistencia', 300, 80);
+                g.imageSmoothingEnabled = false;
+                g.drawImage(document.getElementById('imagenQR'), 120, 120, 360, 360);
+                g.fillStyle = '#1d2125'; g.font = '800 30px Segoe UI, sans-serif';
+                g.fillText(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(p.Nombres)), 300, 540);
+                g.fillStyle = '#5e6266'; g.font = '22px Segoe UI, sans-serif';
+                g.fillText('Colaborador', 300, 580);
+                g.fillStyle = '#16794a'; g.font = '700 20px Segoe UI, sans-serif';
+                g.fillText('QR @qr.Estado.ToUpper()', 300, 625);
+                g.fillStyle = '#5e6266'; g.font = '20px Segoe UI, sans-serif';
+                g.fillText('Generado el @qr.FechaGeneracion.ToString("dd/MM/yyyy")', 300, 665);
+                const enlace = document.createElement('a');
+                enlace.download = 'Credencial_QR_@(p.Id).png';
+                enlace.href = c.toDataURL('image/png');
+                enlace.click();
+            }
+        </script>
+    }
+</div>
+</body>
+</html>

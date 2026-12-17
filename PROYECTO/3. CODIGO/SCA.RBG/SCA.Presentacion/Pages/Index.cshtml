@@ -20,7 +20,7 @@
                 <div class="bar"><i style="width:@(IndexModel.Porcentaje(r.Puntos))%"></i></div>
             </div>
         }
-        @if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.RolSesion, "/Asistencia"))
+        @if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.IdRolSesion, "/Asistencia"))
         {
             <a class="boton" href="/Asistencia">Registrar asistencia</a>
         }
@@ -35,7 +35,7 @@
                 ("/Acceso/Clave", "Contraseña", "Cambiar contraseña"), ("/Novedades", "Novedades", "Novedades y correcciones"),
                 ("/Usuarios", "Usuarios", "Cuentas y roles"), ("/Historial", "Historial", "Consultar asistencia") })
             {
-                if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.RolSesion, ruta))
+                if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.IdRolSesion, ruta))
                 {
                     <a class="cu" href="@ruta"><b>@nombre</b><small>@detalle</small></a>
                 }

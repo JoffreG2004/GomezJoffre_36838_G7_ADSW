@@ -2,7 +2,8 @@
 @{
     var ruta = Context.Request.Path.Value ?? "/";
     var correo = Context.Session.GetString("Correo");
-    var rol = Context.Session.GetString("Rol");
+    var rol = Context.Session.GetString("Rol");          // nombre del rol, para mostrar
+    var idRol = Context.Session.GetString("IdRol");      // Id del rol, para los permisos
     bool EsActivo(string r) => r == "/" ? ruta == "/" || ruta.StartsWith("/Index", StringComparison.OrdinalIgnoreCase)
                                         : ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase);
     string Activo(string r) => EsActivo(r) ? "on" : "";
@@ -38,7 +39,7 @@
         <aside class="lateral">
             <a class="marca" href="/">RBG · SCA<small>Sistema web</small></a>
             <nav class="menu">
-                @foreach (var item in menu.Where(x => SCA.Presentacion.Utilidades.Permisos.Puede(rol, x.Ruta)))
+                @foreach (var item in menu.Where(x => SCA.Presentacion.Utilidades.Permisos.Puede(idRol, x.Ruta)))
                 {
                     <a class="@Activo(item.Ruta)" href="@item.Ruta">@item.Nombre</a>
                 }
@@ -87,8 +88,8 @@
             <a class="@Activo("/")" href="/">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></i>Inicio
             </a>
-            @{ var registro = SCA.Presentacion.Utilidades.Permisos.Puede(rol, "/Asistencia") ? "/Asistencia"
-                             : SCA.Presentacion.Utilidades.Permisos.Puede(rol, "/Marcar") ? "/Marcar" : "/Historial"; }
+            @{ var registro = SCA.Presentacion.Utilidades.Permisos.Puede(idRol, "/Asistencia") ? "/Asistencia"
+                             : SCA.Presentacion.Utilidades.Permisos.Puede(idRol, "/Marcar") ? "/Marcar" : "/Historial"; }
             <a class="@Activo(registro)" href="@registro">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></i>Registro
             </a>

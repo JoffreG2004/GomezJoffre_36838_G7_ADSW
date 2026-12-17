@@ -86,7 +86,35 @@ Al agregar SQL Server no cambió ningún servicio, control, la fachada ni las pa
 | Asistente contable | Reportes, Historial |
 | Colaborador | Marcar con su ubicación, sus Novedades y su Historial |
 
+Los permisos se guardan con el **Id del rol** (`ROL-001` a `ROL-005`), no con su nombre. Así el Gerente puede cambiar el nombre de un rol (RF-08.08) sin que las cuentas pierdan sus pantallas.
+
 Todos los roles ven el dashboard y pueden cambiar su contraseña. El Colaborador solo ve sus propias novedades y su propio historial, y solo el Gerente aprueba o rechaza novedades.
+
+## Correo para activar cuentas y recuperar contraseñas (RF-06.02 y RF-06.04)
+
+Cuando el Gerente crea una cuenta, esta queda **Pendiente** y el sistema envía al correo un enlace para crear la contraseña (sirve una vez y dura 24 horas). En "¿Olvidaste tu contraseña?" se envía otro enlace que dura 30 minutos; al usarlo, las sesiones abiertas con la contraseña anterior se cierran.
+
+El envío lo hace `BuzonCorreo` (`SCA.Logica/Servicios`) de dos formas:
+
+| Modo | Cuándo | Qué hace |
+|---|---|---|
+| Simulado | No hay cuenta de Gmail configurada (así viene el proyecto) | Guarda cada correo como `.txt` en `SCA.Presentacion/CorreosEnviados`. El enlace se copia de ahí. |
+| Gmail real | Se configuró el usuario y la contraseña de aplicación | Envía el correo por SMTP (`smtp.gmail.com`, puerto 587). |
+
+**La contraseña de Gmail nunca se escribe en el código ni en `appsettings.json`.** Se guarda con *user-secrets*, que la deja en la carpeta del usuario de Windows (`%APPDATA%\Microsoft\UserSecrets`), fuera del proyecto, así que no se sube a GitHub. La carpeta `CorreosEnviados` también está en `.gitignore`, porque sus archivos tienen enlaces válidos.
+
+Pasos para activar el correo real:
+
+1. En la cuenta de Google, activar la verificación en dos pasos.
+2. Entrar a <https://myaccount.google.com/apppasswords> y crear una contraseña de aplicación (16 letras).
+3. En una terminal, dentro de `SCA.Presentacion`:
+
+   ```
+   dotnet user-secrets set "Correo:Usuario" "tu_correo@gmail.com"
+   dotnet user-secrets set "Correo:ClaveAplicacion" "la_clave_de_16_letras"
+   ```
+
+4. Ejecutar la aplicación con `dotnet run`. Para volver al modo simulado: `dotnet user-secrets clear`.
 
 ## Modalidades de marcación (CU-01)
 
@@ -157,12 +185,12 @@ Cada capa es un proyecto aparte. La presentación solo llama a `FachadaSCA`; la 
 |---|---|---|---|---|
 | CU-01 Registrar asistencia | `Asistencia`, `Marcar` | `RegistrarAsistencia`, `RegistrarPorUbicacion`, `RegistrarPorSupervisor` | `ControlAsistencia` | QR activo, a menos de 200 m de la obra o colaborador de la obra del Supervisor; persona activa, obra vigente, orden entrada → inicio de descanso → fin de descanso → salida, máximo 4 por día. Suma puntos. |
 | CU-02 Generar reportes de horas | `Reportes` | `GenerarReporte`, `ExportarReporte` | `ControlReportes` | Fecha inicial menor o igual a la final. Horas = (salida − entrada) − descanso. Exporta a Excel. |
-| CU-03 Gestionar códigos QR | `CodigosQR` | `GenerarQR`, `DesactivarQR` | `ControlQR` | Un solo QR activo por persona. Al reemplazar, el anterior queda inactivo. |
-| CU-04 Gestionar personal de obra | `Personal` | `RegistrarPersonal`, `CambiarEstadoPersonal` | `ControlPersonal` | Documento único. Se inactiva y reactiva, no se elimina. |
+| CU-03 Gestionar códigos QR | `CodigosQR`, `CodigosQR/Exportar` | `GenerarQR`, `DesactivarQR`, `QRActivo` | `ControlQR` | Un solo QR activo por persona. Al reemplazar, el anterior queda inactivo. La credencial se exporta en PNG o PDF sin mostrar el token. |
+| CU-04 Gestionar personal de obra | `Personal` | `RegistrarPersonal`, `ActualizarPersonal`, `CambiarEstadoPersonal` | `ControlPersonal` | Documento único. Al actualizar se conservan Id, tipo, estado, cuenta, asignaciones, QR e historial. Se inactiva y reactiva, no se elimina. |
 | CU-05 Gestionar obras y asignaciones | `Obras` | `RegistrarObra`, `AsignarPersonal`, `RetirarAsignacion`, `FinalizarObra` | `ControlObras` | Una obra vigente por persona. No se finaliza una obra con personal asignado. |
-| CU-06 Acceder al sistema | `Acceso`, `Acceso/Clave` | `IniciarSesion`, `CambiarContrasena` | `ControlAcceso` | Cuenta activa, contraseña guardada con SHA-256, nueva contraseña de 8 caracteres con mayúscula y número. |
+| CU-06 Acceder al sistema | `Acceso`, `Acceso/Clave`, `Acceso/Recuperar`, `Acceso/Restablecer` | `IniciarSesion`, `CambiarContrasena`, `SolicitarRecuperacion`, `DefinirClave` | `ControlAcceso` | Cuenta activa, contraseña guardada con SHA-256, nueva contraseña de 8 caracteres con mayúscula y número. Enlaces de un solo uso (24 h para activar, 30 min para recuperar). Respuesta igual exista o no el correo. |
 | CU-07 Gestionar novedades | `Novedades` | `ReportarNovedad`, `DecidirNovedad` | `ControlNovedades` | Descripción de al menos 10 caracteres. Solo se decide una vez. Nada se borra. |
-| CU-08 Gestionar usuarios y roles | `Usuarios` | `RegistrarUsuario`, `CambiarEstadoUsuario`, `CrearRol` | `ControlUsuariosRoles` | Correo único y un único rol activo por cuenta. |
+| CU-08 Gestionar usuarios y roles | `Usuarios` | `RegistrarUsuario`, `ActualizarUsuario`, `CambiarEstadoUsuario`, `ReenviarActivacion`, `CrearRol`, `ActualizarRol`, `CambiarEstadoRol` | `ControlUsuariosRoles` | Correo único y un único rol activo por cuenta. La cuenta nace Pendiente. Un rol con cuentas Activas o Pendientes no se desactiva, y desactivarlo pide un motivo. |
 | CU-09 Consultar asistencia | `Historial` | `ConsultarHistorial`, `Ranking` | `ControlHistorial` | Filtro por persona y fecha. Calcula puntos y nivel. |
 
 ## Pruebas realizadas
@@ -178,7 +206,9 @@ Se ejecutó la aplicación con los tres repositorios y se probaron las operacion
 - **Modalidades nuevas (con los tres repositorios):** el Supervisor registró sin QR la entrada de Andrea Villacís, de su misma obra, y se le rechazó Luis Pérez con "El colaborador no trabaja en la obra del Supervisor". Luis marcó desde su cuenta: a 16 509 m de la obra se rechazó y a pocos metros se aprobó como "Ubicación".
 - **Permisos por rol:** con cada una de las 5 cuentas se intentó abrir las 9 pantallas. Cada rol solo pudo abrir las de la tabla de permisos; en las demás volvió al inicio con el aviso "Tu rol no tiene permiso". El Colaborador no pudo aprobar novedades y solo vio las suyas.
 
-Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de esta versión).
+- **Requisitos completados el 17 de diciembre de 2026 (con los tres repositorios):** se creó la cuenta `auditor@rbg.com`, quedó Pendiente y no pudo iniciar sesión; con el enlace del correo simulado se creó la contraseña, la cuenta pasó a Activa y el mismo enlace ya no sirvió una segunda vez. En "¿Olvidaste tu contraseña?" un correo inexistente y uno real recibieron el mismo mensaje, pero solo el real generó correo; tras restablecer la clave de Carlos, su sesión abierta volvió a la pantalla de acceso y la clave anterior dejó de funcionar. Se cambió el correo y el titular de una cuenta (un correo repetido se rechazó), se renombró "Asistente contable" a "Asistente de contabilidad" y su cuenta siguió abriendo Reportes, se rechazó desactivar "Jefe de Logística" porque tiene una cuenta activa, y el rol nuevo "Bodeguero" se desactivó con su motivo y dejó de aparecer al crear cuentas. Se actualizaron los nombres y la función de Luis Pérez (un documento repetido se rechazó) y se exportó la credencial de Carlos en PNG y PDF sin el token. En SQL Server, la base de la versión anterior se volvió a crear sola con las columnas nuevas.
+
+Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de la versión anterior; las que empiezan con `19_` son de los requisitos completados).
 
 ## Limitaciones
 
@@ -186,4 +216,6 @@ Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de esta versi
 - La marcación por ubicación confía en las coordenadas que envía el navegador, y el GPS solo funciona con HTTPS o en `localhost`; desde el celular por la red wifi hay que usar el botón de simulación.
 - El repositorio Excel vuelve a escribir la hoja completa en cada cambio, y si se edita el Excel a mano mientras la aplicación está abierta, el cambio se ve recién al reiniciarla. Funciona bien con pocos datos, pero no está pensado para muchos usuarios a la vez.
 - El tablero del Observer guarda los check-in en memoria: al reiniciar la aplicación, la lista y el contador vuelven a cero. La pantalla sigue preguntando cada 3 segundos si hubo un check-in nuevo, porque una página web no recibe avisos del servidor sin una tecnología adicional como SignalR.
-- No se implementaron la activación de cuenta ni la recuperación de contraseña por correo de CU-06, porque requieren un servidor de correo.
+- El correo viene en modo simulado: hasta configurar una cuenta de Gmail (ver la sección de correo), los enlaces se leen de los archivos de `CorreosEnviados`. El envío real por Gmail está programado, pero no se probó porque requiere la contraseña de aplicación del equipo.
+- La exportación de la credencial QR se hace en el navegador: el PNG se dibuja con un lienzo (`canvas`) y el PDF usa la opción de imprimir del navegador ("Guardar como PDF").
+- Si se usa SQL Server con una base de una versión anterior, la aplicación borra sus tablas y las vuelve a crear con los datos de prueba, porque cambiaron las columnas de cuentas y roles.

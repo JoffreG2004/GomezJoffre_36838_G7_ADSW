@@ -21,14 +21,18 @@ public abstract class PaginaBase : PageModel
     [TempData] public bool MensajeOk { get; set; }
 
     // Datos de la sesión iniciada
-    public string? RolSesion => HttpContext.Session.GetString("Rol");
+    public string? RolSesion => HttpContext.Session.GetString("Rol");          // nombre, para mostrar
+    public string? IdRolSesion => HttpContext.Session.GetString("IdRol");      // Id, para revisar permisos
     public string IdPersonalSesion => HttpContext.Session.GetString("IdPersonal") ?? "";
-    public bool EsColaborador => RolSesion == Permisos.Colaborador;
+    public bool EsColaborador => IdRolSesion == Permisos.Colaborador;
+
+    /// <summary>Dirección del sitio, para armar los enlaces que se envían por correo.</summary>
+    protected string UrlBase => $"{Request.Scheme}://{Request.Host}";
 
     /// <summary>Antes de cada pedido revisa que el rol de la sesión tenga permiso para esta pantalla.</summary>
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext contexto)
     {
-        if (!Permisos.Puede(RolSesion, Request.Path.Value ?? "/"))
+        if (!Permisos.Puede(IdRolSesion, Request.Path.Value ?? "/"))
         {
             TempData["Mensaje"] = "Tu rol (" + RolSesion + ") no tiene permiso para abrir esa pantalla.";
             TempData["MensajeOk"] = false;

@@ -79,7 +79,7 @@ public class AsistenciaModel : PaginaBase
     public List<PersonalObra> ColaboradoresDeMiObra()
     {
         var obra = fachada.ObraVigenteDe(IdPersonalSesion);
-        if (RolSesion != Permisos.Supervisor || obra == null) return new();
+        if (IdRolSesion != Permisos.Supervisor || obra == null) return new();
         return fachada.ListarPersonal()
             .Where(p => p.TipoPersonal == "Colaborador" && p.Estado == "Activo" && fachada.ObraVigenteDe(p.Id)?.Id == obra.Id)
             .ToList();

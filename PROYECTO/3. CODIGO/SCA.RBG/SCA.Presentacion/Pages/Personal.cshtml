@@ -1,18 +1,37 @@
 @page
 @model SCA.Presentacion.Pages.PersonalModel
-@{ ViewData["Title"] = "Personal de obra"; }
+@{
+    ViewData["Title"] = "Personal de obra";
+    var editar = Model.Fachada.ListarPersonal().FirstOrDefault(p => p.Id == Model.Editar);
+}
 <h1>Personal de obra</h1>
 <p class="sub">Las personas inactivas se pueden volver a activar. La cuenta de acceso se crea aparte, en Usuarios.</p>
 <div class="grid2" style="grid-template-columns:minmax(280px,1fr) 2fr">
-    <form method="post" asp-page-handler="Registrar" class="card">
-        <h2>Registrar</h2>
-        <label for="nombres">Nombres completos</label><input id="nombres" name="nombres" />
-        <label for="documento">Cédula o pasaporte</label><input id="documento" name="documento" />
-        <label for="tipo">Tipo</label>
-        <select id="tipo" name="tipo"><option>Colaborador</option><option>Supervisor</option></select>
-        <label for="funcion">Función</label><input id="funcion" name="funcion" placeholder="Albañilería, electricidad..." />
-        <button type="submit">Registrar</button>
-    </form>
+    @if (editar != null)
+    {
+        <form method="post" asp-page-handler="Actualizar" class="card">
+            <h2>Actualizar @editar.Id</h2>
+            <input type="hidden" name="idPersonal" value="@editar.Id" />
+            <label for="nombresEditar">Nombres completos</label><input id="nombresEditar" name="nombres" value="@editar.Nombres" />
+            <label for="documentoEditar">Cédula o pasaporte</label><input id="documentoEditar" name="documento" value="@editar.Documento" />
+            <label for="funcionEditar">Función</label><input id="funcionEditar" name="funcion" value="@editar.Funcion" />
+            <p class="meta">Tipo: @editar.TipoPersonal · Estado: @editar.Estado. Se conservan su Id, cuenta, asignaciones, QR e historial.</p>
+            <button type="submit">Guardar cambios</button>
+            <a class="boton sec" href="/Personal">Cancelar</a>
+        </form>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Registrar" class="card">
+            <h2>Registrar</h2>
+            <label for="nombres">Nombres completos</label><input id="nombres" name="nombres" />
+            <label for="documento">Cédula o pasaporte</label><input id="documento" name="documento" />
+            <label for="tipo">Tipo</label>
+            <select id="tipo" name="tipo"><option>Colaborador</option><option>Supervisor</option></select>
+            <label for="funcion">Función</label><input id="funcion" name="funcion" placeholder="Albañilería, electricidad..." />
+            <button type="submit">Registrar</button>
+        </form>
+    }
     <div class="card">
         <h2>Personal registrado</h2>
         <table>
@@ -23,7 +42,10 @@
                     <tr>
                         <td>@p.Id</td><td>@p.Nombres</td><td>@p.Documento</td><td>@p.TipoPersonal</td><td>@p.Funcion</td>
                         <td><span class="estado @p.Estado">@p.Estado</span></td>
-                        <td><form method="post" asp-page-handler="Estado"><input type="hidden" name="idPersonal" value="@p.Id" /><button class="mini sec">@(p.Estado == "Activo" ? "Inactivar" : "Reactivar")</button></form></td>
+                        <td style="white-space:nowrap">
+                            <a class="boton sec mini" href="/Personal?editar=@p.Id">Editar</a>
+                            <form method="post" asp-page-handler="Estado" style="display:inline"><input type="hidden" name="idPersonal" value="@p.Id" /><button class="mini sec">@(p.Estado == "Activo" ? "Inactivar" : "Reactivar")</button></form>
+                        </td>
                     </tr>
                 }
             </tbody>

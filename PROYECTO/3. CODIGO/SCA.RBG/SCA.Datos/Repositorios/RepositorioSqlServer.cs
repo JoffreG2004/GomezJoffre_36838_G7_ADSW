@@ -49,7 +49,10 @@ public class RepositorioSqlServer<T> : IRepositorio<T> where T : IEntidad, new()
         conexion.Open();
         using var comando = new SqlCommand(sql, conexion);
         foreach (var c in columnas)
-            comando.Parameters.AddWithValue("@" + c.Name, c.GetValue(entidad) ?? DBNull.Value);
+        {
+            var parametro = comando.Parameters.AddWithValue("@" + c.Name, c.GetValue(entidad) ?? DBNull.Value);
+            if (c.PropertyType == typeof(DateTime)) parametro.SqlDbType = System.Data.SqlDbType.DateTime2;   // acepta fechas vacías (01/01/0001)
+        }
         comando.ExecuteNonQuery();
     }
 

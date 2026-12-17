@@ -11,7 +11,9 @@ public class ClaveModel : PaginaBase
 
     public IActionResult OnPost(string actual, string nueva)
     {
-        var r = fachada.CambiarContrasena(HttpContext.Session.GetString("IdUsuario")!, actual ?? "", nueva ?? "");
+        string idUsuario = HttpContext.Session.GetString("IdUsuario")!;
+        var r = fachada.CambiarContrasena(idUsuario, actual ?? "", nueva ?? "");
+        if (r.Exito) HttpContext.Session.SetString("Sello", fachada.BuscarCuenta(idUsuario)!.ClaveHash);   // esta sesión sigue abierta
         return Avisar(r.Exito, r.Mensaje);
     }
 }

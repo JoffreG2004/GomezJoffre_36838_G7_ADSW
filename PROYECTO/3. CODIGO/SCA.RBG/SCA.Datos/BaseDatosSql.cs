@@ -5,7 +5,7 @@ namespace SCA.Datos;
 
 /// <summary>
 /// Deja lista la base de datos SQL Server antes de usar RepositorioSqlServer.
-/// Si la base no existe, la crea; si no tiene tablas, ejecuta el script con las tablas y los datos de prueba.
+/// Si la base no existe, la crea; si no tiene tablas (o son de una versión anterior), ejecuta el script con las tablas y los datos de prueba.
 /// Así basta con ejecutar la aplicación: no hay que crear nada a mano.
 /// </summary>
 public static class BaseDatosSql
@@ -27,7 +27,14 @@ public static class BaseDatosSql
         using var bd = new SqlConnection(cadenaConexion);
         bd.Open();
         using var revisar = new SqlCommand("SELECT OBJECT_ID('PersonalObra')", bd);
-        if (revisar.ExecuteScalar() != DBNull.Value) return;
+        if (revisar.ExecuteScalar() != DBNull.Value)
+        {
+            // Si la base es de una versión anterior (sin las columnas de activación de cuentas),
+            // se borran sus tablas para volver a crearlas con el script actual.
+            using var version = new SqlCommand("SELECT COL_LENGTH('CuentaUsuario', 'Token')", bd);
+            if (version.ExecuteScalar() != DBNull.Value) return;
+            Ejecutar(bd, "DROP TABLE IF EXISTS CuentaUsuario, Rol, Novedad, MarcacionAsistencia, CodigoQR, AsignacionObra, Obra, PersonalObra");
+        }
 
         // El script separa sus bloques con GO, como en SQL Server Management Studio
         string script = File.ReadAllText(rutaScript);

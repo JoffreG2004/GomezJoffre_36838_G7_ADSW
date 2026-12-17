@@ -28,6 +28,7 @@
                 </form>
                 @if (qr != null)
                 {
+                    <a class="boton sec" href="/CodigosQR/Exportar?idPersonal=@c.Id">Exportar</a>
                     <form method="post" asp-page-handler="Desactivar" style="display:inline">
                         <input type="hidden" name="idQR" value="@qr.Id" />
                         <button type="submit" class="sec">Desactivar</button>

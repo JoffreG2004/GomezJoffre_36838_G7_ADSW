@@ -65,16 +65,20 @@ CREATE TABLE Rol (
     Id           NVARCHAR(20)  NOT NULL PRIMARY KEY,
     Nombre       NVARCHAR(50)  NOT NULL UNIQUE,
     Descripcion  NVARCHAR(200) NOT NULL,
-    Estado       NVARCHAR(10)  NOT NULL
+    Estado       NVARCHAR(10)  NOT NULL,           -- Activo o Inactivo
+    Motivo       NVARCHAR(200) NOT NULL            -- motivo de la desactivación
 );
 
 CREATE TABLE CuentaUsuario (
     Id          NVARCHAR(20)  NOT NULL PRIMARY KEY,
     Correo      NVARCHAR(100) NOT NULL UNIQUE,
-    ClaveHash   NVARCHAR(64)  NOT NULL,            -- SHA-256, nunca la contraseña en texto
-    Rol         NVARCHAR(50)  NOT NULL REFERENCES Rol(Nombre),
+    ClaveHash   NVARCHAR(64)  NOT NULL,            -- SHA-256, nunca la contraseña en texto (vacío si está Pendiente)
+    Rol         NVARCHAR(50)  NOT NULL REFERENCES Rol(Nombre) ON UPDATE CASCADE,  -- si el rol cambia de nombre, la cuenta lo sigue
     IdPersonal  NVARCHAR(20)  NOT NULL,            -- vacío en cuentas administrativas
-    Estado      NVARCHAR(10)  NOT NULL             -- Activa o Inactiva
+    Estado      NVARCHAR(10)  NOT NULL,            -- Pendiente, Activa o Inactiva
+    Titular     NVARCHAR(100) NOT NULL,            -- titular de una cuenta administrativa
+    Token       NVARCHAR(64)  NOT NULL,            -- enlace de activación o recuperación
+    TokenVence  DATETIME2     NOT NULL
 );
 GO
 
@@ -106,18 +110,18 @@ INSERT INTO Novedad VALUES
  ('NOV-001', 'PER-003', N'Corrección', N'Olvidé marcar la salida el viernes a las 17:00.', '2026-12-05 18:00', 'Pendiente');
 
 INSERT INTO Rol VALUES
- ('ROL-001', N'Gerente General',    N'Gestiona personal, usuarios, QR y aprueba novedades.', 'Activo'),
- ('ROL-002', N'Jefe de Logística',  N'Gestiona obras y asignaciones.',                       'Activo'),
- ('ROL-003', N'Asistente contable', N'Genera reportes de horas.',                            'Activo'),
- ('ROL-004', N'Supervisor de obra', N'Registra la asistencia escaneando los QR.',            'Activo'),
- ('ROL-005', N'Colaborador',        N'Consulta su asistencia, su QR y reporta novedades.',   'Activo');
+ ('ROL-001', N'Gerente General',    N'Gestiona personal, usuarios, QR y aprueba novedades.', 'Activo', ''),
+ ('ROL-002', N'Jefe de Logística',  N'Gestiona obras y asignaciones.',                       'Activo', ''),
+ ('ROL-003', N'Asistente contable', N'Genera reportes de horas.',                            'Activo', ''),
+ ('ROL-004', N'Supervisor de obra', N'Registra la asistencia escaneando los QR.',            'Activo', ''),
+ ('ROL-005', N'Colaborador',        N'Consulta su asistencia, su QR y reporta novedades.',   'Activo', '');
 
 -- Contraseña de todas las cuentas: Rbg2026*  (guardada como SHA-256)
 INSERT INTO CuentaUsuario VALUES
- ('USR-001', 'gerente@rbg.com',          'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Gerente General',    '',        'Activa'),
- ('USR-002', 'logistica@rbg.com',        'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Jefe de Logística',  '',        'Activa'),
- ('USR-003', 'contable@rbg.com',         'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Asistente contable', '',        'Activa'),
- ('USR-004', 'supervisor@rbg.com',       'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Supervisor de obra', 'PER-002', 'Activa'),
- ('USR-005', 'carlos.andrade@rbg.com',   'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Colaborador',        'PER-001', 'Activa'),
- ('USR-006', 'andrea.villacis@rbg.com',  'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Colaborador',        'PER-004', 'Activa');
+ ('USR-001', 'gerente@rbg.com',          'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Gerente General',    '',        'Activa', N'Ramiro Bustos', '', '0001-01-01'),
+ ('USR-002', 'logistica@rbg.com',        'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Jefe de Logística',  '',        'Activa', N'Paola Gualotuña', '', '0001-01-01'),
+ ('USR-003', 'contable@rbg.com',         'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Asistente contable', '',        'Activa', N'Sofía Herrera', '', '0001-01-01'),
+ ('USR-004', 'supervisor@rbg.com',       'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Supervisor de obra', 'PER-002', 'Activa', '', '', '0001-01-01'),
+ ('USR-005', 'carlos.andrade@rbg.com',   'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Colaborador',        'PER-001', 'Activa', '', '', '0001-01-01'),
+ ('USR-006', 'andrea.villacis@rbg.com',  'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Colaborador',        'PER-004', 'Activa', '', '', '0001-01-01');
 GO

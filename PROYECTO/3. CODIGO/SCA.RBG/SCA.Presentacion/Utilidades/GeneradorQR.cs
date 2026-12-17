@@ -14,6 +14,14 @@ public static class GeneradorQR
         return new SvgQRCode(datos).GetGraphic(6, "#1d2125", "#ffffff");
     }
 
+    /// <summary>QR como imagen PNG en base64 (para la credencial que se exporta en RF-03.02).</summary>
+    public static string PngBase64(string texto)
+    {
+        using var generador = new QRCodeGenerator();
+        using var datos = generador.CreateQrCode(texto, QRCodeGenerator.ECCLevel.M);
+        return Convert.ToBase64String(new PngByteQRCode(datos).GetGraphic(12));
+    }
+
     /// <summary>
     /// Arma el enlace que abre el celular. Si la página se abrió con "localhost",
     /// se cambia por la IP de la computadora en la red, para que el celular pueda entrar.

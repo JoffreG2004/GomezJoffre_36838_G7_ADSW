@@ -36,7 +36,9 @@ var fachada = new FachadaSCA(
     new ServicioBasico<MarcacionAsistencia>(CrearRepositorio<MarcacionAsistencia>()),
     new ServicioBasico<Novedad>(CrearRepositorio<Novedad>()),
     new ServicioBasico<CuentaUsuario>(CrearRepositorio<CuentaUsuario>()),
-    new ServicioBasico<Rol>(CrearRepositorio<Rol>()));
+    new ServicioBasico<Rol>(CrearRepositorio<Rol>()),
+    new BuzonCorreo(Path.Combine(builder.Environment.ContentRootPath, "CorreosEnviados"),
+        builder.Configuration["Correo:Usuario"], builder.Configuration["Correo:ClaveAplicacion"]));   // vacíos = correo simulado
 
 builder.Services.AddSingleton(fachada);
 
@@ -53,6 +55,20 @@ app.Use(async (contexto, siguiente) =>
     {
         contexto.Response.Redirect("/Acceso?volver=" + Uri.EscapeDataString(ruta + contexto.Request.QueryString));
         return;
+    }
+
+    // Si la contraseña cambió (por ejemplo, con la recuperación RF-06.04) o la cuenta ya no está Activa,
+    // la sesión abierta antes deja de servir y se vuelve a pedir el acceso.
+    string? idUsuario = contexto.Session.GetString("IdUsuario");
+    if (!libre && idUsuario != null)
+    {
+        var cuenta = contexto.RequestServices.GetRequiredService<FachadaSCA>().BuscarCuenta(idUsuario);
+        if (cuenta == null || cuenta.Estado != "Activa" || cuenta.ClaveHash != contexto.Session.GetString("Sello"))
+        {
+            contexto.Session.Clear();
+            contexto.Response.Redirect("/Acceso");
+            return;
+        }
     }
     await siguiente();
 });

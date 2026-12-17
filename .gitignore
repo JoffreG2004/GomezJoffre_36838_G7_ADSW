@@ -8,3 +8,8 @@ bin/
 obj/
 .vs/
 *.user
+
+# Correos simulados (llevan enlaces con tokens) y claves locales
+CorreosEnviados/
+secrets.json
+.env
