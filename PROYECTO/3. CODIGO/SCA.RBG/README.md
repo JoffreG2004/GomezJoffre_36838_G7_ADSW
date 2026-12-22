@@ -121,6 +121,10 @@ Cada capa es un proyecto aparte. Las pantallas solo llaman a `FachadaSCA` y la l
 | Konscious Argon2 | 1.3.1 | Guardar las contraseñas |
 | jsQR | incluida en `wwwroot/lib` | Leer el QR con la cámara |
 
+## Capturas
+
+La carpeta `capturas` tiene una imagen por requisito funcional (`RF-01.01.png` a `RF-09.02.png`), las mismas que están en Confluence. Se tomaron con SQL Server, con datos y hora de prueba.
+
 ## Pruebas realizadas (22 de diciembre de 2026)
 
 | Prueba | Resultado |

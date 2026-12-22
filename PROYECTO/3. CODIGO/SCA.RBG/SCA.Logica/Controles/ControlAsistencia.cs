@@ -253,7 +253,7 @@ public class ControlAsistencia : ISujetoCheckIn
 
     private static string Mensaje(PersonalObra persona, Jornada j, MarcacionAsistencia m)
     {
-        string texto = $"{m.Tipo} registrada para {persona.NombreCompleto} a las {m.FechaHora:HH:mm}. ";
+        string texto = $"{m.Tipo} {(m.Tipo == Catalogos.RegresoDescanso ? "registrado" : "registrada")} para {persona.NombreCompleto} a las {m.FechaHora:HH:mm}. ";
         return texto + m.Tipo switch
         {
             Catalogos.Entrada => j.MinutosAtraso == 0 ? "Sin atraso." : $"Atraso: {j.MinutosAtraso} min; descuento: {j.DescuentoAtraso} min.",
