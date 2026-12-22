@@ -17,4 +17,8 @@
     <UserSecretsId>sca-rbg-presentacion</UserSecretsId>
   </PropertyGroup>
 
+  <!-- Si existe la clase real (que git ignora), la plantilla vacía no se compila -->
+  <ItemGroup Condition="Exists('Conexion/Credenciales.cs')">
+    <Compile Remove="Conexion/Credenciales.Plantilla.cs" />
+  </ItemGroup>
 </Project>

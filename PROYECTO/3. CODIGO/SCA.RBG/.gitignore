@@ -2,3 +2,11 @@ bin/
 obj/
 .vs/
 *.user
+
+# Credenciales y valores privados: nunca se suben a GitHub
+SCA.Presentacion/Conexion/Credenciales.cs
+secrets.json
+.env
+.env.*
+appsettings.Local.json
+CorreosEnviados/

@@ -2,7 +2,7 @@
 
 **Problema.** Queríamos empezar guardando los datos en listas en memoria (ArrayList) y poder pasar a Excel y, más adelante, a una base de datos, sin rehacer la lógica de los 9 casos de uso.
 
-**Solución.** `Servicio<T>` (abstracción) define qué se puede hacer con los datos. `IRepositorio<T>` (implementación) define dónde se guardan. El atributo `repositorio` de `Servicio<T>` es el puente entre los dos. Gracias a esto, el servicio crece cuando se le agregan funciones y el repositorio crece cuando se agregan formas de guardar, sin que uno afecte al otro. La única línea que elige el repositorio está en `Program.cs`.
+**Solución.** `Servicio<T>` (abstracción) define qué se puede hacer con los datos. `IRepositorio<T>` (implementación) define dónde se guardan. El atributo `repositorio` de `Servicio<T>` es el puente entre los dos. Gracias a esto, el servicio crece cuando se le agregan funciones y el repositorio crece cuando se agregan formas de guardar, sin que uno afecte al otro. La única clase que elige el repositorio es `ConexionDatos` (`SCA.Datos`); `Program.cs` le entrega los valores de la clase `Credenciales`.
 
 | Rol | Clase | Dónde | Estado |
 | --- | --- | --- | --- |

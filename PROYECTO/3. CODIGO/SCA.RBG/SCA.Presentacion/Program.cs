@@ -1,8 +1,8 @@
 using SCA.Datos;
 using SCA.Datos.Entidades;
-using SCA.Datos.Repositorios;
 using SCA.Logica.Fachada;
 using SCA.Logica.Servicios;
+using SCA.Presentacion.Conexion;
 
 var builder = WebApplication.CreateBuilder(args);
 // Muestra las tildes y la ñ tal cual en el HTML.
@@ -10,35 +10,32 @@ builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(Syste
 builder.Services.AddRazorPages();
 builder.Services.AddSession(o => o.IdleTimeout = TimeSpan.FromHours(4));
 
-// BRIDGE: aquí se elige dónde se guardan los datos.
-// En appsettings.json, "Repositorio" puede ser "Memoria" (ArrayList), "Excel" o "SqlServer".
-// Es el único lugar que cambia: servicios, controles, fachada y pantallas no se tocan.
-string tipoRepositorio = builder.Configuration["Repositorio"] ?? "Memoria";
-string rutaExcel = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["ArchivoExcel"]!);
-string cadenaSql = builder.Configuration.GetConnectionString("SqlServer")!;
+// Los datos de conexión están en la clase Credenciales. La real no se sube a GitHub; si no existe,
+// se compila la plantilla vacía y el sistema arranca en Memoria con el correo simulado.
+static string? Valor(string credencial, string? alternativa) => credencial != "" ? credencial : alternativa;
 
-if (tipoRepositorio == "SqlServer")   // crea la base y sus tablas la primera vez
-    BaseDatosSql.Preparar(cadenaSql, Path.Combine(builder.Environment.ContentRootPath, "Datos", "SCA_RBG_BaseDatos.sql"));
-
-IRepositorio<T> CrearRepositorio<T>() where T : IEntidad, new() => tipoRepositorio switch
-{
-    "Excel" => new RepositorioExcel<T>(rutaExcel),
-    "SqlServer" => new RepositorioSqlServer<T>(cadenaSql),
-    _ => new RepositorioMemoria<T>(DatosIniciales.De<T>())
-};
+// BRIDGE: ConexionDatos elige dónde se guardan los datos ("Memoria", "Excel" o "SqlServer").
+// Servicios, controles, fachada y pantallas no cambian.
+string raiz = builder.Environment.ContentRootPath;
+var conexion = new ConexionDatos(
+    Valor(Credenciales.Repositorio, builder.Configuration["Repositorio"]),
+    Path.Combine(raiz, builder.Configuration["ArchivoExcel"]!),
+    Credenciales.CadenaSqlServer,
+    Path.Combine(raiz, "Datos", "SCA_RBG_BaseDatos.sql"));
 
 // Un servicio por cada tipo de dato.
 var fachada = new FachadaSCA(
-    new ServicioBasico<PersonalObra>(CrearRepositorio<PersonalObra>()),
-    new ServicioBasico<Obra>(CrearRepositorio<Obra>()),
-    new ServicioBasico<AsignacionObra>(CrearRepositorio<AsignacionObra>()),
-    new ServicioBasico<CodigoQR>(CrearRepositorio<CodigoQR>()),
-    new ServicioBasico<MarcacionAsistencia>(CrearRepositorio<MarcacionAsistencia>()),
-    new ServicioBasico<Novedad>(CrearRepositorio<Novedad>()),
-    new ServicioBasico<CuentaUsuario>(CrearRepositorio<CuentaUsuario>()),
-    new ServicioBasico<Rol>(CrearRepositorio<Rol>()),
+    new ServicioBasico<PersonalObra>(conexion.Crear<PersonalObra>()),
+    new ServicioBasico<Obra>(conexion.Crear<Obra>()),
+    new ServicioBasico<AsignacionObra>(conexion.Crear<AsignacionObra>()),
+    new ServicioBasico<CodigoQR>(conexion.Crear<CodigoQR>()),
+    new ServicioBasico<MarcacionAsistencia>(conexion.Crear<MarcacionAsistencia>()),
+    new ServicioBasico<Novedad>(conexion.Crear<Novedad>()),
+    new ServicioBasico<CuentaUsuario>(conexion.Crear<CuentaUsuario>()),
+    new ServicioBasico<Rol>(conexion.Crear<Rol>()),
     new BuzonCorreo(Path.Combine(builder.Environment.ContentRootPath, "CorreosEnviados"),
-        builder.Configuration["Correo:Usuario"], builder.Configuration["Correo:ClaveAplicacion"]));   // vacíos = correo simulado
+        Valor(Credenciales.CorreoUsuario, builder.Configuration["Correo:Usuario"]),
+        Valor(Credenciales.CorreoClaveAplicacion, builder.Configuration["Correo:ClaveAplicacion"])));   // vacíos = correo simulado
 
 builder.Services.AddSingleton(fachada);
 

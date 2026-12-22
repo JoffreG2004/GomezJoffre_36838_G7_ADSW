@@ -45,26 +45,27 @@ No se usa Entity Framework ni ningún otro framework: el repositorio SQL Server 
 
 ## Cómo se cambia de repositorio (escalabilidad del Bridge)
 
-En `SCA.Presentacion/appsettings.json`:
+Los datos de conexión están en la clase `Credenciales` (`SCA.Presentacion/Conexion`), que tiene dos archivos:
 
-```json
-"Repositorio": "SqlServer",
-"ArchivoExcel": "Datos/SCA_RBG_Datos.xlsx",
-"ConnectionStrings": {
-  "SqlServer": "Server=(localdb)\\MSSQLLocalDB;Database=SCA_RBG;Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True"
-}
-```
+| Archivo | Contenido | ¿Se sube a GitHub? |
+|---|---|---|
+| `Credenciales.Plantilla.cs` | Los mismos campos, vacíos. No conecta nada. | Sí |
+| `Credenciales.cs` | Los datos reales de cada computadora: repositorio, conexión a SQL Server y correo. | No, está en `.gitignore` |
+
+Al clonar el proyecto solo está la plantilla: el sistema arranca en Memoria y simula los correos. Para conectar una computadora se copia la plantilla con el nombre `Credenciales.cs` y se llenan sus campos. Cuando existe `Credenciales.cs`, el archivo `.csproj` deja fuera la plantilla y se compila la real. Si se envía el proyecto en un `.zip`, hay que quitar `Credenciales.cs`.
+
+El campo `Repositorio` acepta tres valores:
 
 - `"Memoria"`: los datos se cargan en listas en memoria (`List<T>`, el equivalente en C# del ArrayList de Java). Se pierden al cerrar la aplicación.
 - `"Excel"`: el archivo `SCA_RBG_Datos.xlsx` sirve para **cargar** y para **guardar** los datos, con una hoja por entidad. Al iniciar, `RepositorioExcel` lee su hoja (`CargarDesdeExcel`) y en cada cambio la vuelve a escribir (`GuardarEnExcel`). El archivo trae un colaborador más (Diego Paredes) y una semana de marcaciones.
 - `"SqlServer"`: los datos se guardan en la base `SCA_RBG`, con una tabla por entidad. La primera vez, `BaseDatosSql.Preparar` crea la base y ejecuta `Datos/SCA_RBG_BaseDatos.sql`, que crea las 8 tablas y carga los datos de prueba, más una colaboradora que solo existe en la base (Andrea Villacís). Después, `RepositorioSqlServer` hace `INSERT`, `UPDATE` y `SELECT` con parámetros (así se evita la inyección SQL).
 
-**SQL Server en Windows:** la cadena de conexión usa LocalDB (`(localdb)\MSSQLLocalDB`, viene con Visual Studio 2022) con autenticación de Windows, cifrado obligatorio y certificado de servidor de confianza, igual que en la ventana Conectar de SQL Server Management Studio. En otra computadora solo se cambia el servidor: `localhost` para la instancia predeterminada o `localhost\\SQLEXPRESS` para SQL Server Express (en el JSON la barra se escribe doble). La base se puede abrir en SQL Server Management Studio para ver las tablas.
+**SQL Server en Windows:** la cadena de conexión usa LocalDB (`(localdb)\MSSQLLocalDB`, viene con Visual Studio 2022) con autenticación de Windows, cifrado obligatorio y certificado de servidor de confianza, igual que en la ventana Conectar de SQL Server Management Studio. En otra computadora solo se cambia el servidor: `localhost` para la instancia predeterminada o `localhost\SQLEXPRESS` para SQL Server Express . La base se puede abrir en SQL Server Management Studio para ver las tablas.
 
-La línea que decide cuál se usa está en `SCA.Presentacion/Program.cs`:
+La clase que arma el puente es `ConexionDatos` (`SCA.Datos`). `Program.cs` le entrega los valores de `Credenciales` y le pide un repositorio por cada tipo de dato:
 
 ```csharp
-IRepositorio<T> CrearRepositorio<T>() where T : IEntidad, new() => tipoRepositorio switch
+public IRepositorio<T> Crear<T>() where T : IEntidad, new() => tipo switch
 {
     "Excel" => new RepositorioExcel<T>(rutaExcel),
     "SqlServer" => new RepositorioSqlServer<T>(cadenaSql),
@@ -72,7 +73,7 @@ IRepositorio<T> CrearRepositorio<T>() where T : IEntidad, new() => tipoRepositor
 };
 ```
 
-Al agregar SQL Server no cambió ningún servicio, control, la fachada ni las pantallas: solo se creó `RepositorioSqlServer<T>` y se agregó una línea en ese `switch`. Durante la exposición se puede mostrar cambiando `"Repositorio"` y volviendo a ejecutar: el indicador "Datos:" de la barra superior cambia y aparece Diego Paredes (Excel) o Andrea Villacís (SQL Server).
+Al agregar SQL Server no cambió ningún servicio, control, la fachada ni las pantallas: solo se creó `RepositorioSqlServer<T>` y se agregó una línea en ese `switch`. Durante la exposición se puede mostrar cambiando `Repositorio` en `Credenciales.cs` y volviendo a ejecutar: el indicador "Datos:" de la barra superior cambia y aparece Diego Paredes (Excel) o Andrea Villacís (SQL Server).
 
 ## Permisos por rol
 
@@ -101,13 +102,13 @@ El envío lo hace `BuzonCorreo` (`SCA.Logica/Servicios`) de dos formas:
 | Simulado | No hay cuenta de Gmail configurada (así viene el proyecto) | Guarda cada correo como `.txt` en `SCA.Presentacion/CorreosEnviados`. El enlace se copia de ahí. |
 | Gmail real | Se configuró el usuario y la contraseña de aplicación | Envía el correo por SMTP (`smtp.gmail.com`, puerto 587). |
 
-**La contraseña de Gmail nunca se escribe en el código ni en `appsettings.json`.** Se guarda con *user-secrets*, que la deja en la carpeta del usuario de Windows (`%APPDATA%\Microsoft\UserSecrets`), fuera del proyecto, así que no se sube a GitHub. La carpeta `CorreosEnviados` también está en `.gitignore`, porque sus archivos tienen enlaces válidos.
+**La contraseña de Gmail nunca se sube a GitHub.** Se escribe en `Credenciales.cs` (campo `CorreoClaveAplicacion`), que git ignora. Si ese campo está vacío, el sistema la busca en *user-secrets*, que la deja en la carpeta del usuario de Windows (`%APPDATA%\Microsoft\UserSecrets`), fuera del proyecto. La carpeta `CorreosEnviados` también está en `.gitignore`, porque sus archivos tienen enlaces válidos.
 
 Pasos para activar el correo real:
 
 1. En la cuenta de Google, activar la verificación en dos pasos.
 2. Entrar a <https://myaccount.google.com/apppasswords> y crear una contraseña de aplicación (16 letras).
-3. En una terminal, dentro de `SCA.Presentacion`:
+3. Escribir el correo y la contraseña en `CorreoUsuario` y `CorreoClaveAplicacion` de `SCA.Presentacion/Conexion/Credenciales.cs`. Otra opción es usar user-secrets desde una terminal, dentro de `SCA.Presentacion`:
 
    ```
    dotnet user-secrets set "Correo:Usuario" "tu_correo@gmail.com"
@@ -172,7 +173,7 @@ Cada capa es un proyecto aparte. La presentación solo llama a `FachadaSCA`; la 
 | Bridge | Concrete Implementor | `RepositorioMemoria<T>` | `SCA.Datos/Repositorios` | Guarda en una lista en memoria. Es rápido para probar. |
 | Bridge | Concrete Implementor | `RepositorioExcel<T>` | `SCA.Datos/Repositorios` | Carga los datos desde el Excel al iniciar y los guarda en el Excel en cada cambio, con una hoja por entidad. Muestra que el sistema puede cambiar de almacenamiento sin tocar la lógica. |
 | Bridge | Concrete Implementor | `RepositorioSqlServer<T>` | `SCA.Datos/Repositorios` | Guarda en SQL Server, con una tabla por entidad. Es la opción pensada para varios usuarios a la vez. |
-| Bridge | Cliente que arma el puente | `Program.cs` | `SCA.Presentacion` | Es el único lugar donde se elige el repositorio. |
+| Bridge | Clase que arma el puente | `ConexionDatos` | `SCA.Datos` | Es el único lugar donde se elige el repositorio. Los valores le llegan de `Credenciales`. |
 | Observer | Subject | `ISujetoCheckIn` | `SCA.Logica/Observador` | Define suscribir, desuscribir y notificar. |
 | Observer | Concrete Subject | `ControlAsistencia` | `SCA.Logica/Controles` | Al terminar cada check-in avisa si quedó Registrado o No registrado, con su motivo. |
 | Observer | Observer | `IObservadorCheckIn` | `SCA.Logica/Observador` | Toda clase que quiera enterarse del resultado del check-in. |
