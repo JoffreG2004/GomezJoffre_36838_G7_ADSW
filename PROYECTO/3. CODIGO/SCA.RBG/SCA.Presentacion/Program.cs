@@ -57,18 +57,20 @@ app.Use(async (contexto, siguiente) =>
         return;
     }
 
-    // Si la contraseña cambió (por ejemplo, con la recuperación RF-06.04) o la cuenta ya no está Activa,
-    // la sesión abierta antes deja de servir y se vuelve a pedir el acceso.
+    // Si cambió la contraseña (RF-06.04), el rol de la cuenta (RF-08.02) o los permisos del rol (RF-08.04),
+    // o la cuenta ya no está Activa, la sesión abierta antes deja de servir y se vuelve a pedir el acceso.
     string? idUsuario = contexto.Session.GetString("IdUsuario");
     if (!libre && idUsuario != null)
     {
-        var cuenta = contexto.RequestServices.GetRequiredService<FachadaSCA>().BuscarCuenta(idUsuario);
-        if (cuenta == null || cuenta.Estado != "Activa" || cuenta.ClaveHash != contexto.Session.GetString("Sello"))
+        var fachadaSca = contexto.RequestServices.GetRequiredService<FachadaSCA>();
+        var cuenta = fachadaSca.BuscarCuenta(idUsuario);
+        if (cuenta == null || cuenta.Estado != "Activa" || fachadaSca.SelloSesion(cuenta) != contexto.Session.GetString("Sello"))
         {
             contexto.Session.Clear();
             contexto.Response.Redirect("/Acceso");
             return;
         }
+        contexto.Session.SetString("Rol", cuenta.Rol);   // si el rol cambió de nombre (RF-08.08), se muestra el nuevo
     }
     await siguiente();
 });

@@ -29,9 +29,9 @@ public static class BaseDatosSql
         using var revisar = new SqlCommand("SELECT OBJECT_ID('PersonalObra')", bd);
         if (revisar.ExecuteScalar() != DBNull.Value)
         {
-            // Si la base es de una versión anterior (sin las columnas de activación de cuentas),
+            // Si la base es de una versión anterior (sin las columnas de permisos por rol),
             // se borran sus tablas para volver a crearlas con el script actual.
-            using var version = new SqlCommand("SELECT COL_LENGTH('CuentaUsuario', 'Token')", bd);
+            using var version = new SqlCommand("SELECT COL_LENGTH('Rol', 'Pantallas')", bd);
             if (version.ExecuteScalar() != DBNull.Value) return;
             Ejecutar(bd, "DROP TABLE IF EXISTS CuentaUsuario, Rol, Novedad, MarcacionAsistencia, CodigoQR, AsignacionObra, Obra, PersonalObra");
         }

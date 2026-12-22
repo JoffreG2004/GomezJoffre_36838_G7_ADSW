@@ -10,4 +10,5 @@ public class MarcacionAsistencia : IEntidad
     public DateTime FechaHora { get; set; } = DateTime.Now;
     public string Modalidad { get; set; } = "QR";
     public int Puntos { get; set; }                             // parte gamificada
+    public string Observacion { get; set; } = "";               // si se corrigió o agregó con una novedad aprobada (RF-07.02)
 }

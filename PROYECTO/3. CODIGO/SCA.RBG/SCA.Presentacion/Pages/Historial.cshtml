@@ -12,12 +12,12 @@
     <button type="submit">Consultar</button>
 </form>
 <table>
-    <thead><tr><th>Id</th><th>Persona</th><th>Obra</th><th>Tipo</th><th>Fecha y hora</th><th>Modalidad</th><th>Puntos</th></tr></thead>
+    <thead><tr><th>Id</th><th>Persona</th><th>Obra</th><th>Tipo</th><th>Fecha y hora</th><th>Modalidad</th><th>Puntos</th><th>Observación</th></tr></thead>
     <tbody>
         @foreach (var m in Model.Marcaciones)
         {
-            <tr><td>@m.Id</td><td>@Model.Fachada.NombreDe(m.IdPersonal)</td><td>@Model.Fachada.NombreObra(m.IdObra)</td><td>@m.Tipo</td><td>@m.FechaHora.ToString("dd/MM/yyyy HH:mm")</td><td>@m.Modalidad</td><td>+@m.Puntos</td></tr>
+            <tr><td>@m.Id</td><td>@Model.Fachada.NombreDe(m.IdPersonal)</td><td>@Model.Fachada.NombreObra(m.IdObra)</td><td>@m.Tipo</td><td>@m.FechaHora.ToString("dd/MM/yyyy HH:mm")</td><td>@m.Modalidad</td><td>+@m.Puntos</td><td>@m.Observacion</td></tr>
         }
-        @if (Model.Marcaciones.Count == 0) { <tr><td colspan="7">No hay marcaciones con esos filtros.</td></tr> }
+        @if (Model.Marcaciones.Count == 0) { <tr><td colspan="8">No hay marcaciones con esos filtros.</td></tr> }
     </tbody>
 </table>

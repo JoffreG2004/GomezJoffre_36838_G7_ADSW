@@ -8,4 +8,5 @@ public class Rol : IEntidad
     public string Descripcion { get; set; } = "";
     public string Estado { get; set; } = "Activo";              // Activo o Inactivo
     public string Motivo { get; set; } = "";                    // por qué se desactivó (se conserva como historial)
+    public string Pantallas { get; set; } = "";                 // permisos: pantallas que puede abrir, separadas por coma (RF-08.04)
 }

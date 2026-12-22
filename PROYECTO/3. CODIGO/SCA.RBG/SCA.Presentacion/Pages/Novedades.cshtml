@@ -1,37 +1,94 @@
 @page
 @model SCA.Presentacion.Pages.NovedadesModel
+@using SCA.Logica.Controles
 @{ ViewData["Title"] = "Novedades"; }
 <h1>Novedades y correcciones</h1>
-<p class="sub">Reporta una novedad o pide una corrección. El Gerente General la aprueba o la rechaza.</p>
+<p class="sub">Reporta una novedad, pide corregir la hora de una marcación o pide agregar una marcación omitida. El Gerente General la aprueba o la rechaza con una observación.</p>
 <div class="grid2" style="grid-template-columns:minmax(280px,1fr) 2fr">
     <form method="post" asp-page-handler="Reportar" class="card">
         <h2>Reportar</h2>
         <label for="idPersonal">Persona</label>
-        <select id="idPersonal" name="idPersonal">
+        <select id="idPersonal" name="idPersonal" onchange="filtrarMarcaciones()">
             @foreach (var p in Model.Personas) { <option value="@p.Id">@p.Nombres</option> }
         </select>
         <label for="tipo">Tipo</label>
-        <select id="tipo" name="tipo"><option>Novedad</option><option>Corrección</option></select>
+        <select id="tipo" name="tipo" onchange="mostrarCampos()">
+            <option>Novedad</option>
+            <option>@ControlNovedades.Correccion</option>
+            @if (Model.PuedePedirOmitida) { <option>@ControlNovedades.Omitida</option> }
+        </select>
+        <div id="campoMarcacion" hidden>
+            <label for="idMarcacion">Marcación a corregir</label>
+            <select id="idMarcacion" name="idMarcacion">
+                @foreach (var m in Model.Marcaciones)
+                {
+                    <option value="@m.Id" data-persona="@m.IdPersonal">@m.Id · @m.Tipo · @m.FechaHora.ToString("dd/MM/yyyy HH:mm")</option>
+                }
+            </select>
+        </div>
+        <div id="campoOmitida" hidden>
+            <label for="tipoMarcacion">Marcación omitida</label>
+            <select id="tipoMarcacion" name="tipoMarcacion">@foreach (var t in ControlAsistencia.Secuencia) { <option>@t</option> }</select>
+        </div>
+        <div id="campoHora" hidden>
+            <label for="fechaHora">Fecha y hora correctas</label>
+            <input id="fechaHora" name="fechaHora" type="datetime-local" />
+        </div>
         <label for="descripcion">Descripción</label><textarea id="descripcion" name="descripcion"></textarea>
         <button type="submit">Enviar</button>
     </form>
     <div class="card">
         <h2>Solicitudes</h2>
         <table>
-            <thead><tr><th>Id</th><th>Persona</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th></th></tr></thead>
+            <thead><tr><th>Id</th><th>Persona</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th>Decisión</th></tr></thead>
             <tbody>
                 @foreach (var n in Model.Solicitudes)
                 {
-                    <tr><td>@n.Id</td><td>@Model.Fachada.NombreDe(n.IdPersonal)</td><td>@n.Tipo</td><td>@n.Descripcion</td><td><span class="estado @n.Estado">@n.Estado</span></td>
-                        <td style="white-space:nowrap">
+                    <tr><td>@n.Id</td><td>@Model.Fachada.NombreDe(n.IdPersonal)</td>
+                        <td>@n.Tipo
+                            @if (n.Tipo == ControlNovedades.Correccion) { <small class="meta" style="display:block">@n.IdMarcacion → @n.FechaHoraPropuesta.ToString("dd/MM/yyyy HH:mm")</small> }
+                            @if (n.Tipo == ControlNovedades.Omitida) { <small class="meta" style="display:block">@n.TipoMarcacion · @n.FechaHoraPropuesta.ToString("dd/MM/yyyy HH:mm")</small> }
+                        </td>
+                        <td>@n.Descripcion</td><td><span class="estado @n.Estado">@n.Estado</span></td>
+                        <td>
                             @if (n.Estado == "Pendiente" && Model.PuedeDecidir)
                             {
-                                <form method="post" asp-page-handler="Decidir" style="display:inline"><input type="hidden" name="idNovedad" value="@n.Id" /><input type="hidden" name="aprobar" value="true" /><button class="mini ok">Aprobar</button></form>
-                                <form method="post" asp-page-handler="Decidir" style="display:inline"><input type="hidden" name="idNovedad" value="@n.Id" /><input type="hidden" name="aprobar" value="false" /><button class="mini bad">Rechazar</button></form>
+                                <form method="post" asp-page-handler="Decidir" class="en-linea">
+                                    <input type="hidden" name="idNovedad" value="@n.Id" />
+                                    <input name="observacion" placeholder="Observación" aria-label="Observación para @n.Id" />
+                                    <button class="mini ok" name="aprobar" value="true">Aprobar</button>
+                                    <button class="mini bad" name="aprobar" value="false">Rechazar</button>
+                                </form>
                             }
+                            else if (n.Observacion != "") { <span class="meta">@n.Observacion</span> }
                         </td></tr>
                 }
             </tbody>
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Muestra solo los campos que necesita el tipo elegido.
+        function mostrarCampos() {
+            const tipo = document.getElementById("tipo").value;
+            document.getElementById("campoMarcacion").hidden = tipo !== "@ControlNovedades.Correccion";
+            document.getElementById("campoOmitida").hidden = tipo !== "@ControlNovedades.Omitida";
+            document.getElementById("campoHora").hidden = tipo === "Novedad";
+        }
+        // En "Marcación a corregir" deja solo las marcaciones de la persona elegida.
+        function filtrarMarcaciones() {
+            const persona = document.getElementById("idPersonal").value;
+            const lista = document.getElementById("idMarcacion");
+            let primera = null;
+            for (const op of lista.options) {
+                op.hidden = op.dataset.persona !== persona;
+                if (!op.hidden && primera === null) primera = op.value;
+            }
+            lista.value = primera ?? "";
+        }
+        filtrarMarcaciones();
+        mostrarCampos();
+    </script>
+}

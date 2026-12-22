@@ -21,8 +21,10 @@ public class IndexModel : PaginaBase
         HttpContext.Session.SetString("IdUsuario", resultado.Dato!.Id);
         HttpContext.Session.SetString("Correo", resultado.Dato.Correo);
         HttpContext.Session.SetString("Rol", resultado.Dato.Rol);
-        HttpContext.Session.SetString("IdRol", fachada.RolPorNombre(resultado.Dato.Rol)?.Id ?? "");
-        HttpContext.Session.SetString("Sello", resultado.Dato.ClaveHash);   // si la clave cambia, esta sesión se cierra
+        var rol = fachada.RolPorNombre(resultado.Dato.Rol);
+        HttpContext.Session.SetString("IdRol", rol?.Id ?? "");
+        HttpContext.Session.SetString("Pantallas", rol?.Pantallas ?? "");                 // permisos del rol
+        HttpContext.Session.SetString("Sello", fachada.SelloSesion(resultado.Dato));    // si cambian la clave, el rol o sus permisos, esta sesión se cierra
         HttpContext.Session.SetString("IdPersonal", resultado.Dato.IdPersonal);
         return LocalRedirect(string.IsNullOrEmpty(volver) ? "/" : volver);
     }

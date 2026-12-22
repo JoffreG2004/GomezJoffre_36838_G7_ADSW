@@ -76,17 +76,17 @@ Al agregar SQL Server no cambió ningún servicio, control, la fachada ni las pa
 
 ## Permisos por rol
 
-`Utilidades/Permisos.cs` dice qué pantallas puede abrir cada rol, según los actores del SRS. `PaginaBase` lo revisa antes de cada pedido (si no tiene permiso, vuelve al inicio con un aviso) y el menú solo muestra lo permitido.
+Cada rol guarda en su campo `Pantallas` las pantallas que puede abrir. El Gerente General las cambia en **Usuarios y roles → Editar rol → Permisos** (RF-08.04). `PaginaBase` revisa el permiso antes de cada pedido (si no lo tiene, vuelve al inicio con un aviso) y el menú solo muestra lo permitido. La lista de pantallas que se pueden dar o quitar está en `Utilidades/Permisos.cs` (`Catalogo`). Los permisos iniciales son:
 
 | Rol | Pantallas |
 |---|---|
-| Gerente General | Todas, menos Marcar |
-| Supervisor de obra | Escaneo QR (QR y registro sin QR), Novedades, Historial |
-| Jefe de Logística | Obras, Historial |
-| Asistente contable | Reportes, Historial |
-| Colaborador | Marcar con su ubicación, sus Novedades y su Historial |
+| Gerente General | Escaneo QR, Reportes, Códigos QR, Personal, Obras, Novedades, Usuarios |
+| Supervisor de obra | Escaneo QR (QR y registro sin QR), Marcar (su propia asistencia), Novedades |
+| Jefe de Logística | Obras |
+| Asistente contable | Reportes |
+| Colaborador | Marcar, Mi QR, sus Novedades |
 
-Los permisos se guardan con el **Id del rol** (`ROL-001` a `ROL-005`), no con su nombre. Así el Gerente puede cambiar el nombre de un rol (RF-08.08) sin que las cuentas pierdan sus pantallas.
+Para que nadie se dé más privilegios, el Gerente no puede cambiar los permisos de su propio rol ni el rol de su propia cuenta. Cuando cambian la contraseña, el rol de una cuenta (RF-08.02) o los permisos de un rol, las sesiones abiertas afectadas se cierran solas: al iniciar sesión se guarda un "sello" (contraseña, rol y permisos) y en cada pedido se compara con el actual (`FachadaSCA.SelloSesion`).
 
 Todos los roles ven el dashboard y pueden cambiar su contraseña. El Colaborador solo ve sus propias novedades y su propio historial, y solo el Gerente aprueba o rechaza novedades.
 
@@ -121,7 +121,7 @@ Pasos para activar el correo real:
 | Modalidad | Pantalla | Quién | Regla adicional |
 |---|---|---|---|
 | QR | Escaneo QR | Supervisor (o Gerente) | El QR existe y está activo. |
-| Ubicación | Marcar | Colaborador | Está a menos de 200 m de su obra (fórmula de Haversine con la latitud y longitud de la obra). |
+| Ubicación | Marcar | Colaborador y Supervisor (su propia asistencia, RF-01.07) | Está a menos de 200 m de su obra (fórmula de Haversine con la latitud y longitud de la obra). |
 | Supervisor | Escaneo QR, "Registrar sin QR" | Supervisor | El colaborador trabaja en la misma obra que el Supervisor. |
 
 Las tres modalidades pasan por las mismas validaciones (`Procesar`): persona activa, obra vigente, orden de las marcaciones y máximo 4 por día. Las tres avisan a los observadores. El GPS del navegador solo funciona en `localhost` o con HTTPS; para la exposición, la pantalla tiene el botón "Simular que estoy en la obra".
@@ -185,13 +185,13 @@ Cada capa es un proyecto aparte. La presentación solo llama a `FachadaSCA`; la 
 |---|---|---|---|---|
 | CU-01 Registrar asistencia | `Asistencia`, `Marcar` | `RegistrarAsistencia`, `RegistrarPorUbicacion`, `RegistrarPorSupervisor` | `ControlAsistencia` | QR activo, a menos de 200 m de la obra o colaborador de la obra del Supervisor; persona activa, obra vigente, orden entrada → inicio de descanso → fin de descanso → salida, máximo 4 por día. Suma puntos. |
 | CU-02 Generar reportes de horas | `Reportes` | `GenerarReporte`, `ExportarReporte` | `ControlReportes` | Fecha inicial menor o igual a la final. Horas = (salida − entrada) − descanso. Exporta a Excel. |
-| CU-03 Gestionar códigos QR | `CodigosQR`, `CodigosQR/Exportar` | `GenerarQR`, `DesactivarQR`, `QRActivo` | `ControlQR` | Un solo QR activo por persona. Al reemplazar, el anterior queda inactivo. La credencial se exporta en PNG o PDF sin mostrar el token. |
+| CU-03 Gestionar códigos QR | `CodigosQR`, `CodigosQR/Exportar`, `MiQR` | `GenerarQR`, `DesactivarQR`, `QRActivo` | `ControlQR` | Un solo QR activo por persona. Al reemplazar, el anterior queda inactivo. La credencial se exporta en PNG o PDF sin mostrar el token. El Colaborador solo ve y descarga su propio QR en Mi QR. |
 | CU-04 Gestionar personal de obra | `Personal` | `RegistrarPersonal`, `ActualizarPersonal`, `CambiarEstadoPersonal` | `ControlPersonal` | Documento único. Al actualizar se conservan Id, tipo, estado, cuenta, asignaciones, QR e historial. Se inactiva y reactiva, no se elimina. |
-| CU-05 Gestionar obras y asignaciones | `Obras` | `RegistrarObra`, `AsignarPersonal`, `RetirarAsignacion`, `FinalizarObra` | `ControlObras` | Una obra vigente por persona. No se finaliza una obra con personal asignado. |
+| CU-05 Gestionar obras y asignaciones | `Obras` | `RegistrarObra`, `ActualizarObra`, `AsignarPersonal`, `ReasignarPersonal`, `RetirarAsignacion`, `FinalizarObra` | `ControlObras` | Una obra vigente por persona. Al cambiar la hora de entrada, la nueva rige desde una fecha y la anterior se conserva para los días previos. Reasignar cierra la asignación anterior el día anterior. El retiro pide fecha y motivo y no deja sin Supervisor a una obra con colaboradores. No se finaliza una obra con personal asignado, jornadas abiertas o novedades pendientes. |
 | CU-06 Acceder al sistema | `Acceso`, `Acceso/Clave`, `Acceso/Recuperar`, `Acceso/Restablecer` | `IniciarSesion`, `CambiarContrasena`, `SolicitarRecuperacion`, `DefinirClave` | `ControlAcceso` | Cuenta activa, contraseña guardada con SHA-256, nueva contraseña de 8 caracteres con mayúscula y número. Enlaces de un solo uso (24 h para activar, 30 min para recuperar). Respuesta igual exista o no el correo. |
-| CU-07 Gestionar novedades | `Novedades` | `ReportarNovedad`, `DecidirNovedad` | `ControlNovedades` | Descripción de al menos 10 caracteres. Solo se decide una vez. Nada se borra. |
-| CU-08 Gestionar usuarios y roles | `Usuarios` | `RegistrarUsuario`, `ActualizarUsuario`, `CambiarEstadoUsuario`, `ReenviarActivacion`, `CrearRol`, `ActualizarRol`, `CambiarEstadoRol` | `ControlUsuariosRoles` | Correo único y un único rol activo por cuenta. La cuenta nace Pendiente. Un rol con cuentas Activas o Pendientes no se desactiva, y desactivarlo pide un motivo. |
-| CU-09 Consultar asistencia | `Historial` | `ConsultarHistorial`, `Ranking` | `ControlHistorial` | Filtro por persona y fecha. Calcula puntos y nivel. |
+| CU-07 Gestionar novedades | `Novedades` | `ReportarNovedad`, `DecidirNovedad` | `ControlNovedades` | Descripción de al menos 10 caracteres. Solo se decide una vez. Nada se borra. Una corrección señala la marcación y la hora correcta; una marcación omitida (la pide el Supervisor) señala el tipo y la hora. Al aprobarlas con una observación, la marcación se ajusta o se agrega y guarda qué novedad la cambió. |
+| CU-08 Gestionar usuarios y roles | `Usuarios` | `RegistrarUsuario`, `ActualizarUsuario`, `CambiarEstadoUsuario`, `ReenviarActivacion`, `CrearRol`, `ActualizarRol`, `ActualizarPermisos`, `CambiarEstadoRol` | `ControlUsuariosRoles` | Correo único y un único rol activo por cuenta. La cuenta nace Pendiente. El cambio de rol pide confirmación. Un rol con cuentas Activas o Pendientes no se desactiva, y desactivarlo pide un motivo. |
+| CU-09 Consultar asistencia | `Historial` | `ConsultarHistorial`, `Ranking` | `ControlHistorial` | Filtro por persona y fecha. Calcula puntos y nivel. Muestra la observación de las marcaciones corregidas. |
 
 ## Pruebas realizadas
 
@@ -207,8 +207,9 @@ Se ejecutó la aplicación con los tres repositorios y se probaron las operacion
 - **Permisos por rol:** con cada una de las 5 cuentas se intentó abrir las 9 pantallas. Cada rol solo pudo abrir las de la tabla de permisos; en las demás volvió al inicio con el aviso "Tu rol no tiene permiso". El Colaborador no pudo aprobar novedades y solo vio las suyas.
 
 - **Requisitos completados el 17 de diciembre de 2026 (con los tres repositorios):** se creó la cuenta `auditor@rbg.com`, quedó Pendiente y no pudo iniciar sesión; con el enlace del correo simulado se creó la contraseña, la cuenta pasó a Activa y el mismo enlace ya no sirvió una segunda vez. En "¿Olvidaste tu contraseña?" un correo inexistente y uno real recibieron el mismo mensaje, pero solo el real generó correo; tras restablecer la clave de Carlos, su sesión abierta volvió a la pantalla de acceso y la clave anterior dejó de funcionar. Se cambió el correo y el titular de una cuenta (un correo repetido se rechazó), se renombró "Asistente contable" a "Asistente de contabilidad" y su cuenta siguió abriendo Reportes, se rechazó desactivar "Jefe de Logística" porque tiene una cuenta activa, y el rol nuevo "Bodeguero" se desactivó con su motivo y dejó de aparecer al crear cuentas. Se actualizaron los nombres y la función de Luis Pérez (un documento repetido se rechazó) y se exportó la credencial de Carlos en PNG y PDF sin el token. En SQL Server, la base de la versión anterior se volvió a crear sola con las columnas nuevas.
+- **Segunda parte de los requisitos (17 de diciembre de 2026, con los tres repositorios):** la Supervisora María Torres marcó su propia entrada por ubicación y a 8 400 m se le rechazó (RF-01.07). Carlos vio su credencial en Mi QR sin el token y no pudo abrir Códigos QR ni la credencial de otra persona (RF-03.04). La hora de entrada de una obra se cambió de 08:00 a 07:30 desde el día siguiente; una fecha pasada se rechazó (RF-05.03). Se rechazó retirar a la única Supervisora de una obra con colaboradores y un retiro sin motivo; Luis Pérez se retiró con motivo y siguió activo (RF-05.05), y Diego Paredes se reasignó en una sola acción (RF-05.04). Al finalizar obras se rechazó una con una novedad pendiente y otra con una jornada abierta; después de aprobar la novedad, la obra se finalizó (RF-05.06). Carlos pidió corregir su entrada del 04/12 de 07:00 a 06:55 y la Supervisora pidió agregar una salida omitida; sin observación no se pudieron aprobar, y al aprobarlas la entrada pasó a 06:55 y la salida se agregó, las dos con su observación en el Historial (RF-07.02 y RF-07.03). El Gerente no pudo cambiar los permisos de su propio rol ni el rol de su cuenta; al dar Reportes al Jefe de Logística y al cambiar la cuenta contable a Jefe de Logística, sus sesiones abiertas volvieron a la pantalla de acceso y, al entrar otra vez, el menú mostró las pantallas nuevas (RF-08.04 y RF-08.02).
 
-Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de la versión anterior; las que empiezan con `19_` son de los requisitos completados).
+Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de la versión anterior; las que empiezan con `19_` y `20_` son de los requisitos completados).
 
 ## Limitaciones
 
@@ -218,4 +219,4 @@ Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de la versió
 - El tablero del Observer guarda los check-in en memoria: al reiniciar la aplicación, la lista y el contador vuelven a cero. La pantalla sigue preguntando cada 3 segundos si hubo un check-in nuevo, porque una página web no recibe avisos del servidor sin una tecnología adicional como SignalR.
 - El correo viene en modo simulado: hasta configurar una cuenta de Gmail (ver la sección de correo), los enlaces se leen de los archivos de `CorreosEnviados`. El envío real por Gmail está programado, pero no se probó porque requiere la contraseña de aplicación del equipo.
 - La exportación de la credencial QR se hace en el navegador: el PNG se dibuja con un lienzo (`canvas`) y el PDF usa la opción de imprimir del navegador ("Guardar como PDF").
-- Si se usa SQL Server con una base de una versión anterior, la aplicación borra sus tablas y las vuelve a crear con los datos de prueba, porque cambiaron las columnas de cuentas y roles.
+- Si se usa SQL Server con una base de una versión anterior, la aplicación borra sus tablas y las vuelve a crear con los datos de prueba, porque cambiaron las columnas de cuentas, roles, obras, asignaciones, marcaciones y novedades.

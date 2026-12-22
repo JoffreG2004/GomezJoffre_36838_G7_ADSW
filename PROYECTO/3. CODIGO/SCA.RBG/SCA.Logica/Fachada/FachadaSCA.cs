@@ -36,9 +36,9 @@ public class FachadaSCA
         reportes = new ControlReportes(sMarcaciones, sPersonal);
         qr = new ControlQR(sQR, sPersonal);
         personal = new ControlPersonal(sPersonal);
-        obras = new ControlObras(sObras, sAsignaciones, sPersonal);
+        obras = new ControlObras(sObras, sAsignaciones, sPersonal, sMarcaciones, sNovedades);
         acceso = new ControlAcceso(sUsuarios, sRoles, buzon);
-        novedades = new ControlNovedades(sNovedades, sPersonal);
+        novedades = new ControlNovedades(sNovedades, sPersonal, sMarcaciones, sAsignaciones);
         usuariosRoles = new ControlUsuariosRoles(sUsuarios, sRoles, acceso);
         historial = new ControlHistorial(sMarcaciones, sPersonal);
 
@@ -89,9 +89,13 @@ public class FachadaSCA
     public List<AsignacionObra> ListarAsignaciones() => obras.ListarAsignaciones();
     public Resultado<Obra> RegistrarObra(string nombre, string ubicacion, string horaEntrada, double latitud = 0, double longitud = 0) =>
         obras.RegistrarObra(nombre, ubicacion, horaEntrada, latitud, longitud);
+    public Resultado<Obra> ActualizarObra(string idObra, string nombre, string ubicacion, string horaEntrada, DateTime rigeDesde, double latitud, double longitud) =>
+        obras.ActualizarObra(idObra, nombre, ubicacion, horaEntrada, rigeDesde, latitud, longitud);
     public Resultado<Obra> FinalizarObra(string idObra) => obras.FinalizarObra(idObra);
+    public List<AsignacionObra> ListarRetiros() => obras.ListarRetiros();
     public Resultado<AsignacionObra> AsignarPersonal(string idPersonal, string idObra) => obras.Asignar(idPersonal, idObra);
-    public Resultado<AsignacionObra> RetirarAsignacion(string idAsignacion) => obras.Retirar(idAsignacion);
+    public Resultado<AsignacionObra> ReasignarPersonal(string idAsignacion, string idObraNueva) => obras.Reasignar(idAsignacion, idObraNueva);
+    public Resultado<AsignacionObra> RetirarAsignacion(string idAsignacion, DateTime fechaRetiro, string motivo) => obras.Retirar(idAsignacion, fechaRetiro, motivo);
 
     // Acceso
     public Resultado<CuentaUsuario> IniciarSesion(string correo, string clave) => acceso.IniciarSesion(correo, clave);
@@ -103,8 +107,11 @@ public class FachadaSCA
 
     // Novedades
     public List<Novedad> ListarNovedades() => novedades.Listar();
-    public Resultado<Novedad> ReportarNovedad(string idPersonal, string tipo, string descripcion) => novedades.Reportar(idPersonal, tipo, descripcion);
-    public Resultado<Novedad> DecidirNovedad(string idNovedad, bool aprobar) => novedades.Decidir(idNovedad, aprobar);
+    public List<MarcacionAsistencia> MarcacionesCorregibles() => novedades.MarcacionesCorregibles();
+    public Resultado<Novedad> ReportarNovedad(string idPersonal, string tipo, string descripcion,
+        string? idMarcacion = null, string? tipoMarcacion = null, DateTime? fechaHora = null) =>
+        novedades.Reportar(idPersonal, tipo, descripcion, idMarcacion, tipoMarcacion, fechaHora);
+    public Resultado<Novedad> DecidirNovedad(string idNovedad, bool aprobar, string? observacion) => novedades.Decidir(idNovedad, aprobar, observacion);
 
     // Usuarios y roles
     public List<CuentaUsuario> ListarUsuarios() => usuariosRoles.ListarUsuarios();
@@ -112,12 +119,26 @@ public class FachadaSCA
     public Rol? RolPorNombre(string nombre) => usuariosRoles.ListarRoles().FirstOrDefault(r => r.Nombre == nombre);
     public Resultado<CuentaUsuario> RegistrarUsuario(string correo, string rol, string idPersonal, string titular, string urlBase) =>
         usuariosRoles.RegistrarUsuario(correo, rol, idPersonal, titular, urlBase);
-    public Resultado<CuentaUsuario> ActualizarUsuario(string idUsuario, string correo, string titular) => usuariosRoles.ActualizarUsuario(idUsuario, correo, titular);
+    public Resultado<CuentaUsuario> ActualizarUsuario(string idUsuario, string correo, string titular, string? rol = null,
+        bool confirmaCambioRol = false, string? idUsuarioSesion = null) =>
+        usuariosRoles.ActualizarUsuario(idUsuario, correo, titular, rol, confirmaCambioRol, idUsuarioSesion);
     public Resultado<CuentaUsuario> CambiarEstadoUsuario(string idUsuario) => usuariosRoles.CambiarEstado(idUsuario);
     public Resultado<CuentaUsuario> ReenviarActivacion(string idUsuario, string urlBase) => usuariosRoles.ReenviarActivacion(idUsuario, urlBase);
     public Resultado<Rol> CrearRol(string nombre, string descripcion) => usuariosRoles.CrearRol(nombre, descripcion);
     public Resultado<Rol> ActualizarRol(string idRol, string nombre, string descripcion) => usuariosRoles.ActualizarRol(idRol, nombre, descripcion);
     public Resultado<Rol> CambiarEstadoRol(string idRol, string motivo) => usuariosRoles.CambiarEstadoRol(idRol, motivo);
+    public Resultado<Rol> ActualizarPermisos(string idRol, IEnumerable<string> pantallas, string? idRolSesion) =>
+        usuariosRoles.ActualizarPermisos(idRol, pantallas, idRolSesion);
+
+    /// <summary>
+    /// Sello de una sesión: contraseña, rol y permisos del rol. Si alguno cambia (recuperación de clave RF-06.04,
+    /// cambio de rol RF-08.02 o de permisos RF-08.04), el sello ya no coincide y la sesión abierta se cierra.
+    /// </summary>
+    public string SelloSesion(CuentaUsuario cuenta)
+    {
+        var rol = RolPorNombre(cuenta.Rol);
+        return cuenta.ClaveHash + "|" + rol?.Id + "|" + rol?.Pantallas;
+    }
 
     // Historial
     public List<MarcacionAsistencia> ConsultarHistorial(string? idPersonal, DateTime? fecha) => historial.Consultar(idPersonal, fecha);

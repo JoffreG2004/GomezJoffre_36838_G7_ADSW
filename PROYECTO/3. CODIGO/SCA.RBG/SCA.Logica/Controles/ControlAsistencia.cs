@@ -135,7 +135,7 @@ public class ControlAsistencia : ISujetoCheckIn
             Tipo = Secuencia[hoy.Count],
             FechaHora = ahora,
             Modalidad = modalidad,
-            Puntos = CalcularPuntos(hoy.Count, ahora, obra.HoraEntrada)
+            Puntos = CalcularPuntos(hoy.Count, ahora, ControlObras.HoraDelDia(obra, ahora))
         };
         marcaciones.Agregar(marcacion);
         return Resultado<MarcacionAsistencia>.Ok($"{marcacion.Tipo} aprobada para {persona.Nombres} ({modalidad}).", marcacion);

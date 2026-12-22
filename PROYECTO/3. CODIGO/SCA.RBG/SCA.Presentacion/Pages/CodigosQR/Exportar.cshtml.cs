@@ -1,4 +1,3 @@
-using SCA.Datos.Entidades;
 using SCA.Logica.Fachada;
 using SCA.Presentacion.Utilidades;
 
@@ -12,17 +11,16 @@ public class ExportarModel : PaginaBase
 {
     public ExportarModel(FachadaSCA fachada) : base(fachada) { }
 
-    public PersonalObra? Persona { get; set; }
-    public CodigoQR? QR { get; set; }
-    public string ImagenQR { get; set; } = "";
+    public CredencialVista Vista { get; set; } = new(null, null, "", "/CodigosQR", "Volver a Códigos QR");
 
-    public void OnGet(string idPersonal)
+    public void OnGet(string idPersonal) => Vista = ArmarCredencial(this, idPersonal, "/CodigosQR", "Volver a Códigos QR");
+
+    /// <summary>Arma la credencial si la persona es Colaborador y tiene un QR Activo.</summary>
+    public static CredencialVista ArmarCredencial(PaginaBase pagina, string idPersonal, string volver, string texto)
     {
-        var persona = fachada.BuscarPersona(idPersonal);
-        var qr = fachada.QRActivo(idPersonal);
-        if (persona == null || persona.TipoPersonal != "Colaborador" || qr == null) return;
-        Persona = persona;
-        QR = qr;
-        ImagenQR = GeneradorQR.PngBase64(GeneradorQR.EnlaceAsistencia(Request, qr.Token));
+        var persona = pagina.Fachada.BuscarPersona(idPersonal);
+        var qr = pagina.Fachada.QRActivo(idPersonal);
+        if (persona == null || persona.TipoPersonal != "Colaborador" || qr == null) return new(null, null, "", volver, texto);
+        return new(persona, qr, GeneradorQR.PngBase64(GeneradorQR.EnlaceAsistencia(pagina.Request, qr.Token)), volver, texto);
     }
 }

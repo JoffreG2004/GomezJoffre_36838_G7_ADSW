@@ -10,4 +10,6 @@ public class Obra : IEntidad
     public string Estado { get; set; } = "Activa";              // Activa o Finalizada
     public double Latitud { get; set; }                         // ubicación de la obra, para marcar por ubicación
     public double Longitud { get; set; }                        // 0 y 0 = la obra aún no tiene ubicación
+    public string HoraAnterior { get; set; } = "";              // horario que rige antes de HorarioDesde (RF-05.03)
+    public DateTime HorarioDesde { get; set; } = DateTime.MinValue;  // desde qué día rige HoraEntrada
 }

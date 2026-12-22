@@ -23,7 +23,15 @@
         {
             <p class="meta">Cuenta de @Model.Fachada.NombreDe(cuentaEditar.IdPersonal). Sus datos personales se cambian en Personal.</p>
         }
-        <p class="meta">Rol: @cuentaEditar.Rol · Estado: @cuentaEditar.Estado (no cambian aquí).</p>
+        <label for="rolEditar">Rol</label>
+        <select id="rolEditar" name="rol">
+            @foreach (var r in roles.Where(r => r.Estado == "Activo" || r.Nombre == cuentaEditar.Rol))
+            {
+                <option selected="@(r.Nombre == cuentaEditar.Rol)">@r.Nombre</option>
+            }
+        </select>
+        <div class="permisos"><label><input type="checkbox" name="confirmaCambioRol" value="true" /> Confirmo el cambio de rol. Las sesiones abiertas de esta cuenta se cerrarán.</label></div>
+        <p class="meta">Estado: @cuentaEditar.Estado. Si no cambias el rol, la confirmación no hace falta.</p>
         <button type="submit">Guardar cambios</button>
         <a class="boton sec" href="/Usuarios">Cancelar</a>
     </form>
@@ -38,6 +46,17 @@
         <p class="meta">Se conservan el Id, el estado, los permisos y las cuentas que tienen este rol.</p>
         <button type="submit">Guardar cambios</button>
         <a class="boton sec" href="/Usuarios">Cancelar</a>
+    </form>
+    <form method="post" asp-page-handler="Permisos" class="card permisos">
+        <h2>Permisos de @rolEditar.Nombre</h2>
+        <input type="hidden" name="idRol" value="@rolEditar.Id" />
+        <p class="meta">Marca las pantallas que puede abrir este rol. Dashboard, contraseña e historial son para todos.</p>
+        @foreach (var (ruta, nombre) in SCA.Presentacion.Utilidades.Permisos.Catalogo)
+        {
+            <label><input type="checkbox" name="pantallas" value="@ruta" checked="@SCA.Presentacion.Utilidades.Permisos.Puede(rolEditar.Pantallas, ruta)" /> @nombre</label>
+        }
+        <p class="meta">Al guardar se reemplazan los permisos y se cierran las sesiones abiertas con este rol. No puedes cambiar los permisos de tu propio rol.</p>
+        <button type="submit">Guardar permisos</button>
     </form>
 }
 
@@ -87,11 +106,11 @@
 <div class="card">
     <h2>Roles</h2>
     <table>
-        <thead><tr><th>Id</th><th>Nombre</th><th>Descripción</th><th>Estado</th><th>Motivo de desactivación</th><th></th></tr></thead>
+        <thead><tr><th>Id</th><th>Nombre</th><th>Descripción</th><th>Pantallas</th><th>Estado</th><th>Motivo de desactivación</th><th></th></tr></thead>
         <tbody>
             @foreach (var r in roles)
             {
-                <tr><td>@r.Id</td><td>@r.Nombre</td><td>@r.Descripcion</td><td><span class="estado @r.Estado">@r.Estado</span></td><td>@(r.Motivo == "" ? "—" : r.Motivo)</td>
+                <tr><td>@r.Id</td><td>@r.Nombre</td><td>@r.Descripcion</td><td><small>@(r.Pantallas == "" ? "Solo las comunes" : r.Pantallas.Replace(",", ", "))</small></td><td><span class="estado @r.Estado">@r.Estado</span></td><td>@(r.Motivo == "" ? "—" : r.Motivo)</td>
                     <td style="white-space:nowrap">
                         <a class="boton sec mini" href="/Usuarios?editarRol=@r.Id">Editar</a>
                         <form method="post" asp-page-handler="EstadoRol" style="display:inline">

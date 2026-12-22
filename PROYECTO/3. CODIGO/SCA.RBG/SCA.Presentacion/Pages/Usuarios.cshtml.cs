@@ -19,9 +19,9 @@ public class UsuariosModel : PaginaBase
         return Avisar(r.Exito, r.Mensaje);
     }
 
-    public IActionResult OnPostActualizarUsuario(string idUsuario, string correo, string titular)
+    public IActionResult OnPostActualizarUsuario(string idUsuario, string correo, string titular, string rol, bool confirmaCambioRol)
     {
-        var r = fachada.ActualizarUsuario(idUsuario, correo, titular);
+        var r = fachada.ActualizarUsuario(idUsuario, correo, titular, rol, confirmaCambioRol, HttpContext.Session.GetString("IdUsuario"));
         return r.Exito ? Volver(r.Exito, r.Mensaje) : Volver(false, r.Mensaje, editarUsuario: idUsuario);
     }
 
@@ -46,6 +46,14 @@ public class UsuariosModel : PaginaBase
     public IActionResult OnPostActualizarRol(string idRol, string nombre, string descripcion)
     {
         var r = fachada.ActualizarRol(idRol, nombre, descripcion);
+        return r.Exito ? Volver(r.Exito, r.Mensaje) : Volver(false, r.Mensaje, editarRol: idRol);
+    }
+
+    public IActionResult OnPostPermisos(string idRol, string[] pantallas)
+    {
+        // Solo se aceptan pantallas del catálogo.
+        var validas = pantallas.Where(p => Permisos.Catalogo.Any(c => c.Ruta == p));
+        var r = fachada.ActualizarPermisos(idRol, validas, IdRolSesion);
         return r.Exito ? Volver(r.Exito, r.Mensaje) : Volver(false, r.Mensaje, editarRol: idRol);
     }
 

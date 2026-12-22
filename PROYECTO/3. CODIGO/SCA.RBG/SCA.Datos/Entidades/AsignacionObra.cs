@@ -8,4 +8,6 @@ public class AsignacionObra : IEntidad
     public string IdObra { get; set; } = "";
     public DateTime FechaInicio { get; set; } = DateTime.Today;
     public string Estado { get; set; } = "Vigente";             // Vigente o Retirada
+    public DateTime FechaRetiro { get; set; } = DateTime.MinValue;   // último día en la obra (RF-05.05)
+    public string Motivo { get; set; } = "";                    // motivo del retiro o de la reasignación
 }

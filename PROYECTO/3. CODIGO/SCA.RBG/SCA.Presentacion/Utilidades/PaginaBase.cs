@@ -22,7 +22,8 @@ public abstract class PaginaBase : PageModel
 
     // Datos de la sesión iniciada
     public string? RolSesion => HttpContext.Session.GetString("Rol");          // nombre, para mostrar
-    public string? IdRolSesion => HttpContext.Session.GetString("IdRol");      // Id, para revisar permisos
+    public string? IdRolSesion => HttpContext.Session.GetString("IdRol");      // Id, para reglas por actor
+    public string? PantallasSesion => HttpContext.Session.GetString("Pantallas");   // permisos del rol (RF-08.04)
     public string IdPersonalSesion => HttpContext.Session.GetString("IdPersonal") ?? "";
     public bool EsColaborador => IdRolSesion == Permisos.Colaborador;
 
@@ -32,7 +33,7 @@ public abstract class PaginaBase : PageModel
     /// <summary>Antes de cada pedido revisa que el rol de la sesión tenga permiso para esta pantalla.</summary>
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext contexto)
     {
-        if (!Permisos.Puede(IdRolSesion, Request.Path.Value ?? "/"))
+        if (!Permisos.Puede(PantallasSesion, Request.Path.Value ?? "/"))
         {
             TempData["Mensaje"] = "Tu rol (" + RolSesion + ") no tiene permiso para abrir esa pantalla.";
             TempData["MensajeOk"] = false;

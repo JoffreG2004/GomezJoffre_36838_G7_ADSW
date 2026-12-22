@@ -44,16 +44,17 @@ public static class DatosIniciales
 
     public static List<Novedad> Novedades() => new()
     {
-        new() { Id = "NOV-001", IdPersonal = "PER-003", Tipo = "Corrección", Descripcion = "Olvidé marcar la salida el viernes a las 17:00.", Fecha = new DateTime(2026, 12, 5, 18, 0, 0) },
+        new() { Id = "NOV-001", IdPersonal = "PER-003", Tipo = "Marcación omitida", Descripcion = "Olvidé marcar la salida el viernes a las 17:00.", Fecha = new DateTime(2026, 12, 5, 18, 0, 0),
+                TipoMarcacion = "Salida", FechaHoraPropuesta = new DateTime(2026, 12, 4, 17, 0, 0) },
     };
 
     public static List<Rol> Roles() => new()
     {
-        new() { Id = "ROL-001", Nombre = "Gerente General", Descripcion = "Gestiona personal, usuarios, QR y aprueba novedades." },
-        new() { Id = "ROL-002", Nombre = "Jefe de Logística", Descripcion = "Gestiona obras y asignaciones." },
-        new() { Id = "ROL-003", Nombre = "Asistente contable", Descripcion = "Genera reportes de horas." },
-        new() { Id = "ROL-004", Nombre = "Supervisor de obra", Descripcion = "Registra la asistencia escaneando los QR." },
-        new() { Id = "ROL-005", Nombre = "Colaborador", Descripcion = "Consulta su asistencia, su QR y reporta novedades." },
+        new() { Id = "ROL-001", Nombre = "Gerente General", Descripcion = "Gestiona personal, usuarios, QR y aprueba novedades.", Pantallas = "/Asistencia,/Reportes,/CodigosQR,/Personal,/Obras,/Novedades,/Usuarios" },
+        new() { Id = "ROL-002", Nombre = "Jefe de Logística", Descripcion = "Gestiona obras y asignaciones.", Pantallas = "/Obras" },
+        new() { Id = "ROL-003", Nombre = "Asistente contable", Descripcion = "Genera reportes de horas.", Pantallas = "/Reportes" },
+        new() { Id = "ROL-004", Nombre = "Supervisor de obra", Descripcion = "Registra la asistencia con los QR y marca la suya por ubicación.", Pantallas = "/Asistencia,/Marcar,/Novedades" },
+        new() { Id = "ROL-005", Nombre = "Colaborador", Descripcion = "Consulta su asistencia, su QR y reporta novedades.", Pantallas = "/Marcar,/MiQR,/Novedades" },
     };
 
     public static List<CuentaUsuario> Usuarios() => new()

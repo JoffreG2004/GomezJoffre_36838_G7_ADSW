@@ -160,3 +160,8 @@ body.solo .pantalla{border-radius:16px;border:1px solid var(--line)}
 /* Indicador del repositorio en uso (Bridge): ArrayList, Excel o SQL Server */
 .pildora.datos { background: var(--pri-cl); color: var(--pri); cursor: default; }
 @media (max-width: 760px) { .pildora.datos { display: none; } }
+/* Campos pequeños dentro de una fila de tabla (retirar, reasignar, decidir) */
+.en-linea { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 0; }
+.en-linea input, .en-linea select { width: auto; max-width: 130px; padding: 6px 8px; font-size: 13px; }
+.permisos label { display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 4px 0; }
+.permisos input { width: auto; }

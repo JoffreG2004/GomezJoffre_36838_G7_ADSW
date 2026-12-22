@@ -4,8 +4,9 @@ using SCA.Logica.Servicios;
 namespace SCA.Logica.Controles;
 
 /// <summary>
-/// Usuarios y roles: crear cuentas con un único rol, actualizarlas (RF-08.05), activarlas e inactivarlas;
-/// crear roles, actualizarlos (RF-08.08) y desactivarlos (RF-08.09).
+/// Usuarios y roles: crear cuentas con un único rol, actualizarlas (RF-08.05), cambiarles el rol (RF-08.02),
+/// activarlas e inactivarlas; crear roles, actualizarlos (RF-08.08), cambiar sus permisos (RF-08.04) y desactivarlos (RF-08.09).
+/// Las sesiones abiertas se cierran solas cuando cambia el rol de la cuenta o los permisos del rol (ver FachadaSCA.SelloSesion).
 /// </summary>
 public class ControlUsuariosRoles
 {
@@ -50,13 +51,25 @@ public class ControlUsuariosRoles
         return Resultado<CuentaUsuario>.Ok($"Cuenta creada en estado Pendiente. Se envió el enlace de activación a {cuenta.Correo}.", cuenta);
     }
 
-    /// <summary>RF-08.05: cambia el correo y, en cuentas administrativas, el titular. Rol, estado y persona no cambian.</summary>
-    public Resultado<CuentaUsuario> ActualizarUsuario(string idUsuario, string correo, string titular)
+    /// <summary>
+    /// RF-08.05: cambia el correo y, en cuentas administrativas, el titular.
+    /// RF-08.02: si se elige otro rol, se cambia solo con la confirmación marcada; nadie puede cambiar el rol de su propia cuenta.
+    /// </summary>
+    public Resultado<CuentaUsuario> ActualizarUsuario(string idUsuario, string correo, string titular,
+        string? rol = null, bool confirmaCambioRol = false, string? idUsuarioSesion = null)
     {
         var cuenta = usuarios.Buscar(idUsuario);
         if (cuenta == null) return Resultado<CuentaUsuario>.Error("No se encontró la cuenta.");
         if (!CorreoValido(correo)) return Resultado<CuentaUsuario>.Error("Ingresa un correo válido.");
         if (CorreoOcupado(correo, idUsuario)) return Resultado<CuentaUsuario>.Error("Ya existe otra cuenta con ese correo.");
+
+        bool cambiaRol = !string.IsNullOrEmpty(rol) && rol != cuenta.Rol;
+        if (cambiaRol)
+        {
+            if (idUsuario == idUsuarioSesion) return Resultado<CuentaUsuario>.Error("No puedes cambiar el rol de tu propia cuenta.");
+            if (!roles.Filtrar(r => r.Nombre == rol && r.Estado == "Activo").Any()) return Resultado<CuentaUsuario>.Error("Selecciona un rol activo.");
+            if (!confirmaCambioRol) return Resultado<CuentaUsuario>.Error("Marca la confirmación para cambiar el rol de la cuenta.");
+        }
 
         cuenta.Correo = correo.Trim().ToLower();
         if (string.IsNullOrEmpty(cuenta.IdPersonal))          // los datos del personal de obra se cambian en Personal (RF-04.02)
@@ -64,8 +77,12 @@ public class ControlUsuariosRoles
             if (string.IsNullOrWhiteSpace(titular)) return Resultado<CuentaUsuario>.Error("El titular es obligatorio.");
             cuenta.Titular = titular.Trim();
         }
+        string anterior = cuenta.Rol;
+        if (cambiaRol) cuenta.Rol = rol!;
         usuarios.Actualizar(cuenta);
-        return Resultado<CuentaUsuario>.Ok("Cuenta " + cuenta.Id + " actualizada.", cuenta);
+        return Resultado<CuentaUsuario>.Ok(cambiaRol
+            ? $"Cuenta {cuenta.Id} actualizada. El rol pasó de {anterior} a {cuenta.Rol} y sus sesiones abiertas se cerraron."
+            : "Cuenta " + cuenta.Id + " actualizada.", cuenta);
     }
 
     public Resultado<CuentaUsuario> CambiarEstado(string idUsuario)
@@ -121,6 +138,22 @@ public class ControlUsuariosRoles
             usuarios.Actualizar(cuenta);
         }
         return Resultado<Rol>.Ok("Rol " + rol.Id + " actualizado.", rol);
+    }
+
+    /// <summary>
+    /// RF-08.04: reemplaza las pantallas que puede abrir el rol. Para evitar que alguien se dé más privilegios,
+    /// no se pueden cambiar los permisos del rol de la propia sesión. Las sesiones con este rol se cierran.
+    /// </summary>
+    public Resultado<Rol> ActualizarPermisos(string idRol, IEnumerable<string> pantallas, string? idRolSesion)
+    {
+        var rol = roles.Buscar(idRol);
+        if (rol == null) return Resultado<Rol>.Error("No se encontró el rol.");
+        if (idRol == idRolSesion) return Resultado<Rol>.Error("No puedes cambiar los permisos de tu propio rol.");
+
+        rol.Pantallas = string.Join(",", pantallas.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct());
+        roles.Actualizar(rol);
+        int sesiones = usuarios.Filtrar(u => u.Rol == rol.Nombre && u.Estado == "Activa").Count;
+        return Resultado<Rol>.Ok($"Permisos de {rol.Nombre} actualizados. Se cerraron las sesiones de {sesiones} cuenta(s) con este rol.", rol);
     }
 
     /// <summary>RF-08.09: desactiva un rol sin cuentas Activas ni Pendientes, con motivo. Si ya está inactivo, lo reactiva.</summary>

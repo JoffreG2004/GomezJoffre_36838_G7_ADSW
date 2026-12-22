@@ -1,35 +1,42 @@
 namespace SCA.Presentacion.Utilidades;
 
 /// <summary>
-/// Qué pantallas puede abrir cada rol, según los actores del SRS.
+/// Qué pantallas puede abrir cada rol. Los permisos se guardan en el propio rol (campo Pantallas)
+/// y el Gerente General los cambia desde Usuarios y roles (RF-08.04).
 /// PaginaBase lo revisa antes de cada pedido y el menú solo muestra lo permitido.
-/// Se usa el Id del rol (no el nombre), así el nombre se puede cambiar (RF-08.08) sin perder los permisos.
 /// </summary>
 public static class Permisos
 {
+    // Ids de los roles iniciales, para las reglas de negocio que dependen del actor.
     public const string Gerente = "ROL-001";       // Gerente General
     public const string Logistica = "ROL-002";     // Jefe de Logística
     public const string Contable = "ROL-003";      // Asistente contable
     public const string Supervisor = "ROL-004";    // Supervisor de obra
     public const string Colaborador = "ROL-005";   // Colaborador
 
-    private static readonly Dictionary<string, string[]> pantallas = new(StringComparer.OrdinalIgnoreCase)
+    /// <summary>Pantallas que se pueden dar o quitar a un rol. Dashboard, contraseña e historial son para todos.</summary>
+    public static readonly (string Ruta, string Nombre)[] Catalogo =
     {
-        ["/Asistencia"] = new[] { Gerente, Supervisor },                 // CU-01 por QR y por Supervisor
-        ["/Marcar"] = new[] { Colaborador },                             // CU-01 por ubicación
-        ["/Reportes"] = new[] { Gerente, Contable },                     // CU-02
-        ["/CodigosQR"] = new[] { Gerente },                              // CU-03
-        ["/Personal"] = new[] { Gerente },                               // CU-04
-        ["/Obras"] = new[] { Gerente, Logistica },                       // CU-05
-        ["/Novedades"] = new[] { Gerente, Supervisor, Colaborador },     // CU-07
-        ["/Usuarios"] = new[] { Gerente },                               // CU-08
-        // Dashboard, CU-06 (contraseña) y CU-09 (historial) los usan todos los roles.
+        ("/Asistencia", "Escaneo QR y registro por Supervisor (CU-01)"),
+        ("/Marcar", "Marcar asistencia por ubicación (CU-01)"),
+        ("/Reportes", "Reportes de horas (CU-02)"),
+        ("/CodigosQR", "Gestión de códigos QR (CU-03)"),
+        ("/MiQR", "Mi código QR (CU-03)"),
+        ("/Personal", "Personal de obra (CU-04)"),
+        ("/Obras", "Obras y asignaciones (CU-05)"),
+        ("/Novedades", "Novedades y correcciones (CU-07)"),
+        ("/Usuarios", "Usuarios, roles y permisos (CU-08)"),
     };
 
-    /// <summary>true si el rol puede abrir la pantalla. Las pantallas que no están en la lista son para todos.</summary>
-    public static bool Puede(string? idRol, string ruta)
+    /// <summary>
+    /// true si con esas pantallas (las del rol de la sesión, separadas por coma) se puede abrir la ruta.
+    /// Las rutas que no están en el catálogo son para todos.
+    /// </summary>
+    public static bool Puede(string? pantallas, string ruta)
     {
-        var clave = pantallas.Keys.FirstOrDefault(r => ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase));
-        return clave == null || (idRol != null && pantallas[clave].Contains(idRol));
+        var clave = Catalogo.Select(c => c.Ruta)
+                            .FirstOrDefault(r => ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase));
+        if (clave == null) return true;
+        return (pantallas ?? "").Split(',').Contains(clave, StringComparer.OrdinalIgnoreCase);
     }
 }
