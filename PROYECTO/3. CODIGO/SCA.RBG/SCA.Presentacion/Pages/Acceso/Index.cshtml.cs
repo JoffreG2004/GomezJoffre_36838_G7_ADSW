@@ -4,28 +4,22 @@ using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages.Acceso;
 
-/// <summary>Inicio de sesión.</summary>
+/// <summary>RF-06.01 Iniciar sesión.</summary>
 public class IndexModel : PaginaBase
 {
-    public IndexModel(FachadaSCA fachada) : base(fachada) { }
+    public IndexModel(FachadaSCA fachada, IConfiguration config) : base(fachada) => Demostracion = config.GetValue<bool>("ModoDemostracion");
 
-    [BindProperty] public string Correo { get; set; } = "";
-    [BindProperty] public string Clave { get; set; } = "";
-    public string? Error { get; set; }
+    public bool Demostracion { get; }
+    public string? Correo { get; private set; }
+    [FromQuery] public string? Volver { get; set; }
 
-    public IActionResult OnPost(string? volver)
+    public IActionResult OnPost(string? correo, string? clave)
     {
-        var resultado = fachada.IniciarSesion(Correo, Clave);
-        if (!resultado.Exito) { Error = resultado.Mensaje; return Page(); }
-
-        HttpContext.Session.SetString("IdUsuario", resultado.Dato!.Id);
-        HttpContext.Session.SetString("Correo", resultado.Dato.Correo);
-        HttpContext.Session.SetString("Rol", resultado.Dato.Rol);
-        var rol = fachada.RolPorNombre(resultado.Dato.Rol);
-        HttpContext.Session.SetString("IdRol", rol?.Id ?? "");
-        HttpContext.Session.SetString("Pantallas", rol?.Pantallas ?? "");                 // permisos del rol
-        HttpContext.Session.SetString("Sello", fachada.SelloSesion(resultado.Dato));    // si cambian la clave, el rol o sus permisos, esta sesión se cierra
-        HttpContext.Session.SetString("IdPersonal", resultado.Dato.IdPersonal);
-        return LocalRedirect(string.IsNullOrEmpty(volver) ? "/" : volver);
+        Correo = correo;
+        var r = fachada.IniciarSesion(correo, clave);
+        if (!r.Exito) return Terminar(r);
+        HttpContext.Session.Clear();
+        SesionActiva.Abrir(HttpContext, fachada, r.Dato!.Id);
+        return Url.IsLocalUrl(Volver) ? LocalRedirect(Volver) : Redirect("/");
     }
 }

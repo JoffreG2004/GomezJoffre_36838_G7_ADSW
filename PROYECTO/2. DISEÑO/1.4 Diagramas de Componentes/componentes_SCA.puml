@@ -8,32 +8,38 @@ actor "Supervisor de obra" as Sup
 actor "Colaborador" as Col
 
 node "Servidor web (.NET 8)" {
-  component "SCA.Presentacion\n(ASP.NET Core Razor Pages)\nHTTP :5080" as P
+  component "SCA.Presentacion\n(ASP.NET Core Razor Pages)\nHTTP :5080 y HTTPS :5443" as P
   component "SCA.Logica\n(FachadaSCA, controles,\nservicios, observadores)" as L
-  component "SCA.Datos\n(entidades y repositorios)" as D
+  component "SCA.Datos\n(ConexionDatos, entidades\ny repositorios)" as D
   interface "FachadaSCA" as IF
   interface "IRepositorio<T>" as IR
-  component "QRCoder" as QR
+  component "QRCoder, QuestPDF" as QR
   component "ClosedXML" as CX
+  component "Argon2" as AR
   component "Microsoft.Data.SqlClient" as SC
 }
 database "SQL Server\nbase SCA_RBG" as BD
 file "SCA_RBG_Datos.xlsx" as XL
 collections "Memoria\n(List<T>)" as MEM
+folder "Evidencias y Respaldos" as AF
+cloud "Gmail (SMTP)\no correo simulado" as GM
 
 Admin --> P : navegador
-Sup --> P : celular / navegador
+Sup --> P : celular (cámara y GPS)
 Col --> P : celular (GPS)
 P -- IF
 IF )-- L
 L -- IR
 IR )-- D
-P ..> QR : dibuja el QR
-L ..> CX : exporta el reporte
+L ..> QR : credencial QR y PDF
+L ..> CX : reporte XLSX
+L ..> AR : contraseñas
+L --> AF
+L --> GM : enlaces de activación\ny recuperación
 D ..> CX
 D ..> SC
 D --> MEM : "Memoria"
 D --> XL : "Excel"
 SC --> BD : "SqlServer"
-note bottom of D : appsettings.json → "Repositorio":\nMemoria, Excel o SqlServer
+note bottom of D : Program lee Credenciales y le entrega\na ConexionDatos: Memoria, Excel o SqlServer
 @enduml

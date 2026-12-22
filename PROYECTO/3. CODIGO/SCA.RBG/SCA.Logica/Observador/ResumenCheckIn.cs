@@ -1,3 +1,5 @@
+using SCA.Datos;
+
 namespace SCA.Logica.Observador;
 
 /// <summary>
@@ -5,7 +7,7 @@ namespace SCA.Logica.Observador;
 /// </summary>
 public class ResumenCheckIn : IObservadorCheckIn
 {
-    private DateTime dia = DateTime.Today;
+    private DateTime dia = Reloj.Hoy;
     private readonly object candado = new();
 
     public int Registrados { get; private set; }

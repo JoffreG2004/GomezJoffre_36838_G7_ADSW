@@ -1,4 +1,8 @@
 @page
 @model ErrorModel
-@{ ViewData["Title"] = "Error"; }
-<div class="card"><h1>Ocurrió un error</h1><p class="sub">Vuelve al <a href="/">tablero</a> e inténtalo otra vez.</p></div>
+@{ ViewData["Title"] = "No se pudo completar"; }
+<div class="card">
+    <h2>No se pudo completar la operación</h2>
+    <p>@Model.Detalle</p>
+    <a class="boton" href="/">Volver al inicio</a>
+</div>

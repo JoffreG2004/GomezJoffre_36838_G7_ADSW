@@ -10,3 +10,10 @@ secrets.json
 .env.*
 appsettings.Local.json
 CorreosEnviados/
+
+# Archivos que crea el sistema al usarse: evidencias, respaldos y correos simulados
+Evidencias/
+Respaldos/
+
+# Archivos de la version anterior que ya no se usan
+_version_anterior/

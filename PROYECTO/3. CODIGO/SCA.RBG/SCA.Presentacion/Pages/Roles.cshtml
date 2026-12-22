@@ -1,0 +1,62 @@
+@page
+@model SCA.Presentacion.Pages.RolesModel
+@{ ViewData["Title"] = "Roles y permisos"; bool gestiona = Model.Actor.Puede(Permisos.GestionarRoles); }
+@if (gestiona)
+{
+    <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Crear")">
+        <summary>Crear rol</summary>
+        <form method="post" asp-page-handler="Crear">
+            <label for="nombreNuevo">Nombre</label><input id="nombreNuevo" name="nombre" required minlength="3" maxlength="50" value="@Model.Campo("Crear", "nombre")" />
+            <label for="descripcionNueva">Descripción</label><textarea id="descripcionNueva" name="descripcion" required minlength="10" maxlength="250">@Model.Campo("Crear", "descripcion")</textarea>
+            <p class="meta">El rol se crea Activo y sin permisos.</p>
+            <button type="submit">Crear rol</button>
+        </form>
+    </details>
+}
+<form method="get" class="card filtros">
+    <div class="campos">
+        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="@Model.Nombre" maxlength="50" /></div>
+        <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activo", "Inactivo" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
+        <div><button type="submit">Buscar</button></div>
+    </div>
+</form>
+@if (Model.Lista.Count == 0) { <div class="card">No hay roles con esos filtros.</div> }
+@foreach (var d in Model.Lista)
+{
+    var r = d.Rol;
+    <section class="card">
+        <div class="encabezado"><h2>@r.Nombre</h2><span class="estado @r.Estado">@r.Estado</span></div>
+        <p>@r.Descripcion</p>
+        <p class="meta">Cuentas: @d.Activas activas, @d.Pendientes pendientes y @d.Inactivas inactivas.@(r.MotivoDesactivacion == "" ? "" : $" Motivo de desactivación: {r.MotivoDesactivacion}")</p>
+        @if (gestiona && r.Estado == "Activo")
+        {
+            <details class="plano">
+                <summary>Permisos (@d.Permisos.Count)</summary>
+                <form method="post" asp-page-handler="Permisos" class="permisos">
+                    <input type="hidden" name="idRol" value="@r.Id" />
+                    @foreach (var p in Permisos.Catalogo) { <label><input type="checkbox" name="claves" value="@p.Clave" checked="@d.Permisos.Contains(p.Clave)" /> @p.Nombre</label> }
+                    <p class="meta">Al guardar se cierran las sesiones de las cuentas con este rol.</p>
+                    <button type="submit">Guardar permisos</button>
+                </form>
+            </details>
+            <details class="plano">
+                <summary>Actualizar nombre o descripción</summary>
+                <form method="post" asp-page-handler="Actualizar">
+                    <input type="hidden" name="idRol" value="@r.Id" />
+                    <label for="n-@r.Id">Nombre</label><input id="n-@r.Id" name="nombre" required minlength="3" maxlength="50" value="@r.Nombre" />
+                    <label for="d-@r.Id">Descripción</label><textarea id="d-@r.Id" name="descripcion" required minlength="10" maxlength="250">@r.Descripcion</textarea>
+                    <button type="submit">Revisar cambios</button>
+                </form>
+            </details>
+            <details class="plano">
+                <summary>Desactivar rol</summary>
+                <form method="post" asp-page-handler="Desactivar">
+                    <input type="hidden" name="idRol" value="@r.Id" />
+                    <label for="m-@r.Id">Motivo</label><input id="m-@r.Id" name="motivo" required minlength="5" maxlength="250" />
+                    <button type="submit" class="sec">Desactivar</button>
+                </form>
+            </details>
+        }
+        else { <details class="plano"><summary>Permisos (@d.Permisos.Count)</summary><ul>@foreach (var p in Permisos.Catalogo.Where(p => d.Permisos.Contains(p.Clave))) { <li>@p.Nombre</li> }</ul></details> }
+    </section>
+}

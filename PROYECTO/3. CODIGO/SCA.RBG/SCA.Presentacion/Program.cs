@@ -1,14 +1,35 @@
+using System.Globalization;
+using Microsoft.AspNetCore.DataProtection;
 using SCA.Datos;
 using SCA.Datos.Entidades;
+using SCA.Logica.Archivos;
 using SCA.Logica.Fachada;
 using SCA.Logica.Servicios;
 using SCA.Presentacion.Conexion;
+using SCA.Presentacion.Utilidades;
+
+// Los formularios envían fechas y números en formato universal (2026-12-22 y 0.5) sin importar el idioma de Windows
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentUICulture = new CultureInfo("es");
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;     // licencia gratuita para uso académico
 
 var builder = WebApplication.CreateBuilder(args);
+var config = builder.Configuration;
+string raiz = builder.Environment.ContentRootPath;
+
 // Muestra las tildes y la ñ tal cual en el HTML.
 builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.AddRazorPages();
-builder.Services.AddSession(o => o.IdleTimeout = TimeSpan.FromHours(4));
+builder.Services.AddDataProtection().SetApplicationName("SCA.RBG");
+builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(4); o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax; });
+
+// HTTP solo para esta computadora; los celulares entran por HTTPS, que es lo que pide el navegador para usar cámara y ubicación
+int puertoHttp = config.GetValue("PuertoHttp", 5080), puertoHttps = config.GetValue("PuertoHttps", 5443);
+builder.WebHost.ConfigureKestrel(k =>
+{
+    k.ListenAnyIP(puertoHttp);
+    k.ListenAnyIP(puertoHttps, o => o.UseHttps(RedLocal.Certificado()));
+});
 
 // Los datos de conexión están en la clase Credenciales. La real no se sube a GitHub; si no existe,
 // se compila la plantilla vacía y el sistema arranca en Memoria con el correo simulado.
@@ -16,64 +37,59 @@ static string? Valor(string credencial, string? alternativa) => credencial != ""
 
 // BRIDGE: ConexionDatos elige dónde se guardan los datos ("Memoria", "Excel" o "SqlServer").
 // Servicios, controles, fachada y pantallas no cambian.
-string raiz = builder.Environment.ContentRootPath;
 var conexion = new ConexionDatos(
-    Valor(Credenciales.Repositorio, builder.Configuration["Repositorio"]),
-    Path.Combine(raiz, builder.Configuration["ArchivoExcel"]!),
-    Credenciales.CadenaSqlServer,
+    Valor(Credenciales.Repositorio, config["Repositorio"]),
+    Path.Combine(raiz, config["ArchivoExcel"]!),
+    Valor(Credenciales.CadenaSqlServer, config.GetConnectionString("SqlServer")),
     Path.Combine(raiz, "Datos", "SCA_RBG_BaseDatos.sql"));
 
 // Un servicio por cada tipo de dato.
-var fachada = new FachadaSCA(
-    new ServicioBasico<PersonalObra>(conexion.Crear<PersonalObra>()),
-    new ServicioBasico<Obra>(conexion.Crear<Obra>()),
-    new ServicioBasico<AsignacionObra>(conexion.Crear<AsignacionObra>()),
-    new ServicioBasico<CodigoQR>(conexion.Crear<CodigoQR>()),
-    new ServicioBasico<MarcacionAsistencia>(conexion.Crear<MarcacionAsistencia>()),
-    new ServicioBasico<Novedad>(conexion.Crear<Novedad>()),
-    new ServicioBasico<CuentaUsuario>(conexion.Crear<CuentaUsuario>()),
-    new ServicioBasico<Rol>(conexion.Crear<Rol>()),
-    new BuzonCorreo(Path.Combine(builder.Environment.ContentRootPath, "CorreosEnviados"),
-        Valor(Credenciales.CorreoUsuario, builder.Configuration["Correo:Usuario"]),
-        Valor(Credenciales.CorreoClaveAplicacion, builder.Configuration["Correo:ClaveAplicacion"])));   // vacíos = correo simulado
+Servicio<T> Crear<T>() where T : IEntidad, new() => new ServicioBasico<T>(conexion.Crear<T>());
+var datos = new Almacen
+{
+    Personal = Crear<PersonalObra>(), Obras = Crear<Obra>(), Configuraciones = Crear<ConfiguracionObra>(), Horarios = Crear<HorarioObra>(),
+    Asignaciones = Crear<AsignacionObra>(), CodigosQR = Crear<CodigoQR>(), Jornadas = Crear<Jornada>(), Marcaciones = Crear<MarcacionAsistencia>(),
+    Novedades = Crear<Novedad>(), Evidencias = Crear<Evidencia>(), Roles = Crear<Rol>(), Usuarios = Crear<CuentaUsuario>(), Bitacora = Crear<EventoBitacora>()
+};
+string carpetaEvidencias = Path.Combine(raiz, "Evidencias");
+var archivos = new ArchivoEvidencias(carpetaEvidencias);
+var buzon = new BuzonCorreo(Path.Combine(raiz, "CorreosEnviados"), config["DominiosCorreo"] ?? "",
+    Valor(Credenciales.CorreoUsuario, config["Correo:Usuario"]), Valor(Credenciales.CorreoClaveAplicacion, config["Correo:ClaveAplicacion"]));   // vacíos = correo simulado
+builder.Services.AddSingleton(new FachadaSCA(datos, buzon, archivos));
 
-builder.Services.AddSingleton(fachada);
+// Respaldo diario cifrado (RNF-12). La carpeta puede estar en otro disco o en la red: se cambia en appsettings.json.
+builder.Services.AddSingleton(s =>
+{
+    var protector = s.GetRequiredService<IDataProtectionProvider>().CreateProtector("Respaldos");
+    return new Respaldo(datos, carpetaEvidencias, Path.Combine(raiz, config["CarpetaRespaldos"] ?? "Respaldos"), protector.Protect, protector.Unprotect);
+});
+builder.Services.AddHostedService<RespaldoDiario>();
 
 var app = builder.Build();
-app.UseStaticFiles();
-app.UseSession();
 
-// Si no hay sesión iniciada, se envía a la pantalla de acceso.
+// "dotnet run -- restaurar archivo.respaldo" recupera un respaldo en un repositorio vacío y termina.
+if (args is ["restaurar", var archivo])
+{
+    Console.WriteLine(app.Services.GetRequiredService<Respaldo>().Restaurar(archivo));
+    return;
+}
+CargaInicial.Ejecutar(datos, conexion.Tipo);
+
+app.UseExceptionHandler("/Error");
 app.Use(async (contexto, siguiente) =>
 {
-    var ruta = contexto.Request.Path.Value ?? "";
-    bool libre = ruta.StartsWith("/Acceso") || ruta.StartsWith("/css") || ruta.StartsWith("/api") || ruta.StartsWith("/favicon");
-    if (!libre && string.IsNullOrEmpty(contexto.Session.GetString("IdUsuario")))
+    // Desde otro equipo, siempre HTTPS
+    if (!contexto.Request.IsHttps && contexto.Request.Host.Host is not ("localhost" or "127.0.0.1"))
     {
-        contexto.Response.Redirect("/Acceso?volver=" + Uri.EscapeDataString(ruta + contexto.Request.QueryString));
+        contexto.Response.Redirect($"https://{contexto.Request.Host.Host}:{puertoHttps}{contexto.Request.Path}{contexto.Request.QueryString}");
         return;
-    }
-
-    // Si cambió la contraseña (RF-06.04), el rol de la cuenta (RF-08.02) o los permisos del rol (RF-08.04),
-    // o la cuenta ya no está Activa, la sesión abierta antes deja de servir y se vuelve a pedir el acceso.
-    string? idUsuario = contexto.Session.GetString("IdUsuario");
-    if (!libre && idUsuario != null)
-    {
-        var fachadaSca = contexto.RequestServices.GetRequiredService<FachadaSCA>();
-        var cuenta = fachadaSca.BuscarCuenta(idUsuario);
-        if (cuenta == null || cuenta.Estado != "Activa" || fachadaSca.SelloSesion(cuenta) != contexto.Session.GetString("Sello"))
-        {
-            contexto.Session.Clear();
-            contexto.Response.Redirect("/Acceso");
-            return;
-        }
-        contexto.Session.SetString("Rol", cuenta.Rol);   // si el rol cambió de nombre (RF-08.08), se muestra el nuevo
     }
     await siguiente();
 });
-
-// La pantalla de asistencia lo consulta para refrescarse cuando hay un check-in nuevo.
-app.MapGet("/api/ultimo-checkin", (FachadaSCA f) => Results.Text(f.UltimoCheckIn().ToString()));
-
+app.UseStaticFiles();
+app.UseSession();
+app.UseMiddleware<SesionActiva>();
+app.MapGet("/salud", () => Results.Text("OK"));      // para el monitoreo de disponibilidad (RNF-19)
+app.MapMarcacion();
 app.MapRazorPages();
 app.Run();

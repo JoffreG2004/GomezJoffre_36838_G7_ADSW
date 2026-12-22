@@ -1,34 +1,40 @@
 using Microsoft.AspNetCore.Mvc;
+using SCA.Datos.Entidades;
+using SCA.Logica;
+using SCA.Logica.Controles;
 using SCA.Logica.Fachada;
 using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>Personal de obra (CU-04).</summary>
+/// <summary>CU-04 Registrar, actualizar, inactivar, reactivar y consultar personal de obra (RF-04.01 a RF-04.05).</summary>
 public class PersonalModel : PaginaBase
 {
     public PersonalModel(FachadaSCA fachada) : base(fachada) { }
+    protected override string[] Requiere => new[] { Permisos.VerPersonal };
 
-    // Persona que se está editando (llega en la dirección: /Personal?editar=PER-001)
-    [BindProperty(SupportsGet = true)] public string? Editar { get; set; }
+    [FromQuery] public string? Nombre { get; set; }
+    [FromQuery] public string? Documento { get; set; }
+    [FromQuery] public string? Tipo { get; set; }
+    [FromQuery] public string? Cargo { get; set; }
+    [FromQuery] public string? IdObra { get; set; }
+    [FromQuery] public string? Estado { get; set; }
+    [FromQuery] public string? Editar { get; set; }
 
-    public IActionResult OnPostRegistrar(string nombres, string documento, string tipo, string funcion)
+    public List<DetallePersona> Lista { get; private set; } = new();
+    public List<(string Id, string Nombre)> Obras { get; private set; } = new();
+    public PersonalObra? EnEdicion { get; private set; }
+
+    protected override void Cargar()
     {
-        var r = fachada.RegistrarPersonal(nombres, documento, tipo, funcion);
-        return Avisar(r.Exito, r.Mensaje);
+        Obras = fachada.ObrasFiltro(Actor);
+        var r = fachada.ConsultarPersonal(Actor, Nombre, Documento, Tipo, Cargo, IdObra, Estado);
+        if (r.Exito) Lista = r.Dato!; else Error ??= r.Mensaje;
+        if (Editar != null && Actor.Puede(Permisos.GestionarPersonal)) EnEdicion = Lista.FirstOrDefault(d => d.Persona.Id == Editar)?.Persona;
     }
 
-    public IActionResult OnPostActualizar(string idPersonal, string nombres, string documento, string funcion)
-    {
-        var r = fachada.ActualizarPersonal(idPersonal, nombres, documento, funcion);
-        Mensaje = r.Mensaje;
-        MensajeOk = r.Exito;
-        return RedirectToPage(new { editar = r.Exito ? null : idPersonal });   // si hay error, sigue abierto el formulario
-    }
-
-    public IActionResult OnPostEstado(string idPersonal)
-    {
-        var r = fachada.CambiarEstadoPersonal(idPersonal);
-        return Avisar(r.Exito, r.Mensaje);
-    }
+    public IActionResult OnPostRegistrar(DatosPersona d) => Terminar(fachada.RegistrarPersonal(Actor, d));
+    public IActionResult OnPostActualizar(DatosPersona d, bool confirmado) => Terminar(fachada.ActualizarPersonal(Actor, Editar ?? "", d, confirmado));
+    public IActionResult OnPostInactivar(string idPersonal, string? motivo) => Terminar(fachada.InactivarPersonal(Actor, idPersonal, motivo));
+    public IActionResult OnPostReactivar(string idPersonal, string? motivo) => Terminar(fachada.ReactivarPersonal(Actor, idPersonal, motivo));
 }

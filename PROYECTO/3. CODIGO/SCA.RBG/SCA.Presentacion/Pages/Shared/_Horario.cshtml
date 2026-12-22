@@ -1,0 +1,14 @@
+@model FormHorario
+@* Campos de un horario. Indice es la posición en la lista d.Horarios que recibe la página. *@
+@{ string n = $"d.Horarios[{Model.Indice}]", id = "h" + Model.Indice; var h = Model.Horario; }
+@if (Model.Operacion != "") { <input type="hidden" name="@(n).Operacion" value="@Model.Operacion" /> }
+<div class="dias" role="group" aria-label="Días">
+    @foreach (var dia in Catalogos.Dias) { <label><input type="checkbox" name="@(n).Dias" value="@dia" checked="@h.Dias.Contains(dia)" /> @dia</label> }
+</div>
+<div class="campos">
+    <div><label for="@id-ini">Inicio</label><input id="@id-ini" name="@(n).Inicio" type="time" value="@h.Inicio" /></div>
+    <div><label for="@id-sal">Salida al descanso</label><input id="@id-sal" name="@(n).SalidaDescanso" type="time" value="@h.SalidaDescanso" /></div>
+    <div><label for="@id-reg">Regreso del descanso</label><input id="@id-reg" name="@(n).RegresoDescanso" type="time" value="@h.RegresoDescanso" /></div>
+    <div><label for="@id-fin">Fin</label><input id="@id-fin" name="@(n).Fin" type="time" value="@h.Fin" /></div>
+</div>
+<label class="marca-check"><input type="checkbox" name="@(n).FinalizaDiaSiguiente" value="true" checked="@h.FinalizaDiaSiguiente" /> Termina al día siguiente (turno nocturno)</label>

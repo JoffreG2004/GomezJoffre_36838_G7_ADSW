@@ -3,11 +3,11 @@
 @{ ViewData["Title"] = "Recuperar contraseña"; }
 <div class="card login">
     <h1>Recuperar contraseña</h1>
-    <p class="sub">Escribe el correo de tu cuenta. Te enviaremos un enlace que sirve una sola vez y vence en 30 minutos.</p>
+    <p class="sub">Te enviaremos un enlace de un solo uso que vence en 30 minutos.</p>
     <form method="post">
-        <label for="correo">Correo</label>
-        <input id="correo" name="correo" type="email" autocomplete="username" />
+        <label for="correo">Correo de tu cuenta</label>
+        <input id="correo" name="correo" type="email" autocomplete="username" required maxlength="254" />
         <button type="submit">Enviar enlace</button>
     </form>
-    <a class="boton sec" href="/Acceso" style="width:100%">Volver al inicio de sesión</a>
+    <p style="margin-top:14px"><a href="/Acceso">Volver a iniciar sesión</a></p>
 </div>

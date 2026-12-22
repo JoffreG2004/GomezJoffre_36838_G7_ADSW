@@ -6,19 +6,21 @@ skinparam componentStyle rectangle
 skinparam defaultFontName Arial
 
 package "Capa de presentación\nSCA.Presentacion (ASP.NET Core Razor Pages)" #FFF3C4 {
-  [Pantallas CU-01 a CU-09\nAsistencia, Marcar, Reportes, CodigosQR, Personal,\nObras, Acceso, Novedades, Usuarios, Historial] as UI
-  [Program.cs\n(elige el repositorio)] as Prog
-  [PaginaBase + Permisos\n(permisos por rol)] as Perm
+  [Pantallas CU-01 a CU-09\nAsistencia, Marcar, MiQR, Reportes, CodigosQR, Personal,\nObras, Asignaciones, Acceso, Novedades, Usuarios, Roles,\nHistorial, Bitacora] as UI
+  [Program.cs\n(arranque)] as Prog
+  [Credenciales\n(no se sube a GitHub)] as Cred
+  [PaginaBase + Menu\n(sesión y opciones del rol)] as Perm
 }
 
 package "Capa de lógica\nSCA.Logica" #E3F2FD {
   [FachadaSCA\n<<Facade>>] as Fachada
-  [9 controles\nControlAsistencia ... ControlHistorial] as Controles
+  [11 controles\nControlAsistencia ... ControlHistorial] as Controles
   [Observadores del check-in\nTableroSupervisor, ResumenCheckIn\n<<Observer>>] as Obs
   [Servicio<T> / ServicioBasico<T>\n<<Abstraction>>] as Servicio
 }
 
 package "Capa de datos\nSCA.Datos" #E8F5E9 {
+  [ConexionDatos\n(elige el repositorio)] as Con
   [IRepositorio<T>\n<<Implementor>>] as IRepo
   [RepositorioMemoria<T>\nArrayList (List<T>)] as Mem
   [RepositorioExcel<T>\nSCA_RBG_Datos.xlsx] as Xls
@@ -35,10 +37,13 @@ Mem ..> IRepo : implementa
 Xls ..> IRepo : implementa
 Sql ..> IRepo : implementa
 Sql ..> Ent
-UI --> Perm : revisa el rol
+UI --> Perm : hereda
 Mem ..> Ent
 Xls ..> Ent
-Prog ..> Mem : Repositorio = Memoria
-Prog ..> Xls : Repositorio = Excel
-Prog ..> Sql : Repositorio = SqlServer
+Con ..> Mem : Repositorio = Memoria
+Con ..> Xls : Repositorio = Excel
+Con ..> Sql : Repositorio = SqlServer
+Prog ..> Cred : lee
+Prog ..> Con : entrega los valores
+Prog ..> Fachada : crea
 @enduml

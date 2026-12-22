@@ -2,58 +2,81 @@
 @model SCA.Presentacion.Pages.MarcarModel
 @using System.Globalization
 @{ ViewData["Title"] = "Marcar asistencia"; var ci = CultureInfo.InvariantCulture; }
-<h1>Marcar con mi ubicación</h1>
-<p class="sub">Marca tu entrada, tus descansos y tu salida desde tu celular. El sistema revisa que estés dentro de tu obra.</p>
-<div class="grid2">
-    <form method="post" class="card">
-        <h2>@(Model.MiObra?.Nombre ?? "Sin obra vigente")</h2>
-        <p class="meta">@Model.MiObra?.Ubicacion</p>
-        <label for="latitud">Mi ubicación (latitud y longitud)</label>
-        <div class="fila">
-            <input id="latitud" name="latitud" type="number" step="any" required />
-            <input id="longitud" name="longitud" type="number" step="any" required aria-label="Longitud" />
-        </div>
-        <div class="fila" style="margin:10px 0">
-            <button type="button" class="sec" onclick="usarGps()">Usar mi GPS</button>
-            @if (Model.MiObra != null)
+<div class="marcacion">
+    @if (Model.Obras.Count == 0)
+    {
+        <div class="card">No tienes una asignación vigente en una obra Activa. Comunícate con el Jefe de Logística.</div>
+    }
+    else
+    {
+        <div id="situacion">
+            @if (Model.Obras.Count > 1)
             {
-                <button type="button" class="sec" onclick="simular()">Simular que estoy en la obra</button>
+                <form method="get" class="card">
+                    <label for="elegida">Obra donde estás</label>
+                    <select id="elegida" name="idObra" onchange="this.form.submit()">
+                        @foreach (var o in Model.Obras) { <option value="@o.IdObra" selected="@(o.IdObra == Model.Actual!.IdObra)">@o.Obra</option> }
+                    </select>
+                </form>
             }
-        </div>
-        <p class="meta" id="estadoGps"></p>
-        <button type="submit">Marcar @(Model.Hoy.Count < 4 ? SCA.Logica.Controles.ControlAsistencia.Secuencia[Model.Hoy.Count].ToLower() : "")</button>
-    </form>
-    <div class="card">
-        <h2>Mis marcaciones de hoy</h2>
-        @if (Model.Hoy.Count == 0) { <p class="meta">Todavía no marcas hoy.</p> }
-        <table>
-            <tbody>
-                @foreach (var m in Model.Hoy)
+            @{ var s = Model.Actual!; }
+            <div class="card">
+                <input type="hidden" id="obra" value="@s.IdObra" data-lat="@Model.Latitud.ToString(ci)" data-lon="@Model.Longitud.ToString(ci)" />
+                <p class="meta">@s.Obra</p>
+                @if (s.Turno != null) { <p class="meta">Horario del @ReglasObra.Fecha(s.Turno.Fecha): @ReglasObra.Texto(s.Turno.Horario)</p> }
+                @if (s.Modalidad == Catalogos.ModalidadQR)
                 {
-                    <tr><td>@m.FechaHora.ToString("HH:mm")</td><td>@m.Tipo</td><td>@m.Modalidad</td><td>+@m.Puntos pts</td></tr>
+                    <p class="siguiente">Marca con tu código QR</p>
+                    <p>Tu obra tiene un Supervisor. Muéstrale tu QR para que registre tu asistencia.</p>
+                    @if (Model.Actor.Puede(Permisos.VerQRPropio)) { <a class="boton" href="/MiQR">Mostrar mi código QR</a> }
                 }
-            </tbody>
-        </table>
-    </div>
+                else if (s.Siguiente == null)
+                {
+                    <p class="siguiente">No hay una marcación disponible</p>
+                    <p>@s.Aviso</p>
+                }
+                else
+                {
+                    <p class="meta">Siguiente marcación</p>
+                    <p class="siguiente">@s.Siguiente</p>
+                    @if (Model.Demostracion)
+                    {
+                        <label class="marca-check"><input type="checkbox" id="simular" /> Simular que estoy en la obra (demostración)</label>
+                    }
+                    <button type="button" id="marcar" data-modalidad="@(s.Modalidad == Catalogos.ModalidadEnlace ? "enlace" : "supervisor")">Marcar @s.Siguiente.ToLower()</button>
+                    <p class="meta">Se pide tu ubicación una sola vez, para comprobar que estás en la obra. No hay seguimiento.</p>
+                }
+                <div class="pasos">
+                    @foreach (var tipo in Catalogos.Marcaciones)
+                    {
+                        var m = s.Marcas.FirstOrDefault(x => x.Tipo == tipo);
+                        <div class="paso @(m != null ? "hecho" : "")"><b>@(m?.FechaHora.ToString("HH:mm") ?? "--:--")</b>@tipo</div>
+                    }
+                </div>
+                @if (s.Jornada != null) { <p style="margin:12px 0 0">Jornada: <span class="estado @s.Jornada.Estado">@s.Jornada.Estado</span></p> }
+            </div>
+        </div>
+        <div id="resultado" class="res idle" role="status" aria-live="polite" hidden></div>
+        <div class="card" id="pendientes" hidden></div>
+    }
 </div>
-
 @section Scripts {
-    <script>
-        // El navegador entrega la ubicación del celular (solo funciona en localhost o con HTTPS).
-        function usarGps() {
-            const estado = document.getElementById("estadoGps");
-            if (!navigator.geolocation) { estado.textContent = "Este navegador no permite leer la ubicación."; return; }
-            estado.textContent = "Leyendo la ubicación...";
-            navigator.geolocation.getCurrentPosition(p => {
-                document.getElementById("latitud").value = p.coords.latitude.toFixed(6);
-                document.getElementById("longitud").value = p.coords.longitude.toFixed(6);
-                estado.textContent = "Ubicación lista.";
-            }, () => estado.textContent = "No se pudo leer la ubicación. Puedes escribirla a mano.");
-        }
-        // Para la exposición: pone las coordenadas de la obra.
-        function simular() {
-            document.getElementById("latitud").value = "@(Model.MiObra?.Latitud.ToString(ci))";
-            document.getElementById("longitud").value = "@(Model.MiObra?.Longitud.ToString(ci))";
-        }
-    </script>
+    @if (Model.Obras.Count > 0)
+    {
+        <script src="~/js/marcar.js" asp-append-version="true"></script>
+        <script>
+            iniciarMarcacion();
+            document.getElementById("marcar")?.addEventListener("click", () => document.getElementById("resultado").hidden = false);
+            // Después de marcar se muestra la siguiente marcación válida, sin perder la confirmación
+            document.addEventListener("marcada", async () => {
+                const pagina = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html"), nueva = pagina.querySelector("#situacion .pasos");
+                if (!nueva) return;
+                document.querySelector("#situacion .pasos").replaceWith(nueva);
+                const boton = document.getElementById("marcar"), siguiente = pagina.getElementById("marcar");
+                const titulo = document.querySelector(".siguiente"), otro = pagina.querySelector(".siguiente");
+                if (titulo && otro) titulo.textContent = otro.textContent;
+                if (boton && siguiente) boton.textContent = siguiente.textContent; else if (boton) boton.hidden = true;
+            });
+        </script>
+    }
 }

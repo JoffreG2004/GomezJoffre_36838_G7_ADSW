@@ -1,70 +1,94 @@
-using ClosedXML.Excel;
-using SCA.Datos.Entidades;
+using System.Globalization;
+using SCA.Datos;
+using SCA.Logica.Archivos;
 using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>Una fila del reporte de horas.</summary>
-public record FilaReporte(string IdPersonal, string Nombres, int Jornadas, double Horas);
+/// <summary>Una fila del reporte: una persona en una obra. Horas en decimal con dos cifras.</summary>
+public record FilaReporte(string Identificacion, string Persona, string TipoPersonal, string Cargo, string Obra, decimal HorasNomina, decimal HorasAdicionales);
 
-/// <summary>Reportes de horas por persona y exportarlos a Excel.</summary>
+/// <summary>Reporte generado, con su periodo y sus filtros. La exportación usa este mismo resultado.</summary>
+public record Reporte(string Id, string IdCuenta, string Periodo, string Filtros, string Responsable, DateTime Generado, List<FilaReporte> Filas, decimal TotalNomina, decimal TotalAdicionales)
+{
+    public static readonly CultureInfo Formato = CultureInfo.GetCultureInfo("es-EC");
+}
+
+/// <summary>CU-02 Generar Reportes de Horas. Solo incluye jornadas con horas definitivas.</summary>
 public class ControlReportes
 {
-    private readonly Servicio<MarcacionAsistencia> marcaciones;
-    private readonly Servicio<PersonalObra> personal;
+    public const int DiasMaximos = 31, MinutosVigencia = 60;
+    private readonly Almacen datos;
+    private readonly ReglasObra reglas;
+    private readonly ControlBitacora bitacora;
+    private readonly List<Reporte> generados = new();          // reportes en pantalla que todavía se pueden exportar
 
-    public ControlReportes(Servicio<MarcacionAsistencia> marcaciones, Servicio<PersonalObra> personal)
+    public ControlReportes(Almacen datos, ReglasObra reglas, ControlBitacora bitacora)
     {
-        this.marcaciones = marcaciones;
-        this.personal = personal;
+        this.datos = datos;
+        this.reglas = reglas;
+        this.bitacora = bitacora;
     }
 
-    public Resultado<List<FilaReporte>> Generar(DateTime desde, DateTime hasta)
+    // ---------------- RF-02.01 Generar ----------------
+    public Resultado<Reporte> Generar(Actor actor, DateTime? desde, DateTime? hasta, string? idPersonal, string? tipo, string? idObra)
     {
-        if (desde > hasta) return Resultado<List<FilaReporte>>.Error("La fecha inicial no puede ser mayor que la final.");
+        const string accion = Permisos.GenerarReporte;
+        if (bitacora.SinPermiso<Reporte>(actor, accion) is { } error) return error;
+        var errores = Validar.Errores(
+            desde == null || hasta == null ? "Fechas: la inicial y la final son obligatorias." : null,
+            desde > hasta ? "Fechas: la inicial no puede ser posterior a la final." : null,
+            (hasta - desde)?.Days >= DiasMaximos ? $"Fechas: el periodo no puede superar {DiasMaximos} días." : null,
+            string.IsNullOrEmpty(tipo) ? null : Validar.Catalogo("Tipo de personal", tipo, Catalogos.TiposPersonal),
+            string.IsNullOrEmpty(idPersonal) || datos.Personal.Buscar(idPersonal) != null ? null : "Persona: no existe.",
+            string.IsNullOrEmpty(idObra) || datos.Obras.Buscar(idObra) != null ? null : "Obra: no existe.");
+        if (errores.Count > 0) return Resultado<Reporte>.Error(errores);
 
-        var filas = new List<FilaReporte>();
-        var delPeriodo = marcaciones.Filtrar(m => m.FechaHora.Date >= desde.Date && m.FechaHora.Date <= hasta.Date);
+        var personas = datos.Personal.Listar().ToDictionary(p => p.Id);
+        var jornadas = datos.Jornadas.Filtrar(j => j.Fecha >= desde!.Value.Date && j.Fecha <= hasta!.Value.Date
+                && (string.IsNullOrEmpty(idPersonal) || j.IdPersonal == idPersonal) && (string.IsNullOrEmpty(idObra) || j.IdObra == idObra)
+                && (string.IsNullOrEmpty(tipo) || personas[j.IdPersonal].TipoPersonal == tipo))
+            .Where(reglas.Definitiva).ToList();
 
-        foreach (var persona in personal.Listar())
+        // Primero se suman los minutos y al final se convierten a horas
+        var filas = jornadas.GroupBy(j => (j.IdPersonal, j.IdObra)).Select(g =>
         {
-            var jornadas = delPeriodo.Where(m => m.IdPersonal == persona.Id).GroupBy(m => m.FechaHora.Date).ToList();
-            double horas = jornadas.Sum(j => HorasDeJornada(j.ToList()));
-            filas.Add(new FilaReporte(persona.Id, persona.Nombres, jornadas.Count, Math.Round(horas, 2)));
-        }
-        return Resultado<List<FilaReporte>>.Ok("Reporte generado.", filas);
-    }
+            var p = personas[g.Key.IdPersonal];
+            return new FilaReporte(p.Documento, p.NombreCompleto, p.TipoPersonal, p.Cargo, reglas.NombreObra(g.Key.IdObra), Horas(g.Sum(j => j.MinutosNomina!.Value)), Horas(g.Sum(j => j.MinutosAdicionales)));
+        }).OrderBy(f => f.Persona).ThenBy(f => f.Obra).ToList();
 
-    // Horas = (Salida - Entrada) - (Fin de descanso - Inicio de descanso). Si falta la salida, la jornada no suma.
-    private static double HorasDeJornada(List<MarcacionAsistencia> dia)
-    {
-        DateTime? Hora(string tipo) => dia.FirstOrDefault(m => m.Tipo == tipo)?.FechaHora;
-        var entrada = Hora("Entrada");
-        var salida = Hora("Salida");
-        if (entrada == null || salida == null) return 0;
-        var descanso = (Hora("Fin de descanso") - Hora("Inicio de descanso")) ?? TimeSpan.Zero;
-        return ((salida.Value - entrada.Value) - descanso).TotalHours;
-    }
-
-    public byte[] ExportarExcel(List<FilaReporte> filas, DateTime desde, DateTime hasta)
-    {
-        using var libro = new XLWorkbook();
-        var ws = libro.Worksheets.Add("Reporte de horas");
-        ws.Cell(1, 1).Value = $"Reporte de horas del {desde:dd/MM/yyyy} al {hasta:dd/MM/yyyy}";
-        ws.Cell(1, 1).Style.Font.Bold = true;
-        string[] encabezado = { "Id", "Nombres", "Jornadas", "Horas" };
-        for (int c = 0; c < encabezado.Length; c++) ws.Cell(3, c + 1).Value = encabezado[c];
-        ws.Row(3).Style.Font.Bold = true;
-        for (int f = 0; f < filas.Count; f++)
+        string filtros = string.Join("; ", new[]
         {
-            ws.Cell(f + 4, 1).Value = filas[f].IdPersonal;
-            ws.Cell(f + 4, 2).Value = filas[f].Nombres;
-            ws.Cell(f + 4, 3).Value = filas[f].Jornadas;
-            ws.Cell(f + 4, 4).Value = filas[f].Horas;
+            string.IsNullOrEmpty(idPersonal) ? null : "Persona: " + personas[idPersonal].NombreCompleto,
+            string.IsNullOrEmpty(tipo) ? null : "Tipo: " + tipo,
+            string.IsNullOrEmpty(idObra) ? null : "Obra: " + reglas.NombreObra(idObra)
+        }.Where(t => t != null));
+        var reporte = new Reporte(Guid.NewGuid().ToString(), actor.IdCuenta, $"{ReglasObra.Fecha(desde!.Value)} a {ReglasObra.Fecha(hasta!.Value)}", filtros == "" ? "Todas las obras y todo el personal" : filtros,
+            datos.NombreCuenta(actor.IdCuenta), Reloj.Ahora, filas, Horas(jornadas.Sum(j => j.MinutosNomina!.Value)), Horas(jornadas.Sum(j => j.MinutosAdicionales)));
+        bitacora.Registrar(actor, accion, "Reporte de horas", $"Periodo {reporte.Periodo}. {reporte.Filtros}. Filas: {filas.Count}.");
+        if (filas.Count == 0) return Resultado<Reporte>.Ok("No hay jornadas con horas definitivas en ese periodo.", reporte);
+        lock (generados)
+        {
+            generados.RemoveAll(r => r.Generado < Reloj.Ahora.AddMinutes(-MinutosVigencia));
+            generados.Add(reporte);
         }
-        ws.Columns().AdjustToContents();
-        using var memoria = new MemoryStream();
-        libro.SaveAs(memoria);
-        return memoria.ToArray();
+        return Resultado<Reporte>.Ok("Reporte generado.", reporte);
+    }
+
+    private static decimal Horas(int minutos) => Math.Round(minutos / 60m, 2, MidpointRounding.AwayFromZero);
+
+    // ---------------- RF-02.02 Exportar ----------------
+    public Resultado<ArchivoGenerado> Exportar(Actor actor, string? idReporte, string? formato)
+    {
+        const string accion = Permisos.ExportarReporte;
+        if (bitacora.SinPermiso<ArchivoGenerado>(actor, accion) is { } error) return error;
+        if (formato is not ("PDF" or "XLSX")) return Resultado<ArchivoGenerado>.Error("Formato: elige PDF o XLSX.");
+        Reporte? r;
+        lock (generados) r = generados.FirstOrDefault(x => x.Id == idReporte && x.IdCuenta == actor.IdCuenta && x.Generado >= Reloj.Ahora.AddMinutes(-MinutosVigencia));
+        if (r == null) return Resultado<ArchivoGenerado>.Error("El reporte no existe o venció. Genéralo otra vez antes de exportarlo.");
+        var contenido = formato == "PDF" ? ExportadorReporte.Pdf(r) : ExportadorReporte.Xlsx(r);
+        bitacora.Registrar(actor, accion, "Reporte de horas", $"Exportación en {formato}. Periodo {r.Periodo}. {r.Filtros}. Filas: {r.Filas.Count}.");
+        return Resultado<ArchivoGenerado>.Ok("Reporte exportado.", new ArchivoGenerado($"Reporte_horas_{r.Periodo.Replace(" a ", "_")}.{formato.ToLower()}",
+            formato == "PDF" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", contenido));
     }
 }

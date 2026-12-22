@@ -1,0 +1,12 @@
+@model FormObra
+@using System.Globalization
+@{ string V(string campo, string? actual) => Model.Pagina.Campo(Model.Manejador, "d." + campo, actual); string N(double? v) => v?.ToString(CultureInfo.InvariantCulture) ?? ""; var a = Model.Actual; }
+<div class="campos">
+    <div><label for="nombreObra">Nombre</label><input id="nombreObra" name="d.Nombre" value="@V("Nombre", a.Nombre)" required maxlength="120" /></div>
+    <div><label for="direccion">Dirección</label><input id="direccion" name="d.Direccion" value="@V("Direccion", a.Direccion)" required maxlength="250" /></div>
+    @if (Model.Manejador == "Registrar") { <div><label for="fechaInicio">Fecha inicial</label><input id="fechaInicio" name="d.FechaInicio" type="date" value="@V("FechaInicio", a.FechaInicio?.ToString("yyyy-MM-dd"))" required /></div> }
+    <div><label for="fechaFin">Fecha final</label><input id="fechaFin" name="d.FechaFin" type="date" value="@V("FechaFin", a.FechaFin?.ToString("yyyy-MM-dd"))" required /></div>
+    <div><label for="latitud">Latitud del centro</label><input id="latitud" name="d.Latitud" type="number" step="0.000001" min="-90" max="90" value="@V("Latitud", N(a.Latitud))" required /></div>
+    <div><label for="longitud">Longitud del centro</label><input id="longitud" name="d.Longitud" type="number" step="0.000001" min="-180" max="180" value="@V("Longitud", N(a.Longitud))" required /></div>
+    <div><label for="radio">Radio del perímetro (m)</label><input id="radio" name="d.Radio" type="number" step="0.01" min="1" max="5000" value="@V("Radio", N(a.Radio))" required /></div>
+</div>

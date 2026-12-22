@@ -1,0 +1,20 @@
+@page "/CrearClave"
+@model SCA.Presentacion.Pages.Acceso.CrearClaveModel
+@{ ViewData["Title"] = "Crear contraseña"; }
+<div class="card login">
+    @if (Model.Correo == null)
+    {
+        <h1>Enlace no válido</h1>
+        <p>El enlace no es válido, ya se usó o venció.</p>
+        <a class="boton" href="/Acceso/Recuperar">Solicitar un enlace nuevo</a>
+    }
+    else
+    {
+        <h1>Crear contraseña</h1>
+        <p class="sub">Cuenta: <b>@Model.Correo</b></p>
+        <form method="post" asp-route-token="@Model.Token">
+            <partial name="_ClaveNueva" model="@("")" />
+            <button type="submit">Guardar contraseña</button>
+        </form>
+    }
+</div>

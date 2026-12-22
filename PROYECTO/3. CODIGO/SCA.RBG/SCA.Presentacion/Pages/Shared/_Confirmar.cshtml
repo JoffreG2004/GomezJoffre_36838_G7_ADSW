@@ -1,0 +1,23 @@
+@model PaginaBase
+@* Muestra lo que cambiará y vuelve a enviar el mismo formulario con confirmado=true. Hasta entonces no se guarda nada. *@
+@{ var (texto, cambios) = Model.PorConfirmar!.Value; }
+<form method="post" class="card confirmar" action="@(Context.Request.Path + Context.Request.QueryString)" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    <h2>Confirma los cambios</h2>
+    <p>@texto</p>
+    <table>
+        <thead><tr><th>Dato</th><th>Valor actual</th><th>Valor nuevo</th></tr></thead>
+        <tbody>
+            @foreach (var c in cambios) { <tr><td>@c.Campo</td><td>@(c.Anterior == "" ? "—" : c.Anterior)</td><td><b>@(c.Nuevo == "" ? "—" : c.Nuevo)</b></td></tr> }
+        </tbody>
+    </table>
+    @foreach (var campo in Context.Request.Form.Where(f => f.Key is not ("__RequestVerificationToken" or "confirmado")))
+    {
+        foreach (var valor in campo.Value) { <input type="hidden" name="@campo.Key" value="@valor" /> }
+    }
+    <input type="hidden" name="confirmado" value="true" />
+    <div class="acciones">
+        <button type="submit">Confirmar y guardar</button>
+        <a class="boton sec" href="@Context.Request.Path">Cancelar</a>
+    </div>
+</form>

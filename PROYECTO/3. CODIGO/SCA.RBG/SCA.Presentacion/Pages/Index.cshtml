@@ -1,46 +1,35 @@
 @page
 @model SCA.Presentacion.Pages.IndexModel
-@{ ViewData["Title"] = "Dashboard"; }
-<h1>Tablero de la obra</h1>
-<p class="sub">Resumen del día. Cada marcación aprobada suma puntos para subir de nivel.</p>
-
-<div class="grid3" style="margin-bottom:22px">
-    <div class="kpi"><b>@Model.MarcacionesHoy</b>marcaciones hoy</div>
-    <div class="kpi"><b>@Model.PersonalActivo</b>personas activas</div>
-    <div class="kpi"><b>@Model.NovedadesPendientes</b>novedades pendientes</div>
-</div>
-
+@{ ViewData["Title"] = "Inicio"; }
+@if (Request.Query.ContainsKey("sinPermiso")) { <div class="aviso bad" role="alert">Tu rol no tiene permiso para abrir esa pantalla.</div> }
+@if (Model.Cifras.Count > 0)
+{
+    <div class="grid3" style="margin-bottom:22px">
+        @foreach (var (numero, texto) in Model.Cifras) { <div class="kpi"><b>@numero</b>@texto</div> }
+    </div>
+}
 <div class="grid2">
     <div class="card">
-        <h2>Ranking de colaboradores</h2>
-        @foreach (var r in Model.Ranking)
-        {
-            <div class="xp">
-                <div class="xp-row"><b>@r.Nombres</b><span>@r.Nivel · @r.Puntos pts</span></div>
-                <div class="bar"><i style="width:@(IndexModel.Porcentaje(r.Puntos))%"></i></div>
-            </div>
-        }
-        @if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.PantallasSesion, "/Asistencia"))
-        {
-            <a class="boton" href="/Asistencia">Registrar asistencia</a>
-        }
-    </div>
-    <div class="card">
-        <h2>Accesos rápidos</h2>
-        <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">
-            @foreach (var (ruta, nombre, detalle) in new[] {
-                ("/Asistencia", "Asistencia", "Registrar marcaciones"), ("/Marcar", "Marcar", "Marcar con mi ubicación"),
-                ("/Reportes", "Reportes", "Horas trabajadas"), ("/CodigosQR", "Códigos QR", "Credenciales del personal"),
-                ("/Personal", "Personal", "Personal de obra"), ("/Obras", "Obras", "Obras y asignaciones"),
-                ("/Acceso/Clave", "Contraseña", "Cambiar contraseña"), ("/Novedades", "Novedades", "Novedades y correcciones"),
-                ("/Usuarios", "Usuarios", "Cuentas y roles"), ("/Historial", "Historial", "Consultar asistencia"),
-                ("/MiQR", "Mi QR", "Ver y descargar mi credencial") })
+        <h2>Opciones</h2>
+        <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))">
+            @foreach (var o in Menu.De(Model.Actor).Where(o => o.Ruta != "/"))
             {
-                if (SCA.Presentacion.Utilidades.Permisos.Puede(Model.PantallasSesion, ruta))
-                {
-                    <a class="cu" href="@ruta"><b>@nombre</b><small>@detalle</small></a>
-                }
+                <a class="cu" href="@o.Ruta"><b>@o.Nombre</b><small>@o.Detalle</small></a>
             }
         </div>
     </div>
+    @if (Model.Puntajes.Count > 0)
+    {
+        <div class="card">
+            <h2>@(Model.SoloPropio ? "Mis puntos" : "Puntos de los colaboradores")</h2>
+            <p class="meta">Cada marcación suma puntos. Llegar sin atraso y completar la jornada suma más. Los puntos no afectan la nómina.</p>
+            @foreach (var r in Model.Puntajes)
+            {
+                <div class="xp">
+                    <div class="xp-row"><b>@r.Nombres</b><span>@r.Nivel · @r.Puntos pts</span></div>
+                    <div class="bar"><i style="width:@(IndexModel.Porcentaje(r.Puntos))%"></i></div>
+                </div>
+            }
+        </div>
+    }
 </div>

@@ -12,7 +12,7 @@ interface IObservadorCheckIn <<Observer>> {
 }
 class ControlAsistencia <<ConcreteSubject>> {
   - observadores : List<IObservadorCheckIn>
-  + RegistrarConQR(token)
+  + MarcarConQR(actor, idObra, token, envio)
 }
 class EventoCheckIn {
   + Numero : int

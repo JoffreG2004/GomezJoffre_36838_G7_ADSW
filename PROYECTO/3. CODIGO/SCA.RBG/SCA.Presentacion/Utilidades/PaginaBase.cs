@@ -1,54 +1,72 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using SCA.Logica;
 using SCA.Logica.Fachada;
 
 namespace SCA.Presentacion.Utilidades;
 
 /// <summary>
-/// Base de todas las pantallas. Guarda la fachada del sistema
-/// y el mensaje que se muestra después de cada operación.
+/// Base de todas las pantallas. Tiene la fachada, el actor de la sesión y el manejo común de los resultados:
+/// mensaje de éxito, error conservando lo escrito y confirmación con valores anteriores y nuevos.
 /// </summary>
 public abstract class PaginaBase : PageModel
 {
     protected readonly FachadaSCA fachada;
-
     protected PaginaBase(FachadaSCA fachada) => this.fachada = fachada;
 
     public FachadaSCA Fachada => fachada;
+    public Actor Actor => (Actor)HttpContext.Items["Actor"]!;
 
     [TempData] public string? Mensaje { get; set; }
-    [TempData] public bool MensajeOk { get; set; }
 
-    // Datos de la sesión iniciada
-    public string? RolSesion => HttpContext.Session.GetString("Rol");          // nombre, para mostrar
-    public string? IdRolSesion => HttpContext.Session.GetString("IdRol");      // Id, para reglas por actor
-    public string? PantallasSesion => HttpContext.Session.GetString("Pantallas");   // permisos del rol (RF-08.04)
-    public string IdPersonalSesion => HttpContext.Session.GetString("IdPersonal") ?? "";
-    public bool EsColaborador => IdRolSesion == Permisos.Colaborador;
+    /// <summary>Por qué no se guardó. Se muestra arriba del formulario, que conserva lo escrito.</summary>
+    public string? Error { get; protected set; }
+
+    /// <summary>Cambios que esperan confirmación. Mientras exista, todavía no se guardó nada.</summary>
+    public (string Texto, List<Cambio> Cambios)? PorConfirmar { get; private set; }
+
+    /// <summary>Permisos que abren la pantalla: basta con uno. Vacío = cualquier cuenta con sesión.</summary>
+    protected virtual string[] Requiere => Array.Empty<string>();
+
+    /// <summary>Carga las listas de la pantalla. Se llama al abrirla y cuando hay que volver a mostrarla.</summary>
+    protected virtual void Cargar() { }
+
+    public void OnGet() => Cargar();
 
     /// <summary>Dirección del sitio, para armar los enlaces que se envían por correo.</summary>
     protected string UrlBase => $"{Request.Scheme}://{Request.Host}";
 
-    /// <summary>Antes de cada pedido revisa que el rol de la sesión tenga permiso para esta pantalla.</summary>
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext contexto)
     {
-        if (!Permisos.Puede(PantallasSesion, Request.Path.Value ?? "/"))
-        {
-            TempData["Mensaje"] = "Tu rol (" + RolSesion + ") no tiene permiso para abrir esa pantalla.";
-            TempData["MensajeOk"] = false;
-            contexto.Result = Redirect("/");
-        }
+        if (Requiere.Length > 0 && !Requiere.Any(Actor.Puede))
+            contexto.Result = Redirect("/?sinPermiso=1");      // la lógica vuelve a revisarlo en cada operación
     }
 
-    // Lee un número con punto decimal (como lo envía el navegador), sin importar el idioma de Windows.
-    protected static double Numero(string? texto) =>
-        double.TryParse(texto, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : 0;
-
-    protected IActionResult Avisar(bool exito, string mensaje)
+    /// <summary>Termina una operación: confirma, muestra el error o vuelve a la pantalla con el mensaje.</summary>
+    protected IActionResult Terminar<T>(Resultado<T> r, string? volver = null)
     {
-        Mensaje = mensaje;
-        MensajeOk = exito;
-        return RedirectToPage();
+        if (r.Exito)
+        {
+            Mensaje = r.Mensaje;
+            return Redirect(volver ?? Request.Path);
+        }
+        if (r.PideConfirmacion) PorConfirmar = (r.Mensaje, r.Cambios); else Error = r.Mensaje;
+        Cargar();
+        return Page();
     }
+
+    /// <summary>Descarga un archivo o, si no se pudo generar, muestra el motivo.</summary>
+    protected IActionResult Descargar(Resultado<SCA.Logica.Controles.ArchivoGenerado> r)
+    {
+        if (r.Dato is { } a) return File(a.Contenido, a.TipoMime, a.Nombre);
+        Error = r.Mensaje;
+        Cargar();
+        return Page();
+    }
+
+    /// <summary>Valor de un campo: lo que la persona escribió si ese formulario no se guardó, o el valor actual.</summary>
+    public string Campo(string manejador, string nombre, string? actual = "") =>
+        Request.HasFormContentType && string.Equals(Request.Query["handler"], manejador, StringComparison.OrdinalIgnoreCase) && Request.Form.TryGetValue(nombre, out var valor)
+            ? valor.ToString() : actual ?? "";
 }

@@ -5,7 +5,6 @@ skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
 skinparam packageStyle rectangle
 hide empty members
-
 package "SCA.Datos.Entidades" #E8F5E9 {
   interface IEntidad {
     + Id : string
@@ -13,123 +12,238 @@ package "SCA.Datos.Entidades" #E8F5E9 {
   class PersonalObra {
     + Id : string
     + Nombres : string
-    + Documento : string
+    + Apellidos : string
     + TipoPersonal : string
-    + Funcion : string
+    + TipoDocumento : string
+    + Documento : string
+    + PaisDocumento : string
+    + Telefono : string
+    + Cargo : string
     + Estado : string
   }
   class Obra {
     + Id : string
-    + Nombre : string
-    + Ubicacion : string
-    + HoraEntrada : string
+    + FechaInicio : DateTime
     + Estado : string
+    + FechaFinalizacion : DateTime?
+  }
+  class ConfiguracionObra {
+    + Id : string
+    + IdObra : string
+    + Version : int
+    + Nombre : string
+    + Direccion : string
+    + FechaFin : DateTime
     + Latitud : double
     + Longitud : double
+    + Radio : double
+    + VigenteDesde : DateTime
+    + VigenteHasta : DateTime?
+    + Motivo : string
+    + IdResponsable : string
+  }
+  class HorarioObra {
+    + Id : string
+    + IdHorario : string
+    + Version : int
+    + IdObra : string
+    + Dias : string
+    + HoraInicio : string
+    + HoraSalidaDescanso : string
+    + HoraRegresoDescanso : string
+    + HoraFin : string
+    + FinalizaDiaSiguiente : bool
+    + VigenteDesde : DateTime
+    + VigenteHasta : DateTime?
+    + Motivo : string
+    + IdResponsable : string
   }
   class AsignacionObra {
     + Id : string
     + IdPersonal : string
     + IdObra : string
+    + Funcion : string
     + FechaInicio : DateTime
-    + Estado : string
+    + FechaFin : DateTime?
+    + FechaCierre : DateTime?
+    + Motivo : string
   }
   class CodigoQR {
     + Id : string
     + IdPersonal : string
     + Token : string
-    + FechaGeneracion : DateTime
     + Estado : string
+    + FechaGeneracion : DateTime
+    + IdResponsable : string
+    + FechaDesactivacion : DateTime?
+    + MotivoDesactivacion : string
+    + IdResponsableDesactivacion : string
+  }
+  class Jornada {
+    + Id : string
+    + IdPersonal : string
+    + IdObra : string
+    + IdAsignacion : string
+    + IdVersionHorario : string
+    + IdConfiguracion : string
+    + Fecha : DateTime
+    + Estado : string
+    + MinutosAtraso : int
+    + DescuentoAtraso : int
+    + SalidaDescansoAnticipada : int
+    + RegresoTardio : int
+    + SalidaAnticipada : int
+    + MinutosNomina : int?
+    + MinutosFueraHorario : int
+    + EstadoAdicionales : string
+    + MinutosAdicionales : int
+    + ObservacionAdicionales : string
   }
   class MarcacionAsistencia {
     + Id : string
+    + IdJornada : string
     + IdPersonal : string
     + IdObra : string
     + Tipo : string
     + FechaHora : DateTime
     + Modalidad : string
+    + Estado : string
+    + Origen : string
+    + IdResponsable : string
+    + FechaRegistro : DateTime
+    + ResultadoUbicacion : string
+    + Latitud : double?
+    + Longitud : double?
+    + Precision : double?
+    + FechaUbicacion : DateTime?
+    + IdMarcacionOriginal : string
+    + IdNovedad : string
     + Puntos : int
   }
   class Novedad {
     + Id : string
-    + IdPersonal : string
+    + Clase : string
     + Tipo : string
-    + Descripcion : string
-    + Fecha : DateTime
+    + IdPersonal : string
+    + IdObra : string
+    + IdJornada : string
+    + FechaJornada : DateTime
+    + Justificacion : string
     + Estado : string
+    + FechaRegistro : DateTime
+    + IdResponsable : string
+    + IdMarcacion : string
+    + TipoMarcacion : string
+    + FechaHoraPropuesta : DateTime?
+    + ModalidadPropuesta : string
+    + LatitudPropuesta : double?
+    + LongitudPropuesta : double?
+    + Observacion : string
+    + FechaDecision : DateTime?
+    + IdDecisor : string
+  }
+  class Evidencia {
+    + Id : string
+    + IdNovedad : string
+    + Nombre : string
+    + TipoMime : string
+    + Bytes : int
   }
   class CuentaUsuario {
     + Id : string
     + Correo : string
-    + ClaveHash : string
-    + Rol : string
-    + IdPersonal : string
     + Estado : string
+    + IdRol : string
+    + IdPersonal : string
+    + Nombres : string
+    + Apellidos : string
+    + TipoDocumento : string
+    + Documento : string
+    + PaisDocumento : string
+    + Telefono : string
+    + Cargo : string
+    + ClaveHash : string
+    + Token : string
+    + TokenVence : DateTime?
+    + IntentosFallidos : int
+    + BloqueadaHasta : DateTime?
+    + VersionSesion : int
   }
   class Rol {
     + Id : string
     + Nombre : string
     + Descripcion : string
     + Estado : string
+    + Permisos : string
+    + FechaCreacion : DateTime
+    + IdResponsable : string
+    + MotivoDesactivacion : string
   }
-  IEntidad <|.. PersonalObra
-  IEntidad <|.. Obra
-  IEntidad <|.. AsignacionObra
-  IEntidad <|.. CodigoQR
-  IEntidad <|.. MarcacionAsistencia
-  IEntidad <|.. Novedad
-  IEntidad <|.. CuentaUsuario
-  IEntidad <|.. Rol
-
-  PersonalObra "1" -- "0..*" AsignacionObra
-  Obra "1" -- "0..*" AsignacionObra
-  PersonalObra "1" -- "0..*" CodigoQR
-  PersonalObra "1" -- "0..*" MarcacionAsistencia
-  Obra "1" -- "0..*" MarcacionAsistencia
-  PersonalObra "1" -- "0..*" Novedad
-  Rol "1" -- "0..*" CuentaUsuario
-  PersonalObra "0..1" -- "0..*" CuentaUsuario
+  class EventoBitacora {
+    + Id : string
+    + FechaHora : string
+    + IdResponsable : string
+    + Responsable : string
+    + Titular : string
+    + Accion : string
+    + Resultado : string
+    + ValorAnterior : string
+    + ValorNuevo : string
+    + Detalle : string
+  }
 }
-
-package "SCA.Datos.Repositorios" #DCEFDC {
+package "SCA.Datos.Repositorios" #DCEDC8 {
   interface "IRepositorio<T>" as IRepositorio <<Implementor>> {
-    + Origen : string
-    + Agregar(entidad : T)
+    + Agregar(entidad)
     + Listar() : List<T>
-    + BuscarPorId(id : string) : T
-    + Actualizar(entidad : T)
+    + BuscarPorId(id) : T
+    + Actualizar(entidad)
   }
-  class "RepositorioMemoria<T>" as RepositorioMemoria <<ConcreteImplementor>> {
+  class "RepositorioMemoria<T>" as Mem <<ConcreteImplementor>> {
     - datos : List<T>
-    + RepositorioMemoria(datosIniciales)
   }
-  class "RepositorioExcel<T>" as RepositorioExcel <<ConcreteImplementor>> {
+  class "RepositorioExcel<T>" as Xls <<ConcreteImplementor>> {
     - rutaArchivo : string
-    - hoja : string
-    - datos : List<T>
-    - CargarDesdeExcel() : List<T>
-    - GuardarEnExcel()
   }
-  class "RepositorioSqlServer<T>" as RepositorioSqlServer <<ConcreteImplementor>> {
+  class "RepositorioSqlServer<T>" as Sql <<ConcreteImplementor>> {
     - cadenaConexion : string
-    - tabla : string
-    - Ejecutar(sql, entidad)
-    - Consultar(sql, id) : List<T>
   }
-  IRepositorio <|.. RepositorioMemoria
-  IRepositorio <|.. RepositorioExcel
-  IRepositorio <|.. RepositorioSqlServer
 }
-
-class DatosIniciales <<static>> {
-  + ClaveDemo : string
-  + Hash(texto) : string
-  + De<T>() : IEnumerable<T>
+package "SCA.Datos" #F1F8E9 {
+  class ConexionDatos <<arma el puente>> {
+    + Tipo : string
+    + Crear<T>() : IRepositorio<T>
+  }
+  class BaseDatosSql <<static>> {
+    + Preparar(cadena, script)
+  }
+  class DatosIniciales <<static>>
 }
-class BaseDatosSql <<static>> {
-  + Preparar(cadenaConexion, rutaScript)
-}
-RepositorioMemoria ..> DatosIniciales : datos de prueba
-RepositorioSqlServer ..> BaseDatosSql : la base se crea\nantes de usarlo
-IRepositorio ..> IEntidad : T : IEntidad
+IEntidad <|.. PersonalObra
+IEntidad <|.. Obra
+IEntidad <|.. ConfiguracionObra
+IEntidad <|.. HorarioObra
+IEntidad <|.. AsignacionObra
+IEntidad <|.. CodigoQR
+IEntidad <|.. Jornada
+IEntidad <|.. MarcacionAsistencia
+IEntidad <|.. Novedad
+IEntidad <|.. Evidencia
+IEntidad <|.. CuentaUsuario
+IEntidad <|.. Rol
+IEntidad <|.. EventoBitacora
+PersonalObra "1" <-- "*" AsignacionObra
+Obra "1" <-- "*" AsignacionObra
+Obra "1" <-- "*" ConfiguracionObra
+Obra "1" <-- "*" HorarioObra
+PersonalObra "1" <-- "*" CodigoQR
+PersonalObra "1" <-- "*" Jornada
+Jornada "1" <-- "0..4" MarcacionAsistencia : marcaciones válidas
+Novedad "1" <-- "0..3" Evidencia
+Rol "1" <-- "*" CuentaUsuario
+IRepositorio <|.. Mem
+IRepositorio <|.. Xls
+IRepositorio <|.. Sql
+ConexionDatos ..> IRepositorio : crea
+ConexionDatos ..> BaseDatosSql
 @enduml

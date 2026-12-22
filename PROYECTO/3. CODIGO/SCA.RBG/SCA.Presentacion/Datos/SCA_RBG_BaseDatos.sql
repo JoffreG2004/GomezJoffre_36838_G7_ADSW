@@ -1,137 +1,215 @@
 -- =====================================================================
 -- SCA RBG - Base de datos SQL Server
--- Crea las 8 tablas del sistema (una por entidad) y carga los datos de prueba.
+-- Crea las 13 tablas del sistema (una por entidad). Los tamaños de los campos
+-- son los del diccionario de datos del SRS (ANX-DATOS).
 -- La aplicación ejecuta este script sola la primera vez que se usa
--- "Repositorio": "SqlServer" y la base SCA_RBG todavía no tiene tablas.
+-- "Repositorio": "SqlServer", y después carga los datos de prueba.
 -- También se puede ejecutar a mano en SQL Server Management Studio.
+-- Un campo NULL significa "sin valor".
 -- =====================================================================
 
--- ---------- Tablas ----------
 CREATE TABLE PersonalObra (
-    Id            NVARCHAR(20)  NOT NULL PRIMARY KEY,
-    Nombres       NVARCHAR(100) NOT NULL,
-    Documento     NVARCHAR(20)  NOT NULL UNIQUE,
-    TipoPersonal  NVARCHAR(20)  NOT NULL,          -- Colaborador o Supervisor
-    Funcion       NVARCHAR(60)  NOT NULL,
-    Estado        NVARCHAR(10)  NOT NULL           -- Activo o Inactivo
-);
-
-CREATE TABLE Obra (
-    Id           NVARCHAR(20)  NOT NULL PRIMARY KEY,
-    Nombre       NVARCHAR(100) NOT NULL,
-    Ubicacion    NVARCHAR(100) NOT NULL,
-    HoraEntrada  NVARCHAR(5)   NOT NULL,           -- HH:mm
-    Estado       NVARCHAR(12)  NOT NULL,           -- Activa o Finalizada
-    Latitud      FLOAT         NOT NULL,           -- ubicación de la obra para marcar por ubicación
-    Longitud     FLOAT         NOT NULL,
-    HoraAnterior NVARCHAR(5)   NOT NULL,           -- horario que rige antes de HorarioDesde
-    HorarioDesde DATETIME2     NOT NULL            -- desde qué día rige HoraEntrada
-);
-
-CREATE TABLE AsignacionObra (
-    Id           NVARCHAR(20) NOT NULL PRIMARY KEY,
-    IdPersonal   NVARCHAR(20) NOT NULL REFERENCES PersonalObra(Id),
-    IdObra       NVARCHAR(20) NOT NULL REFERENCES Obra(Id),
-    FechaInicio  DATETIME2    NOT NULL,
-    Estado       NVARCHAR(10) NOT NULL,            -- Vigente o Retirada
-    FechaRetiro  DATETIME2    NOT NULL,            -- último día en la obra
-    Motivo       NVARCHAR(200) NOT NULL            -- motivo del retiro o de la reasignación
-);
-
-CREATE TABLE CodigoQR (
-    Id               NVARCHAR(20) NOT NULL PRIMARY KEY,
-    IdPersonal       NVARCHAR(20) NOT NULL REFERENCES PersonalObra(Id),
-    Token            NVARCHAR(40) NOT NULL UNIQUE,
-    FechaGeneracion  DATETIME2    NOT NULL,
-    Estado           NVARCHAR(10) NOT NULL         -- Activo o Inactivo
-);
-
-CREATE TABLE MarcacionAsistencia (
-    Id          NVARCHAR(20) NOT NULL PRIMARY KEY,
-    IdPersonal  NVARCHAR(20) NOT NULL REFERENCES PersonalObra(Id),
-    IdObra      NVARCHAR(20) NOT NULL REFERENCES Obra(Id),
-    Tipo        NVARCHAR(30) NOT NULL,             -- Entrada, Inicio de descanso, Fin de descanso, Salida
-    FechaHora   DATETIME2    NOT NULL,
-    Modalidad   NVARCHAR(20) NOT NULL,             -- QR, Ubicación, Supervisor o Corrección
-    Puntos      INT          NOT NULL,
-    Observacion NVARCHAR(300) NOT NULL             -- corrección aprobada con una novedad
-);
-
-CREATE TABLE Novedad (
-    Id           NVARCHAR(20)  NOT NULL PRIMARY KEY,
-    IdPersonal   NVARCHAR(20)  NOT NULL REFERENCES PersonalObra(Id),
-    Tipo         NVARCHAR(20)  NOT NULL,           -- Novedad, Corrección o Marcación omitida
-    Descripcion  NVARCHAR(500) NOT NULL,
-    Fecha        DATETIME2     NOT NULL,
-    Estado       NVARCHAR(12)  NOT NULL,           -- Pendiente, Aprobada o Rechazada
-    IdMarcacion  NVARCHAR(20)  NOT NULL,           -- marcación que se corrige
-    TipoMarcacion NVARCHAR(30) NOT NULL,           -- marcación omitida que se pide agregar
-    FechaHoraPropuesta DATETIME2 NOT NULL,         -- hora correcta que se pide
-    Observacion  NVARCHAR(300) NOT NULL            -- observación del Gerente al decidir
+    Id             NVARCHAR(40)  NOT NULL PRIMARY KEY,            -- PER- + UUIDv4
+    Nombres        NVARCHAR(60)  NOT NULL,
+    Apellidos      NVARCHAR(60)  NOT NULL,
+    TipoPersonal   NVARCHAR(11)  NOT NULL CHECK (TipoPersonal IN ('Colaborador', 'Supervisor')),
+    TipoDocumento  NVARCHAR(40)  NOT NULL,
+    Documento      NVARCHAR(20)  NOT NULL,
+    PaisDocumento  NVARCHAR(2)   NOT NULL,
+    Telefono       NVARCHAR(16)  NOT NULL,
+    Cargo          NVARCHAR(80)  NOT NULL,
+    Estado         NVARCHAR(8)   NOT NULL CHECK (Estado IN ('Activo', 'Inactivo')),
+    UNIQUE (TipoDocumento, PaisDocumento, Documento)
 );
 
 CREATE TABLE Rol (
-    Id           NVARCHAR(20)  NOT NULL PRIMARY KEY,
-    Nombre       NVARCHAR(50)  NOT NULL UNIQUE,
-    Descripcion  NVARCHAR(200) NOT NULL,
-    Estado       NVARCHAR(10)  NOT NULL,           -- Activo o Inactivo
-    Motivo       NVARCHAR(200) NOT NULL,           -- motivo de la desactivación
-    Pantallas    NVARCHAR(300) NOT NULL            -- permisos: pantallas que puede abrir, separadas por coma
+    Id                   NVARCHAR(36)   NOT NULL PRIMARY KEY,
+    Nombre               NVARCHAR(50)   NOT NULL,
+    Descripcion          NVARCHAR(250)  NOT NULL,
+    Estado               NVARCHAR(8)    NOT NULL CHECK (Estado IN ('Activo', 'Inactivo')),
+    Permisos             NVARCHAR(2000) NULL,                     -- claves Módulo.Acción separadas por coma
+    FechaCreacion        DATETIME2      NOT NULL,
+    IdResponsable        NVARCHAR(36)   NULL,
+    MotivoDesactivacion  NVARCHAR(250)  NULL
 );
 
 CREATE TABLE CuentaUsuario (
-    Id          NVARCHAR(20)  NOT NULL PRIMARY KEY,
-    Correo      NVARCHAR(100) NOT NULL UNIQUE,
-    ClaveHash   NVARCHAR(64)  NOT NULL,            -- SHA-256, nunca la contraseña en texto (vacío si está Pendiente)
-    Rol         NVARCHAR(50)  NOT NULL REFERENCES Rol(Nombre) ON UPDATE CASCADE,  -- si el rol cambia de nombre, la cuenta lo sigue
-    IdPersonal  NVARCHAR(20)  NOT NULL,            -- vacío en cuentas administrativas
-    Estado      NVARCHAR(10)  NOT NULL,            -- Pendiente, Activa o Inactiva
-    Titular     NVARCHAR(100) NOT NULL,            -- titular de una cuenta administrativa
-    Token       NVARCHAR(64)  NOT NULL,            -- enlace de activación o recuperación
-    TokenVence  DATETIME2     NOT NULL
+    Id                NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    Correo            NVARCHAR(254) NOT NULL UNIQUE,
+    Estado            NVARCHAR(24)  NOT NULL CHECK (Estado IN (N'Pendiente de activación', 'Activa', 'Inactiva')),
+    IdRol             NVARCHAR(36)  NULL REFERENCES Rol(Id),
+    IdPersonal        NVARCHAR(40)  NULL REFERENCES PersonalObra(Id),   -- NULL en titulares administrativos
+    Nombres           NVARCHAR(60)  NULL,
+    Apellidos         NVARCHAR(60)  NULL,
+    TipoDocumento     NVARCHAR(40)  NULL,
+    Documento         NVARCHAR(20)  NULL,
+    PaisDocumento     NVARCHAR(2)   NULL,
+    Telefono          NVARCHAR(16)  NULL,
+    Cargo             NVARCHAR(80)  NULL,
+    ClaveHash         NVARCHAR(200) NULL,                         -- Argon2id, nunca la contraseña en texto
+    Token             NVARCHAR(64)  NULL,                         -- enlace de activación o recuperación
+    TokenVence        DATETIME2     NULL,
+    IntentosFallidos  INT           NOT NULL,
+    BloqueadaHasta    DATETIME2     NULL,
+    VersionSesion     INT           NOT NULL
+);
+CREATE UNIQUE INDEX UnaCuentaPorPersona ON CuentaUsuario(IdPersonal) WHERE IdPersonal IS NOT NULL;
+
+CREATE TABLE Obra (
+    Id                 NVARCHAR(36) NOT NULL PRIMARY KEY,
+    FechaInicio        DATETIME2    NOT NULL,
+    Estado             NVARCHAR(10) NOT NULL CHECK (Estado IN ('Activa', 'Finalizada')),
+    FechaFinalizacion  DATETIME2    NULL
+);
+
+CREATE TABLE ConfiguracionObra (                                  -- versiones de los datos y del perímetro
+    Id             NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    IdObra         NVARCHAR(36)  NOT NULL REFERENCES Obra(Id),
+    Version        INT           NOT NULL,
+    Nombre         NVARCHAR(120) NOT NULL,
+    Direccion      NVARCHAR(250) NOT NULL,
+    FechaFin       DATETIME2     NOT NULL,
+    Latitud        FLOAT         NOT NULL CHECK (Latitud BETWEEN -90 AND 90),
+    Longitud       FLOAT         NOT NULL CHECK (Longitud BETWEEN -180 AND 180),
+    Radio          FLOAT         NOT NULL CHECK (Radio BETWEEN 1 AND 5000),
+    VigenteDesde   DATETIME2     NOT NULL,
+    VigenteHasta   DATETIME2     NULL,
+    Motivo         NVARCHAR(250) NOT NULL,
+    IdResponsable  NVARCHAR(36)  NOT NULL,
+    UNIQUE (IdObra, Version)
+);
+
+CREATE TABLE HorarioObra (                                        -- versiones de los horarios
+    Id                    NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    IdHorario             NVARCHAR(36)  NOT NULL,                 -- el mismo en todas sus versiones
+    Version               INT           NOT NULL,
+    IdObra                NVARCHAR(36)  NOT NULL REFERENCES Obra(Id),
+    Dias                  NVARCHAR(70)  NOT NULL,
+    HoraInicio            NVARCHAR(5)   NOT NULL,                 -- HH:mm
+    HoraSalidaDescanso    NVARCHAR(5)   NOT NULL,
+    HoraRegresoDescanso   NVARCHAR(5)   NOT NULL,
+    HoraFin               NVARCHAR(5)   NOT NULL,
+    FinalizaDiaSiguiente  BIT           NOT NULL,
+    VigenteDesde          DATETIME2     NOT NULL,
+    VigenteHasta          DATETIME2     NULL,
+    Motivo                NVARCHAR(250) NOT NULL,
+    IdResponsable         NVARCHAR(36)  NOT NULL,
+    UNIQUE (IdHorario, Version)
+);
+
+CREATE TABLE AsignacionObra (
+    Id           NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    IdPersonal   NVARCHAR(40)  NOT NULL REFERENCES PersonalObra(Id),
+    IdObra       NVARCHAR(36)  NOT NULL REFERENCES Obra(Id),
+    Funcion      NVARCHAR(100) NOT NULL,
+    FechaInicio  DATETIME2     NOT NULL,
+    FechaFin     DATETIME2     NULL,
+    FechaCierre  DATETIME2     NULL,
+    Motivo       NVARCHAR(250) NULL
+);
+
+CREATE TABLE CodigoQR (
+    Id                         NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    IdPersonal                 NVARCHAR(40)  NOT NULL REFERENCES PersonalObra(Id),
+    Token                      NVARCHAR(40)  NOT NULL UNIQUE,     -- RBG-SCA- + 32 hexadecimales
+    Estado                     NVARCHAR(8)   NOT NULL CHECK (Estado IN ('Activo', 'Inactivo')),
+    FechaGeneracion            DATETIME2     NOT NULL,
+    IdResponsable              NVARCHAR(36)  NOT NULL,
+    FechaDesactivacion         DATETIME2     NULL,
+    MotivoDesactivacion        NVARCHAR(250) NULL,
+    IdResponsableDesactivacion NVARCHAR(36)  NULL
+);
+CREATE UNIQUE INDEX UnQRActivoPorPersona ON CodigoQR(IdPersonal) WHERE Estado = 'Activo';
+
+CREATE TABLE Jornada (
+    Id                        NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    IdPersonal                NVARCHAR(40)  NOT NULL REFERENCES PersonalObra(Id),
+    IdObra                    NVARCHAR(36)  NOT NULL REFERENCES Obra(Id),
+    IdAsignacion              NVARCHAR(36)  NOT NULL REFERENCES AsignacionObra(Id),
+    IdVersionHorario          NVARCHAR(36)  NOT NULL REFERENCES HorarioObra(Id),
+    IdConfiguracion           NVARCHAR(36)  NOT NULL REFERENCES ConfiguracionObra(Id),
+    Fecha                     DATETIME2     NOT NULL,
+    Estado                    NVARCHAR(20)  NOT NULL CHECK (Estado IN ('En curso', 'En descanso', 'Reanudada', 'Cerrada', 'Cerrada incompleta')),
+    MinutosAtraso             INT           NOT NULL,             -- componentes del cálculo, en minutos
+    DescuentoAtraso           INT           NOT NULL,
+    SalidaDescansoAnticipada  INT           NOT NULL,
+    RegresoTardio             INT           NOT NULL,
+    SalidaAnticipada          INT           NOT NULL,
+    MinutosNomina             INT           NULL,                 -- NULL mientras no esté completa
+    MinutosFueraHorario       INT           NOT NULL,
+    EstadoAdicionales         NVARCHAR(10)  NULL,
+    MinutosAdicionales        INT           NOT NULL,             -- solo los aprobados
+    ObservacionAdicionales    NVARCHAR(500) NULL
+);
+
+CREATE TABLE Novedad (                                            -- novedades y solicitudes de corrección
+    Id                  NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    Clase               NVARCHAR(10)  NOT NULL CHECK (Clase IN ('Novedad', N'Corrección')),
+    Tipo                NVARCHAR(30)  NOT NULL,
+    IdPersonal          NVARCHAR(40)  NOT NULL REFERENCES PersonalObra(Id),
+    IdObra              NVARCHAR(36)  NOT NULL REFERENCES Obra(Id),
+    IdJornada           NVARCHAR(36)  NULL REFERENCES Jornada(Id),
+    FechaJornada        DATETIME2     NOT NULL,
+    Justificacion       NVARCHAR(500) NOT NULL,
+    Estado              NVARCHAR(10)  NOT NULL CHECK (Estado IN ('Pendiente', 'Aprobada', 'Rechazada')),
+    FechaRegistro       DATETIME2     NOT NULL,
+    IdResponsable       NVARCHAR(36)  NOT NULL,
+    IdMarcacion         NVARCHAR(36)  NULL,                       -- cambio propuesto
+    TipoMarcacion       NVARCHAR(30)  NULL,
+    FechaHoraPropuesta  DATETIME2     NULL,
+    ModalidadPropuesta  NVARCHAR(40)  NULL,
+    LatitudPropuesta    FLOAT         NULL,
+    LongitudPropuesta   FLOAT         NULL,
+    Observacion         NVARCHAR(500) NULL,                       -- decisión
+    FechaDecision       DATETIME2     NULL,
+    IdDecisor           NVARCHAR(36)  NULL
+);
+
+CREATE TABLE MarcacionAsistencia (
+    Id                   NVARCHAR(36) NOT NULL PRIMARY KEY,
+    IdJornada            NVARCHAR(36) NOT NULL REFERENCES Jornada(Id),
+    IdPersonal           NVARCHAR(40) NOT NULL REFERENCES PersonalObra(Id),
+    IdObra               NVARCHAR(36) NOT NULL REFERENCES Obra(Id),
+    Tipo                 NVARCHAR(30) NOT NULL CHECK (Tipo IN ('Entrada', 'Salida al descanso', 'Regreso del descanso', 'Salida final')),
+    FechaHora            DATETIME2    NOT NULL,
+    Modalidad            NVARCHAR(40) NOT NULL,
+    Estado               NVARCHAR(12) NOT NULL,                   -- Registrada, Sincronizada o Ajustada
+    Origen               NVARCHAR(12) NOT NULL,                   -- En línea, Sin conexión o Corrección
+    IdResponsable        NVARCHAR(36) NOT NULL,
+    FechaRegistro        DATETIME2    NOT NULL,
+    ResultadoUbicacion   NVARCHAR(30) NULL,
+    Latitud              FLOAT        NULL,
+    Longitud             FLOAT        NULL,
+    [Precision]          FLOAT        NULL,
+    FechaUbicacion       DATETIME2    NULL,
+    IdMarcacionOriginal  NVARCHAR(36) NULL REFERENCES MarcacionAsistencia(Id),
+    IdNovedad            NVARCHAR(36) NULL REFERENCES Novedad(Id),
+    Puntos               INT          NOT NULL
+);
+
+CREATE TABLE Evidencia (                                          -- el archivo está en la carpeta Evidencias
+    Id         NVARCHAR(36)  NOT NULL PRIMARY KEY,
+    IdNovedad  NVARCHAR(36)  NOT NULL REFERENCES Novedad(Id),
+    Nombre     NVARCHAR(120) NOT NULL,
+    TipoMime   NVARCHAR(20)  NOT NULL,
+    Bytes      INT           NOT NULL CHECK (Bytes <= 10485760)   -- 10 MB
+);
+
+CREATE TABLE EventoBitacora (
+    Id             NVARCHAR(36)   NOT NULL PRIMARY KEY,
+    FechaHora      NVARCHAR(25)   NOT NULL,                       -- ISO 8601 con zona
+    IdResponsable  NVARCHAR(36)   NULL,
+    Responsable    NVARCHAR(254)  NOT NULL,
+    Titular        NVARCHAR(300)  NULL,
+    Accion         NVARCHAR(80)   NOT NULL,
+    Resultado      NVARCHAR(10)   NOT NULL CHECK (Resultado IN ('Correcto', 'Rechazado')),
+    ValorAnterior  NVARCHAR(MAX)  NULL,
+    ValorNuevo     NVARCHAR(MAX)  NULL,
+    Detalle        NVARCHAR(1000) NULL
 );
 GO
 
--- ---------- Datos de prueba ----------
--- Son los mismos del ArrayList, más Andrea Villacís, que solo existe en la base de datos.
--- Así en la exposición se nota de dónde salen los datos.
-INSERT INTO PersonalObra VALUES
- ('PER-001', N'Carlos Andrade',  '1712345678', 'Colaborador', N'Albañilería',          'Activo'),
- ('PER-002', N'María Torres',    '1723456789', 'Supervisor',  N'Supervisión de obra',  'Activo'),
- ('PER-003', N'Luis Pérez',      '1734567890', 'Colaborador', N'Electricidad',         'Activo'),
- ('PER-004', N'Andrea Villacís', '1745678901', 'Colaborador', N'Pintura',              'Activo');
-
-INSERT INTO Obra VALUES
- ('OBR-001', N'Edificio Mirador, Bloque B', N'Quito, Cumbayá',  '07:00', 'Activa', -0.2016, -78.4300, '', '0001-01-01'),
- ('OBR-002', N'Galpón Industrial Sur',      N'Quito, Quitumbe', '08:00', 'Activa', -0.2930, -78.5470, '', '0001-01-01');
-
-INSERT INTO AsignacionObra VALUES
- ('ASG-001', 'PER-001', 'OBR-001', '2026-11-02', 'Vigente', '0001-01-01', ''),
- ('ASG-002', 'PER-002', 'OBR-001', '2026-11-02', 'Vigente', '0001-01-01', ''),
- ('ASG-003', 'PER-003', 'OBR-002', '2026-11-09', 'Vigente', '0001-01-01', ''),
- ('ASG-004', 'PER-004', 'OBR-001', '2026-12-01', 'Vigente', '0001-01-01', '');
-
-INSERT INTO CodigoQR VALUES
- ('QR-001', 'PER-001', 'RBG-QR-7F3A-21', '2026-11-02 09:00', 'Activo'),
- ('QR-002', 'PER-003', 'RBG-QR-2B9C-47', '2026-11-09 09:00', 'Activo'),
- ('QR-003', 'PER-004', 'RBG-QR-5D1E-88', '2026-12-01 09:00', 'Activo');
-
-INSERT INTO Novedad VALUES
- ('NOV-001', 'PER-003', N'Marcación omitida', N'Olvidé marcar la salida el viernes a las 17:00.', '2026-12-05 18:00', 'Pendiente', '', 'Salida', '2026-12-04 17:00', '');
-
-INSERT INTO Rol VALUES
- ('ROL-001', N'Gerente General',    N'Gestiona personal, usuarios, QR y aprueba novedades.', 'Activo', '', '/Asistencia,/Reportes,/CodigosQR,/Personal,/Obras,/Novedades,/Usuarios'),
- ('ROL-002', N'Jefe de Logística',  N'Gestiona obras y asignaciones.',                       'Activo', '', '/Obras'),
- ('ROL-003', N'Asistente contable', N'Genera reportes de horas.',                            'Activo', '', '/Reportes'),
- ('ROL-004', N'Supervisor de obra', N'Registra la asistencia con los QR y marca la suya por ubicación.', 'Activo', '', '/Asistencia,/Marcar,/Novedades'),
- ('ROL-005', N'Colaborador',        N'Consulta su asistencia, su QR y reporta novedades.',   'Activo', '', '/Marcar,/MiQR,/Novedades');
-
--- Contraseña de todas las cuentas: Rbg2026*  (guardada como SHA-256)
-INSERT INTO CuentaUsuario VALUES
- ('USR-001', 'gerente@rbg.com',          'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Gerente General',    '',        'Activa', N'Ramiro Bustos', '', '0001-01-01'),
- ('USR-002', 'logistica@rbg.com',        'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Jefe de Logística',  '',        'Activa', N'Paola Gualotuña', '', '0001-01-01'),
- ('USR-003', 'contable@rbg.com',         'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Asistente contable', '',        'Activa', N'Sofía Herrera', '', '0001-01-01'),
- ('USR-004', 'supervisor@rbg.com',       'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Supervisor de obra', 'PER-002', 'Activa', '', '', '0001-01-01'),
- ('USR-005', 'carlos.andrade@rbg.com',   'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Colaborador',        'PER-001', 'Activa', '', '', '0001-01-01'),
- ('USR-006', 'andrea.villacis@rbg.com',  'E9A918FBCDAD146D006B42055488A1E451A1ADE3F69EA300D2CB87F0BE44BF41', N'Colaborador',        'PER-004', 'Activa', '', '', '0001-01-01');
+-- La bitácora no se puede modificar ni borrar, ni siquiera desde la base de datos (RNF-15)
+CREATE TRIGGER BitacoraInmutable ON EventoBitacora INSTEAD OF UPDATE, DELETE AS
+    THROW 50001, N'La bitácora no se modifica ni se elimina.', 1;
 GO

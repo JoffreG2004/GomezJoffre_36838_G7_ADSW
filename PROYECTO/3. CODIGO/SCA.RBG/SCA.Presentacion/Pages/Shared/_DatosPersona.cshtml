@@ -1,0 +1,14 @@
+@model FormPersona
+@* Datos personales comunes: los usan Personal y las cuentas administrativas. *@
+@{ string V(string campo, string? actual) => Model.Pagina.Campo(Model.Manejador, "d." + campo, actual); var a = Model.Actual; string m = Model.Manejador; }
+<div class="campos">
+    <div><label for="@m-nombres">Nombres</label><input id="@m-nombres" name="d.Nombres" value="@V("Nombres", a.Nombres)" required maxlength="60" /></div>
+    <div><label for="@m-apellidos">Apellidos</label><input id="@m-apellidos" name="d.Apellidos" value="@V("Apellidos", a.Apellidos)" required maxlength="60" /></div>
+    <div><label for="@m-tipodoc">Tipo de documento</label>
+        <select id="@m-tipodoc" name="d.TipoDocumento">@{ string td = V("TipoDocumento", a.TipoDocumento); }@foreach (var t in Catalogos.TiposDocumento) { <option selected="@(t == td)">@t</option> }</select></div>
+    <div><label for="@m-documento">Número de documento</label><input id="@m-documento" name="d.Documento" value="@V("Documento", a.Documento)" required maxlength="20" /></div>
+    <div><label for="@m-pais">País del documento</label>
+        <select id="@m-pais" name="d.PaisDocumento">@{ string pais = V("PaisDocumento", a.PaisDocumento ?? "EC"); }@foreach (var (codigo, nombre) in Catalogos.Paises) { <option value="@codigo" selected="@(codigo == pais)">@nombre</option> }</select></div>
+    <div><label for="@m-telefono">Teléfono con código de país</label><input id="@m-telefono" name="d.Telefono" value="@V("Telefono", a.Telefono)" type="tel" required maxlength="16" placeholder="+593991234567" /></div>
+    <div><label for="@m-cargo">Cargo</label><input id="@m-cargo" name="d.Cargo" value="@V("Cargo", a.Cargo)" required maxlength="80" /></div>
+</div>

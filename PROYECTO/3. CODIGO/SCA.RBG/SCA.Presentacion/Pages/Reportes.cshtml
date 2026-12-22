@@ -1,21 +1,58 @@
 @page
 @model SCA.Presentacion.Pages.ReportesModel
-@{ ViewData["Title"] = "Reportes de horas"; }
-<h1>Reportes de horas</h1>
-<p class="sub">Horas trabajadas por persona en el periodo elegido, sin contar el descanso.</p>
-<form method="get" class="card" style="display:flex;gap:16px;align-items:end;flex-wrap:wrap">
-    <div><label for="desde">Desde</label><input id="desde" type="date" asp-for="Desde" /></div>
-    <div><label for="hasta">Hasta</label><input id="hasta" type="date" asp-for="Hasta" /></div>
-    <button type="submit">Generar</button>
-    <button type="submit" class="sec" name="handler" value="Exportar">Exportar a Excel</button>
+@{ ViewData["Title"] = "Reportes de horas"; var r = Model.Reporte; }
+<form method="get" class="card filtros">
+    <input type="hidden" name="handler" value="Generar" />
+    <div class="campos">
+        <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" required value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="hasta">Hasta (máximo 31 días)</label><input id="hasta" name="hasta" type="date" required value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="idPersonal">Persona</label>
+            <select id="idPersonal" name="idPersonal"><option value="">Todas</option>
+                @foreach (var p in Model.Fachada.PersonasFiltro(Model.Actor)) { <option value="@p.Id" selected="@(p.Id == Model.IdPersonal)">@p.NombreCompleto</option> }
+            </select></div>
+        <div><label for="tipo">Tipo de personal</label>
+            <select id="tipo" name="tipo"><option value="">Todos</option>
+                @foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Tipo)">@t</option> }
+            </select></div>
+        <div><label for="idObra">Obra</label>
+            <select id="idObra" name="idObra"><option value="">Todas</option>
+                @foreach (var o in Model.Fachada.ObrasFiltro(Model.Actor)) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }
+            </select></div>
+    </div>
+    <div class="acciones"><button type="submit">Generar reporte</button></div>
 </form>
-@if (Model.Error != null) { <div class="aviso bad">@Model.Error</div> }
-<table>
-    <thead><tr><th>Id</th><th>Nombres</th><th>Jornadas</th><th>Horas</th></tr></thead>
-    <tbody>
-        @foreach (var f in Model.Filas)
+@if (r != null)
+{
+    <div class="card">
+        <div class="encabezado">
+            <div>
+                <h2>Horas para nómina</h2>
+                <p class="meta">Periodo: @r.Periodo</p>
+                <p class="meta">Filtros: @r.Filtros</p>
+                <p class="meta">Responsable: @r.Responsable. Generado: @r.Generado.ToString("yyyy-MM-dd HH:mm")</p>
+            </div>
+            @if (r.Filas.Count > 0 && Model.Actor.Puede(Permisos.ExportarReporte))
+            {
+                <div class="acciones" style="margin:0">
+                    <a class="boton" href="?handler=Exportar&idReporte=@r.Id&formato=XLSX">Exportar a Excel</a>
+                    <a class="boton sec" href="?handler=Exportar&idReporte=@r.Id&formato=PDF">Exportar a PDF</a>
+                </div>
+            }
+        </div>
+        @if (r.Filas.Count == 0) { <p>No hay jornadas definitivas con esos filtros. Las jornadas incompletas o con solicitudes pendientes no se incluyen.</p> }
+        else
         {
-            <tr><td>@f.IdPersonal</td><td>@f.Nombres</td><td>@f.Jornadas</td><td>@f.Horas.ToString("0.00")</td></tr>
+            <table>
+                <thead><tr>@foreach (var c in SCA.Logica.Archivos.ExportadorReporte.Columnas) { <th>@c</th> }</tr></thead>
+                <tbody>
+                    @foreach (var x in r.Filas)
+                    {
+                        <tr><td>@x.Identificacion</td><td>@x.Persona</td><td>@x.TipoPersonal</td><td>@x.Cargo</td><td>@x.Obra</td>
+                            <td class="num">@x.HorasNomina.ToString("0.00", Reporte.Formato)</td><td class="num">@x.HorasAdicionales.ToString("0.00", Reporte.Formato)</td></tr>
+                    }
+                    <tr><td colspan="5"><b>Total</b></td><td class="num"><b>@r.TotalNomina.ToString("0.00", Reporte.Formato)</b></td><td class="num"><b>@r.TotalAdicionales.ToString("0.00", Reporte.Formato)</b></td></tr>
+                </tbody>
+            </table>
         }
-    </tbody>
-</table>
+    </div>
+}

@@ -1,150 +1,219 @@
 using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using SCA.Datos;
 using SCA.Datos.Entidades;
 using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
 
-/// <summary>
-/// Acceso al sistema: iniciar sesión, cambiar la contraseña, activar la cuenta (RF-06.02)
-/// y recuperar la contraseña (RF-06.04). Los dos últimos usan un enlace con un token de un solo uso.
-/// </summary>
+/// <summary>CU-06 Acceder al Sistema: inicio de sesión, activación, cambio y recuperación de contraseña.</summary>
 public class ControlAcceso
 {
-    public const int HorasActivacion = 24;        // el enlace de activación dura 24 horas
-    public const int MinutosRecuperacion = 30;    // el enlace de recuperación dura 30 minutos
+    public const int IntentosMaximos = 5, MinutosBloqueo = 15, HorasActivacion = 24, MinutosRecuperacion = 30, SolicitudesPorHora = 3;
+    private const string AccionRecuperar = "Acceso.SolicitarRecuperacion";
+    // El mensaje es el mismo en todos los casos: no dice si falló el correo, la contraseña, el estado, el rol o si hay un bloqueo
+    public const string ErrorAcceso = "No se pudo iniciar sesión. Revisa tu correo y tu contraseña. Después de 5 intentos fallidos el acceso se bloquea 15 minutos.";
+    public const string RespuestaRecuperacion = "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña. Vence en 30 minutos. Se permiten 3 solicitudes por hora.";
 
-    private readonly Servicio<CuentaUsuario> usuarios;
-    private readonly Servicio<Rol> roles;
-    private readonly BuzonCorreo correo;
+    private static readonly string claveFalsa = ClaveSegura.Cifrar("ninguna");
+    private readonly Almacen datos;
+    private readonly ControlBitacora bitacora;
+    private readonly BuzonCorreo buzon;
 
-    public ControlAcceso(Servicio<CuentaUsuario> usuarios, Servicio<Rol> roles, BuzonCorreo correo)
+    public ControlAcceso(Almacen datos, ControlBitacora bitacora, BuzonCorreo buzon)
     {
-        this.usuarios = usuarios;
-        this.roles = roles;
-        this.correo = correo;
+        this.datos = datos;
+        this.bitacora = bitacora;
+        this.buzon = buzon;
     }
 
-    public CuentaUsuario? BuscarCuenta(string idUsuario) => usuarios.Buscar(idUsuario);
-
-    public Resultado<CuentaUsuario> IniciarSesion(string correoIngresado, string clave)
+    // ---------------- RF-06.01 Iniciar sesión ----------------
+    public Resultado<CuentaUsuario> IniciarSesion(string? correo, string? clave)
     {
-        if (string.IsNullOrWhiteSpace(correoIngresado) || string.IsNullOrWhiteSpace(clave))
-            return Resultado<CuentaUsuario>.Error("Ingresa el correo y la contraseña.");
+        const string accion = "Acceso.IniciarSesion";
+        string c = Validar.NormalizarCorreo(correo);
+        CuentaUsuario? Buscar() => Validar.Correo(c) == null ? datos.Usuarios.Filtrar(u => u.Correo == c).FirstOrDefault() : null;
 
-        var cuenta = BuscarPorCorreo(correoIngresado);
-        if (cuenta != null && cuenta.Estado == "Pendiente")
-            return Resultado<CuentaUsuario>.Error("La cuenta todavía no está activada. Usa el enlace que llegó a tu correo.");
-        if (cuenta == null || cuenta.ClaveHash != DatosIniciales.Hash(clave))
-            return Resultado<CuentaUsuario>.Error("Correo o contraseña incorrectos.");
-        if (cuenta.Estado != "Activa")
-            return Resultado<CuentaUsuario>.Error("La cuenta está inactiva. Consulta con el Gerente General.");
+        // Argon2id es lento a propósito: se calcula antes del candado para que otros puedan trabajar mientras tanto.
+        // Se calcula siempre, exista o no la cuenta, para que el tiempo de respuesta no la delate
+        string revisada = Buscar()?.ClaveHash ?? "";
+        bool coincide = ClaveSegura.Coincide(clave ?? "", revisada != "" ? revisada : claveFalsa) && revisada != "";
+        lock (datos.Candado)
+        {
+            var cuenta = Buscar();
+            if (cuenta?.ClaveHash != revisada) coincide = false;      // cambió la contraseña mientras se revisaba
+            if (cuenta == null) return Negar("Correo no registrado.");
+            if (cuenta.BloqueadaHasta > Reloj.Ahora) return Negar($"Cuenta bloqueada hasta {cuenta.BloqueadaHasta:HH:mm}.");
+            if (!coincide)
+            {
+                cuenta.IntentosFallidos = (cuenta.BloqueadaHasta != null ? 0 : cuenta.IntentosFallidos) + 1;       // después de un bloqueo se vuelve a contar
+                cuenta.BloqueadaHasta = cuenta.IntentosFallidos >= IntentosMaximos ? Reloj.Ahora.AddMinutes(MinutosBloqueo) : null;
+                datos.Usuarios.Actualizar(cuenta);
+                return Negar($"Contraseña incorrecta, intento {cuenta.IntentosFallidos}.{(cuenta.BloqueadaHasta != null ? $" Bloqueo de {MinutosBloqueo} minutos." : "")}");
+            }
+            if (CrearActor(cuenta.Id) is not { } actor) return Negar("La cuenta no está Activa o no tiene un rol Activo y compatible.");
 
-        return Resultado<CuentaUsuario>.Ok("Bienvenido.", cuenta);
+            if (cuenta.IntentosFallidos > 0 || cuenta.BloqueadaHasta != null)
+            {
+                cuenta.IntentosFallidos = 0;
+                cuenta.BloqueadaHasta = null;
+                datos.Usuarios.Actualizar(cuenta);
+            }
+            bitacora.Registrar(actor, accion, datos.TitularDe(cuenta), "Inicio de sesión.");
+            return Resultado<CuentaUsuario>.Ok($"Bienvenido, {datos.TitularDe(cuenta)}.", cuenta);
+
+            Resultado<CuentaUsuario> Negar(string causa)
+            {
+                bitacora.Registrar(null, accion, c.Length <= 254 ? c : c[..254], causa, null, ControlBitacora.Rechazado);
+                return Resultado<CuentaUsuario>.Error(ErrorAcceso);
+            }
+        }
     }
 
-    public Resultado<bool> CambiarContrasena(string idUsuario, string actual, string nueva)
+    /// <summary>
+    /// Actor de una sesión, con los permisos que su rol tiene en este momento. Null si la cuenta ya no puede entrar.
+    /// </summary>
+    public Actor? CrearActor(string? idCuenta)
     {
-        var cuenta = usuarios.Buscar(idUsuario);
-        if (cuenta == null) return Resultado<bool>.Error("No se encontró la cuenta.");
-        if (cuenta.ClaveHash != DatosIniciales.Hash(actual)) return Resultado<bool>.Error("La contraseña actual no es correcta.");
-        if (!ClaveValida(nueva)) return Resultado<bool>.Error(ReglaClave);
-
-        cuenta.ClaveHash = DatosIniciales.Hash(nueva);
-        usuarios.Actualizar(cuenta);
-        return Resultado<bool>.Ok("Contraseña actualizada.", true);
+        var cuenta = datos.Usuarios.Buscar(idCuenta);
+        if (cuenta?.Estado != Catalogos.CuentaActiva || datos.RolActivo(cuenta) is not { } rol) return null;
+        string tipo = datos.TipoTitular(cuenta);
+        if (cuenta.IdPersonal != "" && datos.Personal.Buscar(cuenta.IdPersonal)?.Estado != "Activo") return null;
+        return Permisos.Incompatibles(rol.Permisos, tipo).Count > 0 ? null : new Actor(cuenta.Id, cuenta.Correo, cuenta.IdPersonal, tipo, rol.Permisos);
     }
 
-    /// <summary>true si los correos salen por Gmail; false si solo se guardan como archivo.</summary>
-    public bool CorreoReal => correo.EnvioReal;
+    /// <summary>
+    /// Sello de la sesión. Si cambia la contraseña, el rol, sus permisos o el estado, el sello deja de coincidir y la sesión se cierra (RNF-20).
+    /// </summary>
+    public string SelloSesion(string? idCuenta)
+    {
+        var cuenta = datos.Usuarios.Buscar(idCuenta);
+        if (cuenta == null || CrearActor(idCuenta) == null) return "";
+        var rol = datos.RolActivo(cuenta)!;
+        return $"{cuenta.VersionSesion}|{rol.Id}|{Resumen(rol.Permisos)}";
+    }
 
     // ---------------- RF-06.02 Activar cuenta ----------------
 
-    /// <summary>Crea un token nuevo de 24 horas y envía el enlace de activación al correo de la cuenta.</summary>
-    public void EnviarActivacion(CuentaUsuario cuenta, string urlBase)
+    /// <summary>En la base se guarda el resumen SHA-256 del token, no el token: quien vea la base no puede usar los enlaces.</summary>
+    private static string Resumen(string texto) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(texto))).ToLowerInvariant();
+
+    /// <summary>Cuenta a la que pertenece un enlace vigente, o null si el token no es válido, ya se usó o venció.</summary>
+    public CuentaUsuario? BuscarPorToken(string? token)
     {
-        cuenta.Token = NuevoToken();
-        cuenta.TokenVence = DateTime.Now.AddHours(HorasActivacion);
-        usuarios.Actualizar(cuenta);
-        correo.Enviar(cuenta.Correo, "Activa tu cuenta de SCA RBG",
-            $"Se creó tu cuenta con el rol {cuenta.Rol}.\n" +
-            $"Abre este enlace para crear tu contraseña (sirve una sola vez y vence en {HorasActivacion} horas):\n" +
-            $"{urlBase}/Acceso/Restablecer?token={cuenta.Token}");
+        if (!Regex.IsMatch(token ?? "", "^[0-9a-f]{64}$")) return null;
+        string resumen = Resumen(token!);
+        var cuenta = datos.Usuarios.Filtrar(u => u.Token == resumen).FirstOrDefault();
+        return cuenta?.TokenVence >= Reloj.Ahora ? cuenta : null;
+    }
+
+    public Resultado<CuentaUsuario> DefinirClave(string? token, string? nueva, string? confirmacion)
+    {
+        lock (datos.Candado)
+        {
+            var cuenta = BuscarPorToken(token);
+            if (cuenta == null || cuenta.Estado == Catalogos.CuentaInactiva) return Resultado<CuentaUsuario>.Error("El enlace no es válido, ya se usó o venció. Solicita uno nuevo.");
+            bool activacion = cuenta.Estado == Catalogos.CuentaPendiente;
+            if (activacion && (datos.RolActivo(cuenta) is not { } rol || Permisos.Incompatibles(rol.Permisos, datos.TipoTitular(cuenta)).Count > 0))
+                return Resultado<CuentaUsuario>.Error("Tu cuenta todavía no tiene un rol Activo. Pide al Gerente General que lo asigne y vuelve a abrir el enlace.");
+            if (Validar.Clave(nueva, confirmacion) is { } falta) return Resultado<CuentaUsuario>.Error(falta);
+
+            cuenta.ClaveHash = ClaveSegura.Cifrar(nueva!);
+            ControlUsuarios.CerrarAccesos(cuenta);
+            cuenta.IntentosFallidos = 0;
+            cuenta.BloqueadaHasta = null;
+            string antes = cuenta.Estado;
+            cuenta.Estado = Catalogos.CuentaActiva;
+            datos.Usuarios.Actualizar(cuenta);
+            bitacora.Registrar(null, activacion ? "Acceso.ActivarCuenta" : "Acceso.RestablecerContrasena", datos.TitularDe(cuenta), "Con enlace de un solo uso.", activacion ? new[] { new Cambio("Estado", antes, cuenta.Estado) } : null);
+            return Resultado<CuentaUsuario>.Ok(activacion ? "Cuenta activada. Ya puedes iniciar sesión." : "Contraseña restablecida. Las sesiones anteriores se cerraron.", cuenta);
+        }
+    }
+
+    // ---------------- RF-06.03 Cambiar contraseña ----------------
+    public Resultado<bool> CambiarClave(Actor actor, string? actual, string? nueva, string? confirmacion)
+    {
+        lock (datos.Candado)
+        {
+            var cuenta = datos.Usuarios.Buscar(actor.IdCuenta)!;
+            if (!ClaveSegura.Coincide(actual ?? "", cuenta.ClaveHash)) return bitacora.Rechazar<bool>(actor, "Acceso.CambiarContrasena", datos.TitularDe(cuenta), "Contraseña actual: no es correcta.");
+            if (Validar.Clave(nueva, confirmacion) is { } falta) return Resultado<bool>.Error(falta);
+            if (nueva == actual) return Resultado<bool>.Error("Nueva contraseña: debe ser distinta de la actual.");
+            cuenta.ClaveHash = ClaveSegura.Cifrar(nueva!);
+            ControlUsuarios.CerrarAccesos(cuenta);
+            datos.Usuarios.Actualizar(cuenta);
+            bitacora.Registrar(actor, "Acceso.CambiarContrasena", datos.TitularDe(cuenta), "Se cerraron las demás sesiones.");
+            return Resultado<bool>.Ok("Contraseña cambiada. Las demás sesiones se cerraron.", true);
+        }
     }
 
     // ---------------- RF-06.04 Recuperar contraseña ----------------
-
-    /// <summary>
-    /// Si el correo es de una cuenta Activa, envía un enlace de 30 minutos.
-    /// La respuesta es la misma exista o no la cuenta, para no revelar qué correos están registrados.
-    /// </summary>
-    public Resultado<bool> SolicitarRecuperacion(string correoIngresado, string urlBase)
+    public Resultado<bool> SolicitarRecuperacion(string? correo, string urlBase)
     {
-        if (string.IsNullOrWhiteSpace(correoIngresado) || !correoIngresado.Contains('@'))
-            return Resultado<bool>.Error("Ingresa un correo válido.");
-
-        var cuenta = BuscarPorCorreo(correoIngresado);
-        if (cuenta != null && cuenta.Estado == "Activa")
+        string c = Validar.NormalizarCorreo(correo);
+        if (Validar.Correo(c) is { } falta) return Resultado<bool>.Error(falta);
+        CuentaUsuario? cuenta;
+        string token = "";
+        lock (datos.Candado)
         {
-            cuenta.Token = NuevoToken();
-            cuenta.TokenVence = DateTime.Now.AddMinutes(MinutosRecuperacion);
-            usuarios.Actualizar(cuenta);
-            correo.Enviar(cuenta.Correo, "Restablece tu contraseña de SCA RBG",
-                "Recibimos un pedido para restablecer tu contraseña.\n" +
-                $"Abre este enlace para crear una nueva (sirve una sola vez y vence en {MinutosRecuperacion} minutos):\n" +
-                $"{urlBase}/Acceso/Restablecer?token={cuenta.Token}\n" +
-                "Si no lo pediste, ignora este correo.");
+            cuenta = datos.Usuarios.Filtrar(u => u.Correo == c && u.Estado == Catalogos.CuentaActiva).FirstOrDefault();
+            if (cuenta != null)
+            {
+                string limite = Reloj.Iso(Reloj.Ahora.AddMinutes(-60)), titular = datos.TitularDe(cuenta);
+                int recientes = datos.Bitacora.Filtrar(e => e.Accion == AccionRecuperar && e.Responsable == c && e.Resultado == ControlBitacora.Correcto && string.CompareOrdinal(e.FechaHora, limite) > 0).Count;
+                var solicitante = new Actor(cuenta.Id, c, cuenta.IdPersonal, "", "");
+                if (recientes >= SolicitudesPorHora)
+                {
+                    bitacora.Registrar(solicitante, AccionRecuperar, titular, "Límite de 3 solicitudes en 60 minutos.", null, ControlBitacora.Rechazado);
+                    return Resultado<bool>.Ok(RespuestaRecuperacion, true);
+                }
+                token = NuevoEnlace(cuenta, TimeSpan.FromMinutes(MinutosRecuperacion));
+                datos.Usuarios.Actualizar(cuenta);
+                bitacora.Registrar(solicitante, AccionRecuperar, titular, "Enlace de 30 minutos.");
+            }
         }
-        string mensaje = CorreoReal
-            ? "Si el correo está registrado, te enviamos un enlace para restablecer la contraseña."
-            : "Correo no configurado: no se envió ningún correo real. Si la cuenta existe, el enlace quedó guardado en la carpeta CorreosEnviados.";
-        return Resultado<bool>.Ok(mensaje, true);
+        if (cuenta != null) buzon.Enviar(c, "Restablecer contraseña - SCA RBG", $"Abre este enlace para restablecer tu contraseña. Vence en 30 minutos y sirve una sola vez.\n\n{urlBase}/CrearClave?token={token}\n\nSi no lo solicitaste, ignora este mensaje.");
+        return Resultado<bool>.Ok(RespuestaRecuperacion, true);
     }
 
-    // ---------------- Usado por los dos enlaces ----------------
-
-    /// <summary>Cuenta dueña del token, solo si el token existe y no venció.</summary>
-    public CuentaUsuario? BuscarPorToken(string? token)
+    /// <summary>Genera un token de un solo uso para la cuenta. El anterior deja de servir.</summary>
+    private static string NuevoEnlace(CuentaUsuario cuenta, TimeSpan vigencia)
     {
-        if (string.IsNullOrWhiteSpace(token)) return null;
-        return usuarios.Filtrar(u => u.Token == token && u.TokenVence >= DateTime.Now).FirstOrDefault();
+        string token = ClaveSegura.NuevoToken();
+        cuenta.Token = Resumen(token);
+        cuenta.TokenVence = Reloj.Ahora + vigencia;
+        return token;
     }
+
+    /// <summary>Envía el enlace de activación de 24 horas. Lo usan el registro y el reenvío de cuentas (RF-08.01).</summary>
+    public bool EnviarActivacion(CuentaUsuario cuenta, string urlBase)
+    {
+        string token;
+        lock (datos.Candado)
+        {
+            token = NuevoEnlace(cuenta, TimeSpan.FromHours(HorasActivacion));
+            datos.Usuarios.Actualizar(cuenta);
+        }
+        return buzon.Enviar(cuenta.Correo, "Activa tu cuenta - SCA RBG", $"Hola, {datos.TitularDe(cuenta)}.\n\nAbre este enlace para crear tu contraseña y activar tu cuenta. Vence en 24 horas y sirve una sola vez.\n\n{urlBase}/CrearClave?token={token}");
+    }
+
+    // ---------------- Inicialización (ANX-SEGURIDAD) ----------------
 
     /// <summary>
-    /// Define la contraseña con el enlace. Si la cuenta estaba Pendiente, queda Activa.
-    /// El token se borra, así el enlace no se puede volver a usar. Al cambiar la clave,
-    /// las sesiones abiertas con la clave anterior se cierran solas (ver Program.cs).
+    /// Procedimiento de un solo uso: si no hay ninguna cuenta, crea el rol administrativo inicial y la primera cuenta,
+    /// Pendiente de activación. Cuando ya existe una cuenta no hace nada.
     /// </summary>
-    public Resultado<CuentaUsuario> DefinirClave(string token, string nueva, string confirmacion)
+    public bool Inicializar(string? correo, string urlBase)
     {
-        var cuenta = BuscarPorToken(token);
-        if (cuenta == null) return Resultado<CuentaUsuario>.Error("El enlace no es válido, ya se usó o venció. Pide uno nuevo.");
-        if (nueva != confirmacion) return Resultado<CuentaUsuario>.Error("Las contraseñas no coinciden.");
-        if (!ClaveValida(nueva)) return Resultado<CuentaUsuario>.Error(ReglaClave);
-
-        bool activando = cuenta.Estado == "Pendiente";
-        if (activando && !roles.Filtrar(r => r.Nombre == cuenta.Rol && r.Estado == "Activo").Any())
-            return Resultado<CuentaUsuario>.Error("El rol de la cuenta no está activo. Consulta con el Gerente General.");
-
-        cuenta.ClaveHash = DatosIniciales.Hash(nueva);
-        cuenta.Token = "";
-        cuenta.TokenVence = DateTime.MinValue;
-        if (activando) cuenta.Estado = "Activa";
-        usuarios.Actualizar(cuenta);
-        return Resultado<CuentaUsuario>.Ok(activando
-            ? "Cuenta activada. Ya puedes iniciar sesión con tu nueva contraseña."
-            : "Contraseña restablecida. Las sesiones abiertas con la contraseña anterior se cerraron.", cuenta);
+        string c = Validar.NormalizarCorreo(correo);
+        if (datos.Usuarios.Listar().Count > 0 || Validar.Correo(c) != null || !buzon.DominioAutorizado(c)) return false;
+        var rol = new Rol { Id = Servicio<Rol>.NuevoId(), Nombre = "Administrador inicial", Descripcion = "Rol de la instalación con los permisos administrativos mínimos.", FechaCreacion = Reloj.Ahora,
+            Permisos = string.Join(",", Permisos.Administracion.Concat(new[] { Permisos.ConsultarUsuarios, Permisos.ConsultarRoles })) };
+        var cuenta = new CuentaUsuario { Id = Servicio<CuentaUsuario>.NuevoId(), Correo = c, Estado = Catalogos.CuentaPendiente, IdRol = rol.Id, Nombres = "Administrador", Apellidos = "inicial" };
+        datos.Roles.Agregar(rol);
+        datos.Usuarios.Agregar(cuenta);
+        bitacora.Registrar(null, "Acceso.Inicializar", c, "Primera cuenta y rol administrativo inicial.");
+        return EnviarActivacion(cuenta, urlBase);
     }
-
-    // ---------------- Apoyo ----------------
-
-    private const string ReglaClave = "La nueva contraseña debe tener al menos 8 caracteres, una mayúscula y un número.";
-
-    private static bool ClaveValida(string? clave) =>
-        clave != null && clave.Length >= 8 && clave.Any(char.IsDigit) && clave.Any(char.IsUpper);
-
-    private static string NuevoToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));   // 48 caracteres al azar
-
-    private CuentaUsuario? BuscarPorCorreo(string correoIngresado) =>
-        usuarios.Filtrar(u => u.Correo.Equals(correoIngresado.Trim(), StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
 }

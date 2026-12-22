@@ -1,34 +1,37 @@
 @startuml
-title SCA RBG - Patrón Fachada en el check-in (CU-01), v1.1
+title SCA RBG - Patrón Fachada en el check-in (CU-01), v2.0
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 class PaginaBase <<Client>>
+class ApiMarcacion <<Client>>
 class FachadaSCA <<Facade>> {
-  + RegistrarAsistencia(token)
-  + RegistrarPorUbicacion(idPersonal, latitud, longitud)
-  + RegistrarPorSupervisor(idSupervisor, idColaborador)
-  + UltimosCheckIn()
+  + MarcarConQR(actor, idObra, token, envio)
+  + MarcarPorEnlace(actor, ubicacion, envio)
+  + MarcarSupervisor(actor, idObra, ubicacion, envio)
+  + UltimosCheckIn(actor)
   + ResumenCheckInDeHoy()
-  .. 9 casos de uso ..
+  .. un método por requisito ..
 }
 class ControlAsistencia <<Subsystem>> {
-  + RegistrarConQR(token)
-  + RegistrarPorUbicacion(...)
-  + RegistrarPorSupervisor(...)
-  - Procesar(idPersonal, modalidad)
+  + MarcarConQR(actor, idObra, token, envio)
+  + MarcarPorEnlace(actor, ubicacion, envio)
+  + MarcarSupervisor(actor, idObra, ubicacion, envio)
 }
 class ControlQR <<Subsystem>>
 class ControlPersonal <<Subsystem>>
 class ControlObras <<Subsystem>>
+class ControlBitacora <<Subsystem>>
 PaginaBase --> FachadaSCA : solo conoce la fachada
+ApiMarcacion --> FachadaSCA
 FachadaSCA --> ControlAsistencia : check-in en sus 3 modalidades
 FachadaSCA --> ControlQR
 FachadaSCA --> ControlPersonal
-FachadaSCA --> ControlObras : ObraVigenteDe(idPersonal)
+FachadaSCA --> ControlObras
+FachadaSCA --> ControlBitacora
 note right of ControlAsistencia
   Las tres modalidades comparten
-  las mismas validaciones (Procesar):
-  persona activa, obra vigente,
-  orden y máximo 4 por día.
+  las mismas validaciones: permiso del actor,
+  persona activa, obra vigente, horario del día,
+  orden de las marcaciones y duplicados.
 end note
 @enduml

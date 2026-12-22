@@ -1,23 +1,87 @@
 @page
 @model SCA.Presentacion.Pages.HistorialModel
-@{ ViewData["Title"] = "Historial"; }
-<h1>Historial de asistencia</h1>
-<p class="sub">Todas las marcaciones con su hora, modalidad y puntos ganados.</p>
-<form method="get" class="card" style="display:flex;gap:16px;align-items:end;flex-wrap:wrap">
-    <div><label for="persona">Persona</label>
-        <select id="persona" asp-for="IdPersonal">@if (!Model.EsColaborador) {<option value="">Todas</option>}
-            @foreach (var p in Model.Fachada.ListarPersonal().Where(x => !Model.EsColaborador || x.Id == Model.IdPersonalSesion)) { <option value="@p.Id">@p.Nombres</option> }
-        </select></div>
-    <div><label for="fecha">Fecha</label><input id="fecha" type="date" asp-for="Fecha" /></div>
-    <button type="submit">Consultar</button>
-</form>
-<table>
-    <thead><tr><th>Id</th><th>Persona</th><th>Obra</th><th>Tipo</th><th>Fecha y hora</th><th>Modalidad</th><th>Puntos</th><th>Observación</th></tr></thead>
-    <tbody>
-        @foreach (var m in Model.Marcaciones)
+@{ ViewData["Title"] = "Historial de asistencia"; var f = Model.Filtro; }
+@if (Model.PuedePropia && Model.PuedePersonal)
+{
+    <div class="acciones" style="margin:0 0 16px">
+        <a class="boton @(Model.Propia ? "" : "sec")" href="?ver=propia">Mi asistencia</a>
+        <a class="boton @(Model.Propia ? "sec" : "")" href="?ver=personal">Asistencia del personal</a>
+    </div>
+}
+<form method="get" class="card filtros">
+    <input type="hidden" name="ver" value="@(Model.Propia ? "propia" : "personal")" />
+    <div class="campos">
+        <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@f.Desde?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@f.Hasta?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="estado">Estado de la jornada</label>
+            <select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in Catalogos.EstadosJornada) { <option selected="@(x == f.Estado)">@x</option> }</select></div>
+        @if (!Model.Propia)
         {
-            <tr><td>@m.Id</td><td>@Model.Fachada.NombreDe(m.IdPersonal)</td><td>@Model.Fachada.NombreObra(m.IdObra)</td><td>@m.Tipo</td><td>@m.FechaHora.ToString("dd/MM/yyyy HH:mm")</td><td>@m.Modalidad</td><td>+@m.Puntos</td><td>@m.Observacion</td></tr>
+            <div><label for="idPersonal">Persona</label>
+                <select id="idPersonal" name="idPersonal"><option value="">Todas</option>@foreach (var p in Model.Fachada.PersonasFiltro(Model.Actor)) { <option value="@p.Id" selected="@(p.Id == f.IdPersonal)">@p.NombreCompleto</option> }</select></div>
+            <div><label for="tipo">Tipo</label>
+                <select id="tipo" name="tipo"><option value="">Todos</option>@foreach (var x in Catalogos.TiposPersonal) { <option selected="@(x == f.Tipo)">@x</option> }</select></div>
+            <div><label for="idObra">Obra</label>
+                <select id="idObra" name="idObra"><option value="">Todas</option>@foreach (var o in Model.Fachada.ObrasFiltro(Model.Actor)) { <option value="@o.Id" selected="@(o.Id == f.IdObra)">@o.Nombre</option> }</select></div>
+            <div><label for="idHorario">Horario</label>
+                <select id="idHorario" name="idHorario"><option value="">Todos</option>@foreach (var h in Model.Fachada.HorariosFiltro(Model.Actor)) { <option value="@h.IdHorario" selected="@(h.IdHorario == f.IdHorario)">@h.Texto</option> }</select></div>
+            <div><label for="modalidad">Modalidad</label>
+                <select id="modalidad" name="modalidad"><option value="">Todas</option>@foreach (var x in Catalogos.Modalidades) { <option selected="@(x == f.Modalidad)">@x</option> }</select></div>
         }
-        @if (Model.Marcaciones.Count == 0) { <tr><td colspan="8">No hay marcaciones con esos filtros.</td></tr> }
-    </tbody>
-</table>
+        <div><button type="submit">Consultar</button></div>
+    </div>
+</form>
+@if (Model.Lista != null && Model.Lista.Count == 0) { <div class="card">No hay jornadas con esos filtros.</div> }
+@if (Model.Lista?.Count > 0) { <p class="meta">@Model.Lista.Count jornadas@(Model.Lista.Count > HistorialModel.Maximo ? $". Se muestran las {HistorialModel.Maximo} más recientes: usa los filtros para ver otras." : ".")</p> }
+@foreach (var d in (Model.Lista ?? new()).Take(HistorialModel.Maximo))
+{
+    var j = d.Jornada;
+    <section class="card">
+        <div class="encabezado">
+            <div><h2>@(Model.Propia ? ReglasObra.Fecha(j.Fecha) : $"{d.Persona.NombreCompleto} · {ReglasObra.Fecha(j.Fecha)}")</h2>
+                <p class="meta">@d.Persona.TipoPersonal · @d.Obra · @ReglasObra.Texto(d.Horario)</p></div>
+            <span class="estado @j.Estado">@j.Estado</span>
+        </div>
+        <table>
+            <thead><tr><th>Marcación</th><th>Programada</th><th>Registrada</th><th>Ajustada</th><th>Modalidad y ubicación</th><th>Responsable</th></tr></thead>
+            <tbody>
+                @foreach (var m in d.Marcas)
+                {
+                    <tr>
+                        <td><b>@m.Tipo</b></td><td>@m.Esperada.ToString("HH:mm")</td>
+                        <td>@(m.Original?.FechaHora.ToString("yyyy-MM-dd HH:mm") ?? "Sin registro")</td>
+                        <td>@(m.Ajuste?.FechaHora.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                        <td>@if (m.Vale is { } v)
+                            {
+                                @v.Modalidad
+                                if (v.ResultadoUbicacion != "") { <span class="meta">. Ubicación validada: @(v.ResultadoUbicacion == Catalogos.Validada ? "Sí" : "No")</span> }
+                                if (v.Estado == "Sincronizada") { <span class="meta">. Sincronizada</span> }
+                                if (d.VerCoordenadas && v.Latitud != null) { <span class="meta"><br />@v.Latitud, @v.Longitud (± @v.Precision m)</span> }
+                            }
+                            else { <text>—</text> }</td>
+                        <td>@(m.Responsable == "" ? "—" : m.Responsable)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (d.Definitiva)
+        {
+            <dl class="datos-lista">
+                <div><dt>Horas para nómina</dt><dd>@ReglasObra.Horas(j.MinutosNomina ?? 0) h (@j.MinutosNomina min)</dd></div>
+                <div><dt>Programado sin descanso</dt><dd>@d.MinutosProgramados min</dd></div>
+                <div><dt>Atraso / descuento</dt><dd>@j.MinutosAtraso min / @j.DescuentoAtraso min</dd></div>
+                <div><dt>Salida anticipada al descanso</dt><dd>@j.SalidaDescansoAnticipada min</dd></div>
+                <div><dt>Regreso tardío</dt><dd>@j.RegresoTardio min</dd></div>
+                <div><dt>Salida anticipada final</dt><dd>@j.SalidaAnticipada min</dd></div>
+                @if (j.MinutosFueraHorario > 0) { <div><dt>Fuera del horario</dt><dd>@j.MinutosFueraHorario min · @j.EstadoAdicionales@(j.EstadoAdicionales == "Aprobada" ? $" ({j.MinutosAdicionales} min)" : "")</dd></div> }
+            </dl>
+        }
+        else { <p style="margin:12px 0 0">Sin horas definitivas. @d.Pendiente.</p> }
+        @if (d.Novedades.Count > 0)
+        {
+            <details class="plano"><summary>Novedades y correcciones (@d.Novedades.Count)</summary>
+                <ul>@foreach (var n in d.Novedades) { <li>@n.Tipo@(n.TipoMarcacion == "" ? "" : $" ({n.TipoMarcacion})"): @n.Estado. @n.Justificacion @(n.Observacion == "" ? "" : $"Observación: {n.Observacion}")</li> }</ul></details>
+        }
+        <details class="plano"><summary>Versiones aplicadas</summary><p class="meta">Horario versión @d.Horario.Version y configuración de la obra versión @d.VersionConfiguracion, vigentes ese día.</p></details>
+    </section>
+}

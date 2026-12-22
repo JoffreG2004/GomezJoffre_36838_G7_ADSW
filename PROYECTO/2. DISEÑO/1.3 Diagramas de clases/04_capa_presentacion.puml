@@ -1,87 +1,137 @@
 @startuml
+set separator none
 title SCA RBG - Diagrama de clases: capa de presentación (SCA.Presentacion)
 skinparam shadowing false
 skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
 skinparam packageStyle rectangle
 hide empty members
-
 package "SCA.Presentacion" #FFF3C4 {
   abstract class PageModel <<ASP.NET Core>>
   abstract class PaginaBase {
     # fachada : FachadaSCA
-    + RolSesion : string
-    + IdPersonalSesion : string
-    + EsColaborador : bool
-    + OnPageHandlerExecuting(contexto)
-    # Avisar(exito, mensaje)
-    # {static} Numero(texto) : double
+    + Actor : Actor
   }
-  class Permisos <<static>> {
-    - pantallas : Dictionary<string, string[]>
-    + Puede(rol, ruta) : bool
+  class Program <<arranque>>
+  class Credenciales <<no se sube a GitHub>> {
+    + Repositorio
+    + CadenaSqlServer
+    + CorreoUsuario
+    + CorreoClaveAplicacion
   }
-  class GeneradorQR <<static>> {
-    + Svg(texto) : string
-    + EnlaceAsistencia(request, token) : string
+  class SesionActiva <<middleware>>
+  class Menu <<static>>
+  class ApiMarcacion <<static>>
+  class RespaldoDiario
+  class "Acceso.ClaveModel" as P0 {
+    + OnPost()
   }
-  class Program <<arma el Bridge>> {
-    CrearRepositorio<T>() : IRepositorio<T>
+  class "Acceso.CrearClaveModel" as P1 {
+    + OnPost()
   }
-
-  class IndexModel <<Dashboard>>
-  class AsistenciaModel <<CU-01 QR y Supervisor>> {
-    + OnPostEscanear(token, colaborador)
-    + OnPostPorSupervisor(idColaborador)
-    + ColaboradoresDeMiObra()
+  class "Acceso.IndexModel" as P2 {
+    + OnPost()
   }
-  class MarcarModel <<CU-01 Ubicación>> {
-    + OnPost(latitud, longitud)
+  class "Acceso.RecuperarModel" as P3 {
+    + OnPost()
   }
-  class ReportesModel <<CU-02>> {
-    + OnGet() / OnGetExportar()
-  }
-  class CodigosQRModel <<CU-03>> {
-    + OnPostGenerar(idPersonal)
-    + OnPostDesactivar(idQR)
-  }
-  class PersonalModel <<CU-04>> {
-    + OnPostRegistrar(...)
-    + OnPostEstado(idPersonal)
-  }
-  class ObrasModel <<CU-05>> {
-    + OnPostObra(...) / OnPostFinalizar(id)
-    + OnPostAsignar(...) / OnPostRetirar(id)
-  }
-  class "Acceso.IndexModel / ClaveModel / SalirModel" as Acceso <<CU-06>>
-  class NovedadesModel <<CU-07>> {
-    + OnPostReportar(...)
-    + OnPostDecidir(idNovedad, aprobar)
-  }
-  class UsuariosModel <<CU-08>> {
-    + OnPostUsuario(...) / OnPostEstado(id) / OnPostRol(...)
-  }
-  class HistorialModel <<CU-09>> {
+  class "Acceso.SalirModel" as P4 {
     + OnGet()
+    + OnPost()
   }
-
+  class "AsignacionesModel" as P5 {
+    + OnPostAsignar()
+    + OnPostReasignar()
+    + OnPostRetirar()
+  }
+  class "AsistenciaModel" as P6 {
+  }
+  class "BitacoraModel" as P7 {
+  }
+  class "CodigosQRModel" as P8 {
+    + OnGetDescargar()
+    + OnPostDesactivar()
+    + OnPostGenerar()
+  }
+  class "ErrorModel" as P9 {
+    + OnGet()
+    + OnPost()
+  }
+  class "HistorialModel" as P10 {
+  }
+  class "IndexModel" as P11 {
+  }
+  class "MarcarModel" as P12 {
+  }
+  class "MiQRModel" as P13 {
+    + OnGetDescargar()
+  }
+  class "NovedadesModel" as P14 {
+    + OnGetEvidencia()
+    + OnPostAdicionales()
+    + OnPostCorregir()
+    + OnPostDecidir()
+    + OnPostReportar()
+  }
+  class "ObrasModel" as P15 {
+    + OnPostActualizar()
+    + OnPostFinalizar()
+    + OnPostRegistrar()
+  }
+  class "PersonalModel" as P16 {
+    + OnPostActualizar()
+    + OnPostInactivar()
+    + OnPostReactivar()
+    + OnPostRegistrar()
+  }
+  class "ReportesModel" as P17 {
+    + OnGetExportar()
+    + OnGetGenerar()
+  }
+  class "RolesModel" as P18 {
+    + OnPostActualizar()
+    + OnPostCrear()
+    + OnPostDesactivar()
+    + OnPostPermisos()
+  }
+  class "UsuariosModel" as P19 {
+    + OnPostActualizar()
+    + OnPostDesactivar()
+    + OnPostDesbloquear()
+    + OnPostReactivar()
+    + OnPostReenviar()
+    + OnPostRegistrar()
+    + OnPostRol()
+  }
   PageModel <|-- PaginaBase
-  PaginaBase <|-- IndexModel
-  PaginaBase <|-- AsistenciaModel
-  PaginaBase <|-- MarcarModel
-  PaginaBase <|-- ReportesModel
-  PaginaBase <|-- CodigosQRModel
-  PaginaBase <|-- PersonalModel
-  PaginaBase <|-- ObrasModel
-  PaginaBase <|-- Acceso
-  PaginaBase <|-- NovedadesModel
-  PaginaBase <|-- UsuariosModel
-  PaginaBase <|-- HistorialModel
-  PaginaBase ..> Permisos : revisa el rol
-  AsistenciaModel ..> GeneradorQR
+  PaginaBase <|-- P0
+  PaginaBase <|-- P1
+  PaginaBase <|-- P2
+  PaginaBase <|-- P3
+  PageModel <|-- P4
+  PaginaBase <|-- P5
+  PaginaBase <|-- P6
+  PaginaBase <|-- P7
+  PaginaBase <|-- P8
+  PageModel <|-- P9
+  PaginaBase <|-- P10
+  PaginaBase <|-- P11
+  PaginaBase <|-- P12
+  PaginaBase <|-- P13
+  PaginaBase <|-- P14
+  PaginaBase <|-- P15
+  PaginaBase <|-- P16
+  PaginaBase <|-- P17
+  PaginaBase <|-- P18
+  PaginaBase <|-- P19
 }
-
 class FachadaSCA <<Facade - SCA.Logica>>
+class ConexionDatos <<SCA.Datos>>
 PaginaBase --> FachadaSCA : única entrada a la lógica
+ApiMarcacion ..> FachadaSCA
+SesionActiva ..> FachadaSCA : renueva el actor
+Program ..> Credenciales : lee
+Program ..> ConexionDatos : entrega los valores
 Program ..> FachadaSCA : crea
+Program ..> RespaldoDiario
 @enduml

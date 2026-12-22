@@ -1,155 +1,85 @@
 @page
 @model SCA.Presentacion.Pages.AsistenciaModel
-@{
-    ViewData["Title"] = "Registrar asistencia";
-    var ultima = Model.Hoy.LastOrDefault();
-    bool puntual = Model.Hoy.Any(m => m.Tipo == "Entrada" && m.Puntos == 15);
-    bool completa = Model.Hoy.Count == 4;
-    string estado = Model.Res ?? (ultima != null ? "ok" : "idle");
-}
-<div class="escritorio">
-    <h1>Registrar asistencia</h1>
-    <p class="sub">Escanea la credencial del colaborador para registrar su entrada, descansos y salida.</p>
-</div>
-
-@if (Model.Colaborador == null)
+@{ ViewData["Title"] = "Escanear QR"; }
+@if (Model.Obras.Count == 0)
 {
-    <div class="card">No hay colaboradores con un QR activo. Genera uno en <a href="/CodigosQR">Códigos QR</a>.</div>
+    <div class="card">No tienes una asignación vigente en una obra Activa. Comunícate con el Jefe de Logística.</div>
+    return;
 }
-else
-{
-    <div class="stage">
-        <div class="escritorio">
-            <form method="get" class="card" style="max-width:380px;margin:0 auto 18px">
-                <label for="colaborador">Colaborador</label>
-                <select id="colaborador" name="colaborador" onchange="this.form.submit()">
-                    @foreach (var c in Model.Colaboradores)
-                    {
-                        <option value="@c.Id" selected="@(c.Id == Model.Colaborador.Id)">@c.Nombres</option>
-                    }
-                </select>
-            </form>
-            <div class="credencial">
-                <div class="cred-top"><b>RBG · Credencial</b><span>QR @Model.QR!.Estado</span></div>
-                <div class="cred-body">
-                    <div class="qr">@Html.Raw(Model.SvgQR)</div>
-                    <h3 style="margin-top:12px">@Model.Colaborador.Nombres</h3>
-                    <p class="meta">@Model.Colaborador.TipoPersonal · @Model.Colaborador.Funcion</p>
-                    <div class="tok">Token: @Model.QR.Token</div>
-                </div>
+<div class="grid2">
+    <div>
+        <div class="card">
+            <label for="obra">Obra</label>
+            <select id="obra">@foreach (var o in Model.Obras) { <option value="@o.IdObra">@o.Obra</option> }</select>
+            <div id="lector" class="lector" hidden>
+                <video id="video" playsinline muted aria-label="Imagen de la cámara"></video>
+                <button type="button" class="sec" id="detener">Cancelar</button>
             </div>
-            <p class="meta" style="text-align:center;margin-top:12px">Escanéalo con la cámara del celular (misma red wifi) o usa el botón.</p>
-            <form method="post" asp-page-handler="Escanear" style="text-align:center">
-                <input type="hidden" name="token" value="@Model.QR.Token" />
-                <input type="hidden" name="colaborador" value="@Model.Colaborador.Id" />
-                <button type="submit">Escanear QR</button>
-            </form>
-        </div>
-
-        <div class="celular">
-            <div class="pantalla">
-                <div class="app-top">
-                    <b class="app-titulo">Escanear código QR</b>
-                    <small>Celular del Supervisor</small>
-                    <div class="persona">
-                        <span class="avatar">@string.Concat(Model.Colaborador.Nombres.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0]))</span>
-                        <div><b>@Model.Colaborador.Nombres</b><small>@Model.Nivel</small></div>
-                        <span class="pts">@Model.PuntosTotales pts</span>
-                    </div>
-                </div>
-                <div class="res @estado">
-                    @if (estado == "idle")
-                    {
-                        <div class="icono">?</div>
-                        <h2>Esperando escaneo</h2>
-                        <p>Todavía no hay marcaciones hoy.</p>
-                    }
-                    else if (Model.Res != null)
-                    {
-                        <div class="icono">@(estado == "ok" ? "✓" : "✕")</div>
-                        <h2>@Model.ResTitulo</h2>
-                        <p>@Model.ResDetalle</p>
-                        @if (estado == "ok") { <div class="grande">+@Model.ResPuntos pts</div> }
-                    }
-                    else
-                    {
-                        <div class="icono">✓</div>
-                        <h2>Última marcación</h2>
-                        <div class="grande">@ultima!.Tipo</div>
-                        <p>@ultima.FechaHora.ToString("HH:mm") · +@ultima.Puntos pts</p>
-                    }
-                </div>
-                <div class="pasos">
-                    @for (int i = 0; i < ControlAsistencia.Secuencia.Length; i++)
-                    {
-                        var m = i < Model.Hoy.Count ? Model.Hoy[i] : null;
-                        <div class="paso @(m != null ? "hecho" : "")"><b>@(m?.FechaHora.ToString("HH:mm") ?? "--:--")</b>@ControlAsistencia.Secuencia[i]</div>
-                    }
-                </div>
-                <div class="medallas">
-                    <span class="medalla @(puntual ? "on" : "")">Llegada puntual</span>
-                    <span class="medalla @(completa ? "on" : "")">Jornada completa</span>
-                    <span class="medalla @(Model.PuntosTotales >= 60 ? "on" : "")">Nivel Oficial</span>
-                </div>
+            <div class="acciones">
+                <button type="button" id="escanear">Escanear QR</button>
+                <label class="boton sec">Subir foto del QR<input type="file" id="foto" accept="image/*" capture="environment" /></label>
             </div>
-            <div class="vivo escritorio"><i></i>En vivo: se actualiza cuando se escanea desde el celular</div>
+            @if (Model.Demo.Count > 0)
+            {
+                <details class="plano">
+                    <summary>Demostración sin cámara</summary>
+                    <label for="demoToken">QR que se lee</label>
+                    <select id="demoToken">@foreach (var (nombre, token) in Model.Demo) { <option value="@token">@nombre</option> }</select>
+                    <button type="button" class="sec" id="demoQR">Leer este QR</button>
+                </details>
+            }
         </div>
-    </div>
-
-    @if (!Model.DesdeCelular)
-    {
-        var deMiObra = Model.ColaboradoresDeMiObra();
-        if (deMiObra.Count > 0)
+        <div id="resultado" class="res idle marcacion-res" role="status" aria-live="polite">
+            <h2>Listo para escanear</h2>
+            <p>La marcación que corresponde se elige sola, según la jornada del Colaborador.</p>
+        </div>
+        <div class="card" id="pendientes" hidden></div>
+        @if (Model.DireccionCelular != null)
         {
-            <form method="post" asp-page-handler="PorSupervisor" class="card escritorio" style="margin-top:18px">
-                <h3>Registrar sin QR (modalidad Supervisor)</h3>
-                <p class="meta">Si un colaborador de tu obra olvidó su credencial, registra su marcación desde tu cuenta.</p>
-                <div class="fila">
-                    <select name="idColaborador" aria-label="Colaborador">
-                        @foreach (var p in deMiObra) { <option value="@p.Id">@p.Nombres</option> }
-                    </select>
-                    <button type="submit">Registrar marcación</button>
-                </div>
-            </form>
+            <p class="meta">Desde un celular en la misma red: <b>@Model.DireccionCelular</b>. La primera vez el navegador avisa que el certificado es propio; elige continuar.</p>
         }
-        <div class="card escritorio" style="margin-top:18px">
-            <h3>Tablero del Supervisor: últimos check-in</h3>
-            <p class="meta">Hoy: @Model.Registrados registrados · @Model.NoRegistrados no registrados</p>
-            @if (Model.CheckIns.Count == 0)
-            {
-                <p class="meta">Todavía no hay check-in.</p>
-            }
-            else
-            {
-                <table>
-                    <thead><tr><th>Hora</th><th>Colaborador</th><th>Estado</th><th>Detalle</th></tr></thead>
-                    <tbody>
-                        @foreach (var e in Model.CheckIns)
-                        {
-                            <tr>
-                                <td>@e.FechaHora.ToString("HH:mm:ss")</td>
-                                <td>@(e.IdPersonal == null ? "QR desconocido" : Model.Fachada.NombreDe(e.IdPersonal))</td>
-                                <td><b>@e.Estado</b></td>
-                                <td>@e.Mensaje</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
-        </div>
-    }
-}
-
+    </div>
+    <div class="card" id="tablero">
+        <h2>Últimos check-in</h2>
+        @if (Model.CheckIns.Count == 0) { <p class="meta">Todavía no hay check-in en tus obras.</p> }
+        else
+        {
+            <table>
+                <thead><tr><th>Hora</th><th>Persona</th><th>Resultado</th></tr></thead>
+                <tbody>
+                    @foreach (var e in Model.CheckIns)
+                    {
+                        <tr>
+                            <td>@e.FechaHora.ToString("HH:mm:ss")</td>
+                            <td>@(e.IdPersonal == "" ? "Sin identificar" : Model.Fachada.NombreDe(e.IdPersonal))</td>
+                            <td><span class="estado @e.Estado">@(e.Tipo == "" ? e.Estado : e.Tipo)</span> @(e.Tipo == "" ? e.Mensaje : "")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
 @section Scripts {
-    @if (!Model.DesdeCelular)
+    @if (Model.Obras.Count > 0)
     {
+        <script src="~/lib/jsQR.js"></script>
+        <script src="~/js/marcar.js" asp-append-version="true"></script>
         <script>
-            // Cada 3 segundos revisa si hubo un check-in nuevo y recarga la pantalla.
-            const ultimo = "@Model.UltimoCheckIn";
-            setInterval(async () => {
-                const r = await fetch("/api/ultimo-checkin");
-                if ((await r.text()) !== ultimo) location.reload();
-            }, 3000);
+            iniciarMarcacion();
+            // El tablero se refresca cuando hay un check-in nuevo, sin recargar la pantalla ni apagar la cámara
+            let ultimo = "@Model.Ultimo";
+            async function refrescar() {
+                try {
+                    const n = await (await fetch("/api/ultimo-checkin")).text();
+                    if (n === ultimo || isNaN(n)) return;
+                    ultimo = n;
+                    const pagina = new DOMParser().parseFromString(await (await fetch(location.pathname)).text(), "text/html");
+                    document.getElementById("tablero").innerHTML = pagina.getElementById("tablero").innerHTML;
+                } catch { /* sin conexión */ }
+            }
+            setInterval(refrescar, 3000);
+            document.addEventListener("marcada", refrescar);
         </script>
     }
 }

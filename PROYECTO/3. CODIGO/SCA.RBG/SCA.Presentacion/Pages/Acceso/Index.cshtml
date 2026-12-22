@@ -4,20 +4,22 @@
 <div class="card login">
     <h1>Acceder al sistema</h1>
     <p class="sub">Ingresa con el correo autorizado por RBG.</p>
-    @if (Model.Error != null) { <div class="aviso bad">@Model.Error</div> }
-    <form method="post">
+    <form method="post" asp-route-volver="@Model.Volver">
         <label for="correo">Correo</label>
-        <input id="correo" asp-for="Correo" type="email" autocomplete="username" />
+        <input id="correo" name="correo" value="@Model.Correo" type="email" autocomplete="username" required maxlength="254" />
         <label for="clave">Contraseña</label>
-        <input id="clave" asp-for="Clave" type="password" autocomplete="current-password" />
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required maxlength="64" />
         <button type="submit">Ingresar</button>
     </form>
     <p style="margin-top:14px"><a href="/Acceso/Recuperar">¿Olvidaste tu contraseña?</a></p>
-    <div class="demo">
-        <p class="sub" style="margin-top:20px">Cuentas de prueba (contraseña <b>Rbg2026*</b>):</p>
-        @foreach (var c in new[] { "gerente@rbg.com", "supervisor@rbg.com", "logistica@rbg.com", "contable@rbg.com", "carlos.andrade@rbg.com" })
-        {
-            <button type="button" class="sec mini" onclick="document.getElementById('correo').value='@c';document.getElementById('clave').value='Rbg2026*'">@c</button>
-        }
-    </div>
+    @if (Model.Demostracion)
+    {
+        <div class="demo">
+            <p class="sub">Cuentas de prueba (contraseña <b>@DatosIniciales.ClaveDemo</b>):</p>
+            @foreach (var c in new[] { "gerente@rbg.com", "logistica@rbg.com", "contable@rbg.com", "supervisor@rbg.com", "carlos.andrade@rbg.com", "luis.perez@rbg.com" })
+            {
+                <button type="button" class="sec mini" onclick="document.getElementById('correo').value='@c';document.getElementById('clave').value='@DatosIniciales.ClaveDemo'">@c</button>
+            }
+        </div>
+    }
 </div>

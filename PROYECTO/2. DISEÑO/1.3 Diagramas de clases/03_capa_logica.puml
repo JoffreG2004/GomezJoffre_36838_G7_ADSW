@@ -5,140 +5,240 @@ skinparam classAttributeIconSize 0
 skinparam defaultFontName Arial
 skinparam packageStyle rectangle
 hide empty members
-
 package "Fachada" #E3F2FD {
   class FachadaSCA <<Facade>> {
-    - tablero : TableroSupervisor
-    - resumen : ResumenCheckIn
-    + OrigenDatos : string
-    + RegistrarAsistencia(token)
-    + RegistrarPorUbicacion(idPersonal, latitud, longitud)
-    + RegistrarPorSupervisor(idSupervisor, idColaborador)
-    + ObraVigenteDe(idPersonal) : Obra
-    + UltimosCheckIn() : List<EventoCheckIn>
-    + GenerarReporte(desde, hasta)
-    + ExportarReporte(filas, desde, hasta) : byte[]
-    + GenerarQR(idPersonal) / DesactivarQR(idQR)
-    + RegistrarPersonal(...) / CambiarEstadoPersonal(id)
-    + RegistrarObra(...) / FinalizarObra(id)
-    + AsignarPersonal(idPersonal, idObra) / RetirarAsignacion(id)
-    + IniciarSesion(correo, clave) / CambiarContrasena(...)
-    + ReportarNovedad(...) / DecidirNovedad(id, aprobar)
-    + RegistrarUsuario(...) / CambiarEstadoUsuario(id) / CrearRol(...)
-    + ConsultarHistorial(idPersonal, fecha) / Ranking()
+    + NombreDe(idPersonal)
+    + NombreObra(idObra)
+    + TitularDe(idCuenta)
+    + MarcarConQR(actor, idObra, token, envio)
+    + MarcarPorEnlace(actor, ubicacion, envio)
+    + MarcarSupervisor(actor, idObra, ubicacion, envio)
+    + Situacion(actor)
+    + ParaSinConexion(actor)
+    + UltimosCheckIn(actor)
+    + UltimoCheckIn()
+    + ResumenCheckInDeHoy()
+    + QRParaDemostracion(actor)
+    + GenerarReporte(actor, desde, hasta, idPersonal, tipo, idObra)
+    + ExportarReporte(actor, idReporte, formato)
+    + ConsultarQR(actor, nombre)
+    + ConsultarQRPropio(actor)
+    + GenerarQR(actor, idPersonal)
+    + DesactivarQR(actor, idPersonal, motivo)
+    + ExportarQR(actor, idPersonal, formato)
+    + ExportarQRPropio(actor, formato)
+    + ConsultarPersonal(actor, nombre, documento, tipo, cargo, idObra, estado)
+    + RegistrarPersonal(actor, d)
+    + ActualizarPersonal(actor, idPersonal, d, confirmado)
+    + InactivarPersonal(actor, idPersonal, motivo)
+    + ReactivarPersonal(actor, idPersonal, motivo)
+    + ConsultarObras(actor, nombre, desde, hasta, estado, conSupervisor)
+    + ConsultarAsignaciones(actor, idPersonal, tipo, idObra, desde, hasta, estado)
+    + RegistrarObra(actor, d)
+    + ActualizarObra(actor, idObra, d, confirmado)
+    + FinalizarObra(actor, idObra, confirmado)
+    + AsignarPersonal(actor, idObra, idPersonal, desde, hasta, funcion)
+    + ReasignarPersonal(actor, idAsignacion, idObraDestino, desde, funcion)
+    + RetirarPersonal(actor, idAsignacion, fecha, motivo)
+    + PersonalAsignable(actor)
+    + IniciarSesion(correo, clave)
+    + CrearActor(idCuenta)
+    + SelloSesion(idCuenta)
+    + RolDe(idCuenta)
+    + CambiarClave(actor, actual, nueva, confirmacion)
+    + SolicitarRecuperacion(correo, urlBase)
+    + BuscarPorToken(token)
+    + DefinirClave(token, nueva, confirmacion)
+    + Inicializar(correo, urlBase)
+    + ReportarNovedad(actor, d, archivos)
+    + SolicitarCorreccion(actor, d, archivos)
+    + DecidirNovedad(actor, idNovedad, decision, observacion)
+    + DecidirAdicionales(actor, idJornada, decision, minutos, observacion)
+    + ListarNovedades(actor, estado)
+    + AdicionalesPendientes(actor)
+    + AbrirEvidencia(actor, idEvidencia)
+    + PersonasAlcance(actor)
+    + MarcacionesCorregibles(actor)
+    + ConsultarUsuarios(actor, nombre, correo, idRol, tipoTitular, estado)
+    + PersonalSinCuenta(actor)
+    + RegistrarUsuario(actor, d, urlBase)
+    + ReenviarActivacion(actor, idCuenta, urlBase)
+    + AsignarRol(actor, idRol, idsCuenta, confirmado)
+    + ActualizarUsuario(actor, idCuenta, d, confirmado)
+    + DesactivarUsuario(actor, idCuenta, motivo)
+    + ReactivarUsuario(actor, idCuenta, motivo)
+    + DesbloquearUsuario(actor, idCuenta)
+    + ConsultarRoles(actor, nombre, estado)
+    + CrearRol(actor, nombre, descripcion)
+    + ActualizarRol(actor, idRol, nombre, descripcion, confirmado)
+    + AsignarPermisos(actor, idRol, claves)
+    + DesactivarRol(actor, idRol, motivo)
+    + ConsultarAsistenciaPropia(actor, desde, hasta, estado)
+    + ConsultarAsistenciaPersonal(actor, filtro)
+    + ObrasFiltro(actor)
+    + PersonasFiltro(actor)
+    + HorariosFiltro(actor)
+    + JornadasDeHoy(actor)
+    + Ranking()
+    + ConsultarBitacora(actor, desde, hasta, accion, texto, resultado)
   }
 }
-
-package "Controles (un control por caso de uso)" #E3F2FD {
+package "Controles" #BBDEFB {
   class ControlAsistencia <<CU-01>> {
-    + {static} Secuencia : string[]
-    + {static} RadioPermitido : int = 200
-    - observadores : List<IObservadorCheckIn>
-    + RegistrarConQR(token)
-    + RegistrarPorUbicacion(idPersonal, lat, lon)
-    + RegistrarPorSupervisor(idSupervisor, idColaborador)
-    + MarcacionesDeHoy(idPersonal)
-    + Suscribir(o) / Desuscribir(o) / Notificar(evento)
-    - Procesar(idPersonal, modalidad)
-    - CalcularPuntos(posicion, hora, horaEntrada) : int
-    + {static} DistanciaEnMetros(...) : double
+    + Suscribir(observador)
+    + Desuscribir(observador)
+    + Notificar(evento)
+    + MarcarConQR(actor, idObra, token, envio)
+    + MarcarPorEnlace(actor, ubicacion, envio)
+    + MarcarSupervisor(actor, idObra, ubicacion, envio)
+    + {static} RevisarUbicacion(u, obra)
+    + {static} Distancia(lat1, lon1, lat2, lon2)
+    + {static} EstadoSegun(marcas)
+    + Situacion(actor)
+    + ParaSinConexion(actor)
   }
   class ControlReportes <<CU-02>> {
-    + Generar(desde, hasta)
-    + ExportarExcel(filas, desde, hasta) : byte[]
+    + Generar(actor, desde, hasta, idPersonal, tipo, idObra)
+    + Exportar(actor, idReporte, formato)
   }
   class ControlQR <<CU-03>> {
-    + Listar() / BuscarActivo(idPersonal)
-    + Generar(idPersonal) / Desactivar(idQR)
+    + Generar(actor, idPersonal)
+    + Desactivar(actor, idPersonal, motivo)
+    + Exportar(actor, idPersonal, formato)
+    + ExportarPropio(actor, formato)
+    + Consultar(actor, nombre)
+    + ConsultarPropio(actor)
   }
   class ControlPersonal <<CU-04>> {
-    + Listar() / Registrar(...) / CambiarEstado(id)
+    + Normalizar()
+    + Revisar()
+    + Registrar(actor, d)
+    + Actualizar(actor, idPersonal, d, confirmado)
+    + Inactivar(actor, idPersonal, motivo)
+    + Reactivar(actor, idPersonal, motivo)
+    + Consultar(actor, nombre, documento, tipo, cargo, idObra, estado)
+    + {static} Ocultar(documento)
   }
   class ControlObras <<CU-05>> {
-    + RegistrarObra(...) / FinalizarObra(id)
-    + Asignar(idPersonal, idObra) / Retirar(id)
-    + ObraVigenteDe(idPersonal)
+    + Registrar(actor, d)
+    + Actualizar(actor, idObra, d, confirmado)
+    + Asignar(actor, idObra, idPersonal, desde, hasta, funcion)
+    + Reasignar(actor, idAsignacion, idObraDestino, desde, funcion)
+    + Retirar(actor, idAsignacion, fecha, motivo)
+    + Finalizar(actor, idObra, confirmado)
+    + Consultar(actor, nombre, desde, hasta, estado, conSupervisor)
+    + ConsultarAsignaciones(actor, idPersonal, tipo, idObra, desde, hasta, estado)
   }
   class ControlAcceso <<CU-06>> {
     + IniciarSesion(correo, clave)
-    + CambiarContrasena(idUsuario, actual, nueva)
+    + CrearActor(idCuenta)
+    + SelloSesion(idCuenta)
+    + BuscarPorToken(token)
+    + DefinirClave(token, nueva, confirmacion)
+    + CambiarClave(actor, actual, nueva, confirmacion)
+    + SolicitarRecuperacion(correo, urlBase)
+    + EnviarActivacion(cuenta, urlBase)
+    + Inicializar(correo, urlBase)
   }
   class ControlNovedades <<CU-07>> {
-    + Reportar(idPersonal, tipo, descripcion)
-    + Decidir(idNovedad, aprobar)
+    + Reportar(actor, d, subidos)
+    + SolicitarCorreccion(actor, d, subidos)
+    + Decidir(actor, idNovedad, decision, observacion)
+    + DecidirAdicionales(actor, idJornada, decision, minutos, observacion)
+    + AdicionalesPendientes(actor)
+    + Listar(actor, estado)
+    + AbrirEvidencia(actor, idEvidencia)
+    + PersonasAlcance(actor)
+    + MarcacionesCorregibles(actor)
   }
-  class ControlUsuariosRoles <<CU-08>> {
-    + RegistrarUsuario(correo, rol, idPersonal)
-    + CambiarEstado(id) / CrearRol(nombre, descripcion)
+  class ControlUsuarios <<CU-08>> {
+    + {static} CerrarAccesos(cuenta)
+    + Registrar(actor, d, urlBase)
+    + ReenviarActivacion(actor, idCuenta, urlBase)
+    + AsignarRol(actor, idRol, idsCuenta, confirmado)
+    + TieneAsignacion(idPersonal)
+    + QuedaAdministrador(permisosDe)
+    + Actualizar(actor, idCuenta, d, confirmado)
+    + Desactivar(actor, idCuenta, motivo)
+    + Reactivar(actor, idCuenta, motivo)
+    + Desbloquear(actor, idCuenta)
+    + Consultar(actor, nombre, correo, idRol, tipoTitular, estado)
+    + PersonalSinCuenta()
+  }
+  class ControlRoles <<CU-08>> {
+    + Crear(actor, nombre, descripcion)
+    + Actualizar(actor, idRol, nombre, descripcion, confirmado)
+    + AsignarPermisos(actor, idRol, claves)
+    + Desactivar(actor, idRol, motivo)
+    + Consultar(actor, nombre, estado)
   }
   class ControlHistorial <<CU-09>> {
-    + Consultar(idPersonal, fecha)
-    + Ranking() : List<Puntaje>
-    + {static} Nivel(puntos) : string
+    + ConsultarPropia(actor, desde, hasta, estado)
+    + ConsultarPersonal(actor, f)
+    + Obras(actor)
+    + Personas(actor)
+    + Horarios(actor)
+    + DeHoy(actor)
+    + Ranking()
+    + {static} Nivel(puntos)
   }
-  class "Resultado<T>" as Resultado {
-    + Exito : bool
-    + Mensaje : string
-    + Dato : T
+  class ControlBitacora <<RNF-20>> {
+    + Registrar(actor, accion, titular, detalle, cambios, resultado)
+    + Consultar(actor, desde, hasta, accion, texto, resultado)
   }
 }
-
 package "Observador" #FCE4EC {
-  interface ISujetoCheckIn <<Subject>> {
-    + Suscribir(o) / Desuscribir(o)
-    + Notificar(evento)
-  }
+  interface ISujetoCheckIn <<Subject>>
   interface IObservadorCheckIn <<Observer>> {
     + Actualizar(evento)
   }
-  class EventoCheckIn <<record>> {
-    + Numero : int
-    + IdPersonal : string
-    + Estado : string
-    + Mensaje : string
-    + Marcacion : MarcacionAsistencia
-  }
-  class TableroSupervisor <<ConcreteObserver>> {
-    + Ultimos() : List<EventoCheckIn>
-    + UltimoNumero() : int
-  }
-  class ResumenCheckIn <<ConcreteObserver>> {
-    + Registrados : int
-    + NoRegistrados : int
-  }
-  IObservadorCheckIn <|.. TableroSupervisor
-  IObservadorCheckIn <|.. ResumenCheckIn
+  class EventoCheckIn
+  class TableroSupervisor <<ConcreteObserver>>
+  class ResumenCheckIn <<ConcreteObserver>>
 }
-
-package "Servicios" #E3F2FD {
-  abstract class "Servicio<T>" as Servicio <<Abstraction>> {
-    # repositorio : IRepositorio<T>
-    + {abstract} Agregar(entidad) : bool
-    + {abstract} Actualizar(entidad) : bool
-    + Listar() / Buscar(id) / Filtrar(condicion)
-    + SiguienteId(prefijo) : string
+package "Reglas y servicios" #E1F5FE {
+  class Permisos <<static>>
+  class Actor {
+    + Puede(permiso) : bool
   }
+  class ReglasObra
+  class CalculoHoras <<static>>
+  class Validar <<static>>
+  class ClaveSegura <<Argon2id>>
+  class BuzonCorreo
+  class Respaldo
+  class Almacen {
+    un ServicioBasico<T> por entidad
+  }
+  abstract class "Servicio<T>" as Servicio <<Abstraction>>
   class "ServicioBasico<T>" as ServicioBasico <<RefinedAbstraction>>
   Servicio <|-- ServicioBasico
+  Almacen *-- ServicioBasico
 }
-
 interface "IRepositorio<T>" as IRepositorio <<Implementor - SCA.Datos>>
-
-FachadaSCA *-- ControlAsistencia
-FachadaSCA *-- ControlReportes
-FachadaSCA *-- ControlQR
-FachadaSCA *-- ControlPersonal
-FachadaSCA *-- ControlObras
-FachadaSCA *-- ControlAcceso
-FachadaSCA *-- ControlNovedades
-FachadaSCA *-- ControlUsuariosRoles
-FachadaSCA *-- ControlHistorial
-FachadaSCA ..> TableroSupervisor : suscribe
-FachadaSCA ..> ResumenCheckIn : suscribe
-ISujetoCheckIn <|.. ControlAsistencia
-ControlAsistencia o--> "0..*" IObservadorCheckIn : avisa
-ControlAsistencia ..> EventoCheckIn : crea
-ControlAsistencia --> Servicio : cada control usa\nlos servicios que necesita
-ControlAsistencia ..> Resultado
 Servicio o--> IRepositorio : puente
+ISujetoCheckIn <|.. ControlAsistencia
+ControlAsistencia o--> IObservadorCheckIn : avisa
+ControlAsistencia ..> EventoCheckIn
+IObservadorCheckIn <|.. TableroSupervisor
+IObservadorCheckIn <|.. ResumenCheckIn
+ControlAsistencia --> ReglasObra
+ControlObras --> ReglasObra
+ControlNovedades --> CalculoHoras
+ControlAcceso ..> ClaveSegura
+ControlAcceso --> BuzonCorreo
+ControlRoles ..> Permisos
+ReglasObra --> Almacen
+ControlReportes --> Almacen
+FachadaSCA --> ControlAsistencia
+FachadaSCA --> ControlReportes
+FachadaSCA --> ControlQR
+FachadaSCA --> ControlPersonal
+FachadaSCA --> ControlObras
+FachadaSCA --> ControlAcceso
+FachadaSCA --> ControlNovedades
+FachadaSCA --> ControlUsuarios
+FachadaSCA --> ControlRoles
+FachadaSCA --> ControlHistorial
+FachadaSCA --> ControlBitacora
 @enduml

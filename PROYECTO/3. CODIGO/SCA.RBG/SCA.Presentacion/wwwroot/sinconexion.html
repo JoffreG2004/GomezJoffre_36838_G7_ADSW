@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sin conexión · SCA RBG</title>
+    <link rel="stylesheet" href="/css/site.css">
+</head>
+<body class="publico">
+<main class="wrap angosto">
+    <h1>Marcar sin conexión</h1>
+    <p class="sub">No hay conexión con el sistema. Las marcaciones se guardan cifradas en este dispositivo y se envían cuando vuelva la conexión.</p>
+    <div class="card" id="panel" hidden>
+        <p><b id="titular"></b><br><span class="meta" id="version"></span></p>
+        <label for="obra">Obra</label>
+        <select id="obra"></select>
+        <div id="lector" class="lector" hidden><video id="video" playsinline muted></video><button type="button" class="sec" id="detener">Cancelar</button></div>
+        <div class="acciones">
+            <button type="button" id="escanear" hidden>Escanear QR</button>
+            <button type="button" id="marcar">Marcar mi asistencia</button>
+        </div>
+    </div>
+    <div id="resultado" class="res idle" role="status"><h2>Sin conexión</h2><p>Elige una opción para marcar.</p></div>
+    <div class="card" id="pendientes" hidden></div>
+    <a class="boton sec" href="/">Volver a intentar la conexión</a>
+</main>
+<script src="/lib/jsQR.js"></script>
+<script src="/js/marcar.js"></script>
+<script>
+    (async () => {
+        const d = Local.disponible ? await Local.leer("datos", "actual") : null;
+        if (!d || d.obras.length === 0) return mostrar(false, "Sin datos guardados", "Este dispositivo no tiene datos de una obra para marcar sin conexión. Conéctate e inicia sesión.");
+        document.getElementById("panel").hidden = false;
+        document.getElementById("titular").textContent = d.titular;
+        document.getElementById("version").textContent = "Datos actualizados: " + new Date(d.version).toLocaleString("es-EC");
+        d.obras.forEach(o => document.getElementById("obra").add(new Option(o.nombre, o.id)));
+        document.getElementById("escanear").hidden = d.personas.length === 0;
+        document.getElementById("marcar").dataset.modalidad = d.modalidad === "Enlace personal" ? "enlace" : "supervisor";
+        iniciarMarcacion();
+    })();
+</script>
+</body>
+</html>

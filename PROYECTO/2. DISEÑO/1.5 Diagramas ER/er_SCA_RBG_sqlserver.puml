@@ -3,85 +3,220 @@ title SCA RBG - Diagrama entidad relación (base de datos SQL Server SCA_RBG)
 skinparam shadowing false
 skinparam defaultFontName Arial
 hide circle
-skinparam linetype ortho
-
 entity PersonalObra {
-  * Id : NVARCHAR(20) <<PK>>
+  * Id : NVARCHAR(40) <<PK>>
   --
-  * Nombres : NVARCHAR(100)
-  * Documento : NVARCHAR(20) <<UNIQUE>>
-  * TipoPersonal : NVARCHAR(20)
-  * Funcion : NVARCHAR(60)
-  * Estado : NVARCHAR(10)
-}
-entity Obra {
-  * Id : NVARCHAR(20) <<PK>>
-  --
-  * Nombre : NVARCHAR(100)
-  * Ubicacion : NVARCHAR(100)
-  * HoraEntrada : NVARCHAR(5)
-  * Estado : NVARCHAR(12)
-  * Latitud : FLOAT
-  * Longitud : FLOAT
-}
-entity AsignacionObra {
-  * Id : NVARCHAR(20) <<PK>>
-  --
-  * IdPersonal : NVARCHAR(20) <<FK>>
-  * IdObra : NVARCHAR(20) <<FK>>
-  * FechaInicio : DATETIME2
-  * Estado : NVARCHAR(10)
-}
-entity CodigoQR {
-  * Id : NVARCHAR(20) <<PK>>
-  --
-  * IdPersonal : NVARCHAR(20) <<FK>>
-  * Token : NVARCHAR(40) <<UNIQUE>>
-  * FechaGeneracion : DATETIME2
-  * Estado : NVARCHAR(10)
-}
-entity MarcacionAsistencia {
-  * Id : NVARCHAR(20) <<PK>>
-  --
-  * IdPersonal : NVARCHAR(20) <<FK>>
-  * IdObra : NVARCHAR(20) <<FK>>
-  * Tipo : NVARCHAR(30)
-  * FechaHora : DATETIME2
-  * Modalidad : NVARCHAR(20)
-  * Puntos : INT
-}
-entity Novedad {
-  * Id : NVARCHAR(20) <<PK>>
-  --
-  * IdPersonal : NVARCHAR(20) <<FK>>
-  * Tipo : NVARCHAR(20)
-  * Descripcion : NVARCHAR(500)
-  * Fecha : DATETIME2
-  * Estado : NVARCHAR(12)
+  * Nombres : NVARCHAR(60)
+  * Apellidos : NVARCHAR(60)
+  * TipoPersonal : NVARCHAR(11)
+  * TipoDocumento : NVARCHAR(40)
+  * Documento : NVARCHAR(20)
+  * PaisDocumento : NVARCHAR(2)
+  * Telefono : NVARCHAR(16)
+  * Cargo : NVARCHAR(80)
+  * Estado : NVARCHAR(8)
 }
 entity Rol {
-  * Id : NVARCHAR(20) <<PK>>
+  * Id : NVARCHAR(36) <<PK>>
   --
-  * Nombre : NVARCHAR(50) <<UNIQUE>>
-  * Descripcion : NVARCHAR(200)
-  * Estado : NVARCHAR(10)
+  * Nombre : NVARCHAR(50)
+  * Descripcion : NVARCHAR(250)
+  * Estado : NVARCHAR(8)
+  Permisos : NVARCHAR(2000)
+  * FechaCreacion : DATETIME2
+  IdResponsable : NVARCHAR(36)
+  MotivoDesactivacion : NVARCHAR(250)
 }
 entity CuentaUsuario {
-  * Id : NVARCHAR(20) <<PK>>
+  * Id : NVARCHAR(36) <<PK>>
   --
-  * Correo : NVARCHAR(100) <<UNIQUE>>
-  * ClaveHash : NVARCHAR(64)
-  * Rol : NVARCHAR(50) <<FK Rol.Nombre>>
-  * IdPersonal : NVARCHAR(20)
-  * Estado : NVARCHAR(10)
+  * Correo : NVARCHAR(254) <<UNIQUE>>
+  * Estado : NVARCHAR(24)
+  IdRol : NVARCHAR(36) <<FK>>
+  IdPersonal : NVARCHAR(40) <<FK>>
+  Nombres : NVARCHAR(60)
+  Apellidos : NVARCHAR(60)
+  TipoDocumento : NVARCHAR(40)
+  Documento : NVARCHAR(20)
+  PaisDocumento : NVARCHAR(2)
+  Telefono : NVARCHAR(16)
+  Cargo : NVARCHAR(80)
+  ClaveHash : NVARCHAR(200)
+  Token : NVARCHAR(64)
+  TokenVence : DATETIME2
+  * IntentosFallidos : INT
+  BloqueadaHasta : DATETIME2
+  * VersionSesion : INT
 }
-
-PersonalObra ||--o{ AsignacionObra
-Obra ||--o{ AsignacionObra
-PersonalObra ||--o{ CodigoQR
-PersonalObra ||--o{ MarcacionAsistencia
-Obra ||--o{ MarcacionAsistencia
-PersonalObra ||--o{ Novedad
-Rol ||--o{ CuentaUsuario
-PersonalObra |o..o{ CuentaUsuario : vacío en cuentas\nadministrativas
+entity Obra {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * FechaInicio : DATETIME2
+  * Estado : NVARCHAR(10)
+  FechaFinalizacion : DATETIME2
+}
+entity ConfiguracionObra {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdObra : NVARCHAR(36) <<FK>>
+  * Version : INT
+  * Nombre : NVARCHAR(120)
+  * Direccion : NVARCHAR(250)
+  * FechaFin : DATETIME2
+  * Latitud : FLOAT
+  * Longitud : FLOAT
+  * Radio : FLOAT
+  * VigenteDesde : DATETIME2
+  VigenteHasta : DATETIME2
+  * Motivo : NVARCHAR(250)
+  * IdResponsable : NVARCHAR(36)
+}
+entity HorarioObra {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdHorario : NVARCHAR(36)
+  * Version : INT
+  * IdObra : NVARCHAR(36) <<FK>>
+  * Dias : NVARCHAR(70)
+  * HoraInicio : NVARCHAR(5)
+  * HoraSalidaDescanso : NVARCHAR(5)
+  * HoraRegresoDescanso : NVARCHAR(5)
+  * HoraFin : NVARCHAR(5)
+  * FinalizaDiaSiguiente : BIT
+  * VigenteDesde : DATETIME2
+  VigenteHasta : DATETIME2
+  * Motivo : NVARCHAR(250)
+  * IdResponsable : NVARCHAR(36)
+}
+entity AsignacionObra {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(40) <<FK>>
+  * IdObra : NVARCHAR(36) <<FK>>
+  * Funcion : NVARCHAR(100)
+  * FechaInicio : DATETIME2
+  FechaFin : DATETIME2
+  FechaCierre : DATETIME2
+  Motivo : NVARCHAR(250)
+}
+entity CodigoQR {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(40) <<FK>>
+  * Token : NVARCHAR(40) <<UNIQUE>>
+  * Estado : NVARCHAR(8)
+  * FechaGeneracion : DATETIME2
+  * IdResponsable : NVARCHAR(36)
+  FechaDesactivacion : DATETIME2
+  MotivoDesactivacion : NVARCHAR(250)
+  IdResponsableDesactivacion : NVARCHAR(36)
+}
+entity Jornada {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdPersonal : NVARCHAR(40) <<FK>>
+  * IdObra : NVARCHAR(36) <<FK>>
+  * IdAsignacion : NVARCHAR(36) <<FK>>
+  * IdVersionHorario : NVARCHAR(36) <<FK>>
+  * IdConfiguracion : NVARCHAR(36) <<FK>>
+  * Fecha : DATETIME2
+  * Estado : NVARCHAR(20)
+  * MinutosAtraso : INT
+  * DescuentoAtraso : INT
+  * SalidaDescansoAnticipada : INT
+  * RegresoTardio : INT
+  * SalidaAnticipada : INT
+  MinutosNomina : INT
+  * MinutosFueraHorario : INT
+  EstadoAdicionales : NVARCHAR(10)
+  * MinutosAdicionales : INT
+  ObservacionAdicionales : NVARCHAR(500)
+}
+entity Novedad {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * Clase : NVARCHAR(10)
+  * Tipo : NVARCHAR(30)
+  * IdPersonal : NVARCHAR(40) <<FK>>
+  * IdObra : NVARCHAR(36) <<FK>>
+  IdJornada : NVARCHAR(36) <<FK>>
+  * FechaJornada : DATETIME2
+  * Justificacion : NVARCHAR(500)
+  * Estado : NVARCHAR(10)
+  * FechaRegistro : DATETIME2
+  * IdResponsable : NVARCHAR(36)
+  IdMarcacion : NVARCHAR(36)
+  TipoMarcacion : NVARCHAR(30)
+  FechaHoraPropuesta : DATETIME2
+  ModalidadPropuesta : NVARCHAR(40)
+  LatitudPropuesta : FLOAT
+  LongitudPropuesta : FLOAT
+  Observacion : NVARCHAR(500)
+  FechaDecision : DATETIME2
+  IdDecisor : NVARCHAR(36)
+}
+entity MarcacionAsistencia {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdJornada : NVARCHAR(36) <<FK>>
+  * IdPersonal : NVARCHAR(40) <<FK>>
+  * IdObra : NVARCHAR(36) <<FK>>
+  * Tipo : NVARCHAR(30)
+  * FechaHora : DATETIME2
+  * Modalidad : NVARCHAR(40)
+  * Estado : NVARCHAR(12)
+  * Origen : NVARCHAR(12)
+  * IdResponsable : NVARCHAR(36)
+  * FechaRegistro : DATETIME2
+  ResultadoUbicacion : NVARCHAR(30)
+  Latitud : FLOAT
+  Longitud : FLOAT
+  Precision : FLOAT
+  FechaUbicacion : DATETIME2
+  IdMarcacionOriginal : NVARCHAR(36) <<FK>>
+  IdNovedad : NVARCHAR(36) <<FK>>
+  * Puntos : INT
+}
+entity Evidencia {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * IdNovedad : NVARCHAR(36) <<FK>>
+  * Nombre : NVARCHAR(120)
+  * TipoMime : NVARCHAR(20)
+  * Bytes : INT
+}
+entity EventoBitacora {
+  * Id : NVARCHAR(36) <<PK>>
+  --
+  * FechaHora : NVARCHAR(25)
+  IdResponsable : NVARCHAR(36)
+  * Responsable : NVARCHAR(254)
+  Titular : NVARCHAR(300)
+  * Accion : NVARCHAR(80)
+  * Resultado : NVARCHAR(10)
+  ValorAnterior : NVARCHAR(MAX)
+  ValorNuevo : NVARCHAR(MAX)
+  Detalle : NVARCHAR(1000)
+}
+Rol |o--o{ CuentaUsuario : IdRol
+PersonalObra |o--o{ CuentaUsuario : IdPersonal
+Obra ||--o{ ConfiguracionObra : IdObra
+Obra ||--o{ HorarioObra : IdObra
+PersonalObra ||--o{ AsignacionObra : IdPersonal
+Obra ||--o{ AsignacionObra : IdObra
+PersonalObra ||--o{ CodigoQR : IdPersonal
+PersonalObra ||--o{ Jornada : IdPersonal
+Obra ||--o{ Jornada : IdObra
+AsignacionObra ||--o{ Jornada : IdAsignacion
+HorarioObra ||--o{ Jornada : IdVersionHorario
+ConfiguracionObra ||--o{ Jornada : IdConfiguracion
+PersonalObra ||--o{ Novedad : IdPersonal
+Obra ||--o{ Novedad : IdObra
+Jornada |o--o{ Novedad : IdJornada
+Jornada ||--o{ MarcacionAsistencia : IdJornada
+PersonalObra ||--o{ MarcacionAsistencia : IdPersonal
+Obra ||--o{ MarcacionAsistencia : IdObra
+MarcacionAsistencia |o--o{ MarcacionAsistencia : IdMarcacionOriginal
+Novedad |o--o{ MarcacionAsistencia : IdNovedad
+Novedad ||--o{ Evidencia : IdNovedad
 @enduml

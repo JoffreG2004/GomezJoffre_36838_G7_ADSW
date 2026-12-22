@@ -1,52 +1,48 @@
 using Microsoft.AspNetCore.Mvc;
+using SCA.Logica;
+using SCA.Logica.Controles;
 using SCA.Logica.Fachada;
 using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>Obras y asignaciones (CU-05).</summary>
+/// <summary>CU-05 Registrar (RF-05.01), actualizar (RF-05.03), finalizar (RF-05.06) y consultar (RF-05.07) obras.</summary>
 public class ObrasModel : PaginaBase
 {
     public ObrasModel(FachadaSCA fachada) : base(fachada) { }
+    protected override string[] Requiere => new[] { Permisos.ConsultarObras };
 
-    // Obra que se está editando (llega en la dirección: /Obras?editar=OBR-001)
-    [BindProperty(SupportsGet = true)] public string? Editar { get; set; }
+    [FromQuery] public string? Nombre { get; set; }
+    [FromQuery] public DateTime? Desde { get; set; }
+    [FromQuery] public DateTime? Hasta { get; set; }
+    [FromQuery] public string? Estado { get; set; }
+    [FromQuery] public bool? ConSupervisor { get; set; }
+    [FromQuery] public string? Editar { get; set; }
 
-    public IActionResult OnPostObra(string nombre, string ubicacion, string horaEntrada, string? latitud, string? longitud)
+    public List<DetalleObra> Lista { get; private set; } = new();
+    public DetalleObra? EnEdicion { get; private set; }
+    /// <summary>Lo que se escribió, para no perderlo si hay un error.</summary>
+    public DatosObra? Datos { get; private set; }
+
+    protected override void Cargar()
     {
-        var r = fachada.RegistrarObra(nombre, ubicacion, horaEntrada, Numero(latitud), Numero(longitud));
-        return Avisar(r.Exito, r.Mensaje);
+        var r = fachada.ConsultarObras(Actor, Nombre, Desde, Hasta, Estado, ConSupervisor);
+        if (r.Exito) Lista = r.Dato!; else Error ??= r.Mensaje;
+        if (Editar != null && Actor.Puede(Permisos.GestionarObras)) EnEdicion = Lista.FirstOrDefault(o => o.Obra.Id == Editar && o.Obra.Estado == "Activa");
     }
 
-    public IActionResult OnPostActualizar(string idObra, string nombre, string ubicacion, string horaEntrada, DateTime rigeDesde, string? latitud, string? longitud)
+    public IActionResult OnPostRegistrar(DatosObra d)
     {
-        var r = fachada.ActualizarObra(idObra, nombre, ubicacion, horaEntrada, rigeDesde, Numero(latitud), Numero(longitud));
-        Mensaje = r.Mensaje;
-        MensajeOk = r.Exito;
-        return r.Exito ? RedirectToPage() : RedirectToPage(new { editar = idObra });
+        Datos = d;
+        return Terminar(fachada.RegistrarObra(Actor, d));
     }
 
-    public IActionResult OnPostFinalizar(string idObra)
+    public IActionResult OnPostActualizar(DatosObra d, bool confirmado)
     {
-        var r = fachada.FinalizarObra(idObra);
-        return Avisar(r.Exito, r.Mensaje);
+        d.Horarios.RemoveAll(h => string.IsNullOrEmpty(h.Operacion));     // "Sin cambios"
+        Datos = d;
+        return Terminar(fachada.ActualizarObra(Actor, Editar ?? "", d, confirmado));
     }
 
-    public IActionResult OnPostAsignar(string idPersonal, string idObra)
-    {
-        var r = fachada.AsignarPersonal(idPersonal, idObra);
-        return Avisar(r.Exito, r.Mensaje);
-    }
-
-    public IActionResult OnPostReasignar(string idAsignacion, string idObraNueva)
-    {
-        var r = fachada.ReasignarPersonal(idAsignacion, idObraNueva);
-        return Avisar(r.Exito, r.Mensaje);
-    }
-
-    public IActionResult OnPostRetirar(string idAsignacion, DateTime fechaRetiro, string motivo)
-    {
-        var r = fachada.RetirarAsignacion(idAsignacion, fechaRetiro, motivo);
-        return Avisar(r.Exito, r.Mensaje);
-    }
+    public IActionResult OnPostFinalizar(string idObra, bool confirmado) => Terminar(fachada.FinalizarObra(Actor, idObra, confirmado));
 }

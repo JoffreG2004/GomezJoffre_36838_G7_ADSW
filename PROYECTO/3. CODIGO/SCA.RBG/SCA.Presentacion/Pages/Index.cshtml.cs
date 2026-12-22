@@ -1,25 +1,34 @@
+using SCA.Datos;
+using SCA.Logica;
 using SCA.Logica.Controles;
 using SCA.Logica.Fachada;
 using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>Tablero gamificado: resumen del día y puntos de cada colaborador.</summary>
+/// <summary>Inicio: las opciones del rol, el resumen del día y los puntos. Cada persona ve solo lo que su rol permite.</summary>
 public class IndexModel : PaginaBase
 {
     public IndexModel(FachadaSCA fachada) : base(fachada) { }
 
-    public List<Puntaje> Ranking { get; private set; } = new();
-    public int MarcacionesHoy { get; private set; }
-    public int PersonalActivo { get; private set; }
-    public int NovedadesPendientes { get; private set; }
+    public List<(int Numero, string Texto)> Cifras { get; } = new();
+    public List<Puntaje> Puntajes { get; private set; } = new();
+    public bool SoloPropio { get; private set; }
 
-    public void OnGet()
+    protected override void Cargar()
     {
-        Ranking = fachada.Ranking();
-        MarcacionesHoy = fachada.ConsultarHistorial(null, DateTime.Today).Count;
-        PersonalActivo = fachada.ListarPersonal().Count(p => p.Estado == "Activo");
-        NovedadesPendientes = fachada.ListarNovedades().Count(n => n.Estado == "Pendiente");
+        bool verPersonal = Actor.Puede(Permisos.ConsultarPersonal) || Actor.Puede(Permisos.ConsultarObra);
+        if (verPersonal)
+        {
+            var hoy = fachada.JornadasDeHoy(Actor);
+            Cifras.Add((hoy.Count, "jornadas hoy"));
+            Cifras.Add((hoy.Count(ReglasObra.Abierta), "personas en obra ahora"));
+        }
+        if (Actor.Puede(Permisos.ValidarNovedades)) Cifras.Add((fachada.ListarNovedades(Actor, "Pendiente").Count + fachada.AdicionalesPendientes(Actor).Count, "solicitudes por decidir"));
+
+        SoloPropio = !verPersonal;
+        var visibles = fachada.PersonasFiltro(Actor).Select(p => p.Id).ToHashSet();
+        Puntajes = fachada.Ranking().Where(r => SoloPropio ? r.IdPersonal == Actor.IdPersonal : visibles.Contains(r.IdPersonal)).ToList();
     }
 
     public static int Porcentaje(int puntos) => puntos switch

@@ -11,8 +11,8 @@
 | Implementor | `IRepositorio<T>` | `SCA.Datos/Repositorios` | Implementado |
 | Concrete Implementor | `RepositorioMemoria<T>`, `RepositorioExcel<T>` | `SCA.Datos/Repositorios` | Implementado |
 | Concrete Implementor | `RepositorioSqlServer<T>` | `SCA.Datos/Repositorios` | Implementado (v2.0). Una tabla por entidad en la base `SCA_RBG`. |
-| Exportación | `Reporte` → `IExportador` (`ExportadorExcel`, `ExportadorPDF`) | `SCA.Logica` | Propuesto (v1.1). Hoy la exportación a Excel está en `ControlReportes`. |
-| Auditoría | `Auditoria` → `IRegistroAuditoria` (Excel o base de datos) | `SCA.Logica` | Propuesto |
+| Exportación | `ExportadorReporte` (XLSX y PDF) | `SCA.Logica/Archivos` | Implementado como una clase normal, sin un segundo Bridge. |
+| Auditoría | `ControlBitacora` guarda cada `EventoBitacora` por el mismo puente | `SCA.Logica/Controles` | Implementado |
 
 Diagrama: `bridge.puml`.
 
@@ -22,4 +22,4 @@ Diagrama: `bridge.puml`.
 | --- | --- | --- |
 | v1.0 | Repositorio en memoria y en Excel, elegido en `appsettings.json` | Implementado y probado |
 | v2.0 | Repositorio SQL Server (`RepositorioSqlServer<T>` y `BaseDatosSql`), elegido con `"Repositorio": "SqlServer"` | Implementado y probado |
-| v2.1 | Exportación del reporte a PDF y bitácora de auditoría | Propuesto |
+| v2.1 | 13 entidades, `ConexionDatos` elige el repositorio con los valores de `Credenciales`, y la bitácora se guarda por el puente | Implementado y probado |

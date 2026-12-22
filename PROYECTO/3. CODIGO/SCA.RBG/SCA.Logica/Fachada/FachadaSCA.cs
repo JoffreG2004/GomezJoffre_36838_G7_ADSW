@@ -1,4 +1,6 @@
+using SCA.Datos;
 using SCA.Datos.Entidades;
+using SCA.Logica.Archivos;
 using SCA.Logica.Controles;
 using SCA.Logica.Observador;
 using SCA.Logica.Servicios;
@@ -6,142 +8,155 @@ using SCA.Logica.Servicios;
 namespace SCA.Logica.Fachada;
 
 /// <summary>
-/// Punto de entrada de las pantallas a la lógica del sistema.
-/// Cada método pasa el pedido al control que corresponde.
+/// FACHADA. Punto de entrada de las pantallas a la lógica del sistema: cada método pasa el pedido al control que corresponde.
+/// El primer dato es el actor, y el control revisa sus permisos; la pantalla no decide qué está permitido.
 /// </summary>
 public class FachadaSCA
 {
-    private readonly ControlAsistencia asistencia;          
-    private readonly ControlReportes reportes;              
-    private readonly ControlQR qr;                          
-    private readonly ControlPersonal personal;              
-    private readonly ControlObras obras;                    
-    private readonly ControlAcceso acceso;                  
-    private readonly ControlNovedades novedades;            
-    private readonly ControlUsuariosRoles usuariosRoles;    
-    private readonly ControlHistorial historial;            
-    private readonly Servicio<PersonalObra> servicioPersonal;
-    private readonly Servicio<Obra> servicioObras;
-    private readonly TableroSupervisor tablero = new();      // últimos check-in
-    private readonly ResumenCheckIn resumen = new();         // conteo del día
+    private readonly Almacen datos;
+    private readonly ReglasObra reglas;
+    private readonly ControlBitacora bitacora;
+    private readonly ControlAsistencia asistencia;              // CU-01
+    private readonly ControlReportes reportes;                  // CU-02
+    private readonly ControlQR qr;                              // CU-03
+    private readonly ControlPersonal personal;                  // CU-04
+    private readonly ControlObras obras;                        // CU-05
+    private readonly ControlAcceso acceso;                      // CU-06
+    private readonly ControlNovedades novedades;                // CU-07
+    private readonly ControlUsuarios usuarios;                  // CU-08
+    private readonly ControlRoles roles;                        // CU-08
+    private readonly ControlHistorial historial;                // CU-09
+    private readonly TableroSupervisor tablero = new();         // observador: últimos check-in
+    private readonly ResumenCheckIn resumen = new();            // observador: conteo del día
 
-    /// <summary>Recibe un servicio por cada tipo de dato y arma los controles.</summary>
-    public FachadaSCA(Servicio<PersonalObra> sPersonal, Servicio<Obra> sObras, Servicio<AsignacionObra> sAsignaciones,
-        Servicio<CodigoQR> sQR, Servicio<MarcacionAsistencia> sMarcaciones, Servicio<Novedad> sNovedades,
-        Servicio<CuentaUsuario> sUsuarios, Servicio<Rol> sRoles, BuzonCorreo buzon)
+    /// <summary>Recibe los servicios de datos, el correo y la carpeta de evidencias, y arma los controles.</summary>
+    public FachadaSCA(Almacen datos, BuzonCorreo buzon, ArchivoEvidencias archivos)
     {
-        servicioPersonal = sPersonal;
-        servicioObras = sObras;
-        asistencia = new ControlAsistencia(sQR, sPersonal, sAsignaciones, sObras, sMarcaciones);
-        reportes = new ControlReportes(sMarcaciones, sPersonal);
-        qr = new ControlQR(sQR, sPersonal);
-        personal = new ControlPersonal(sPersonal);
-        obras = new ControlObras(sObras, sAsignaciones, sPersonal, sMarcaciones, sNovedades);
-        acceso = new ControlAcceso(sUsuarios, sRoles, buzon);
-        novedades = new ControlNovedades(sNovedades, sPersonal, sMarcaciones, sAsignaciones);
-        usuariosRoles = new ControlUsuariosRoles(sUsuarios, sRoles, acceso);
-        historial = new ControlHistorial(sMarcaciones, sPersonal);
+        this.datos = datos;
+        reglas = new ReglasObra(datos);
+        bitacora = new ControlBitacora(datos);
+        asistencia = new ControlAsistencia(datos, reglas, bitacora);
+        reportes = new ControlReportes(datos, reglas, bitacora);
+        qr = new ControlQR(datos, bitacora);
+        personal = new ControlPersonal(datos, reglas, bitacora);
+        obras = new ControlObras(datos, reglas, bitacora);
+        acceso = new ControlAcceso(datos, bitacora, buzon);
+        novedades = new ControlNovedades(datos, reglas, bitacora, archivos);
+        usuarios = new ControlUsuarios(datos, reglas, bitacora, acceso, buzon);
+        roles = new ControlRoles(datos, bitacora, usuarios);
+        historial = new ControlHistorial(datos, reglas, bitacora);
 
-        // Avisos de cada check-in
+        // OBSERVER: los dos observadores se enteran de cada check-in
         asistencia.Suscribir(tablero);
         asistencia.Suscribir(resumen);
     }
 
     // Datos generales que usan varias pantallas
-    public string OrigenDatos => servicioPersonal.Origen;
-    public PersonalObra? BuscarPersona(string idPersonal) => servicioPersonal.Buscar(idPersonal);
-    public string NombreDe(string idPersonal) => servicioPersonal.Buscar(idPersonal)?.Nombres ?? idPersonal;
-    public string NombreObra(string idObra) => servicioObras.Buscar(idObra)?.Nombre ?? idObra;
+    public string OrigenDatos => datos.Personal.Origen;
+    public string NombreDe(string idPersonal) => datos.NombreDe(idPersonal);
+    public string NombreObra(string idObra) => reglas.NombreObra(idObra);
+    public string TitularDe(string idCuenta) => datos.NombreCuenta(idCuenta);
 
-    // Asistencia
-    public Resultado<MarcacionAsistencia> RegistrarAsistencia(string token) => asistencia.RegistrarConQR(token);
-    public Resultado<MarcacionAsistencia> RegistrarPorUbicacion(string idPersonal, double latitud, double longitud) =>
-        asistencia.RegistrarPorUbicacion(idPersonal, latitud, longitud);
-    public Resultado<MarcacionAsistencia> RegistrarPorSupervisor(string idSupervisor, string idColaborador) =>
-        asistencia.RegistrarPorSupervisor(idSupervisor, idColaborador);
-    public Obra? ObraVigenteDe(string idPersonal) => obras.ObraVigenteDe(idPersonal);
-    public List<MarcacionAsistencia> MarcacionesDeHoy(string idPersonal) => asistencia.MarcacionesDeHoy(idPersonal);
-    public List<EventoCheckIn> UltimosCheckIn() => tablero.Ultimos();
-    public int UltimoCheckIn() => tablero.UltimoNumero();
-    public (int Registrados, int NoRegistrados) ResumenCheckInDeHoy() =>
-        (resumen.Registrados, resumen.NoRegistrados);
-
-    // Reportes
-    public Resultado<List<FilaReporte>> GenerarReporte(DateTime desde, DateTime hasta) => reportes.Generar(desde, hasta);
-    public byte[] ExportarReporte(List<FilaReporte> filas, DateTime desde, DateTime hasta) => reportes.ExportarExcel(filas, desde, hasta);
-
-    // Códigos QR
-    public List<CodigoQR> ListarQR() => qr.Listar();
-    public CodigoQR? QRActivo(string idPersonal) => qr.BuscarActivo(idPersonal);
-    public Resultado<CodigoQR> GenerarQR(string idPersonal) => qr.Generar(idPersonal);
-    public Resultado<CodigoQR> DesactivarQR(string idQR) => qr.Desactivar(idQR);
-
-    // Personal
-    public List<PersonalObra> ListarPersonal() => personal.Listar();
-    public Resultado<PersonalObra> RegistrarPersonal(string nombres, string documento, string tipo, string funcion) =>
-        personal.Registrar(nombres, documento, tipo, funcion);
-    public Resultado<PersonalObra> ActualizarPersonal(string idPersonal, string nombres, string documento, string funcion) =>
-        personal.Actualizar(idPersonal, nombres, documento, funcion);
-    public Resultado<PersonalObra> CambiarEstadoPersonal(string idPersonal) => personal.CambiarEstado(idPersonal);
-
-    // Obras
-    public List<Obra> ListarObras() => obras.ListarObras();
-    public List<AsignacionObra> ListarAsignaciones() => obras.ListarAsignaciones();
-    public Resultado<Obra> RegistrarObra(string nombre, string ubicacion, string horaEntrada, double latitud = 0, double longitud = 0) =>
-        obras.RegistrarObra(nombre, ubicacion, horaEntrada, latitud, longitud);
-    public Resultado<Obra> ActualizarObra(string idObra, string nombre, string ubicacion, string horaEntrada, DateTime rigeDesde, double latitud, double longitud) =>
-        obras.ActualizarObra(idObra, nombre, ubicacion, horaEntrada, rigeDesde, latitud, longitud);
-    public Resultado<Obra> FinalizarObra(string idObra) => obras.FinalizarObra(idObra);
-    public List<AsignacionObra> ListarRetiros() => obras.ListarRetiros();
-    public Resultado<AsignacionObra> AsignarPersonal(string idPersonal, string idObra) => obras.Asignar(idPersonal, idObra);
-    public Resultado<AsignacionObra> ReasignarPersonal(string idAsignacion, string idObraNueva) => obras.Reasignar(idAsignacion, idObraNueva);
-    public Resultado<AsignacionObra> RetirarAsignacion(string idAsignacion, DateTime fechaRetiro, string motivo) => obras.Retirar(idAsignacion, fechaRetiro, motivo);
-
-    // Acceso
-    public Resultado<CuentaUsuario> IniciarSesion(string correo, string clave) => acceso.IniciarSesion(correo, clave);
-    public Resultado<bool> CambiarContrasena(string idUsuario, string actual, string nueva) => acceso.CambiarContrasena(idUsuario, actual, nueva);
-    public CuentaUsuario? BuscarCuenta(string idUsuario) => acceso.BuscarCuenta(idUsuario);
-    public Resultado<bool> SolicitarRecuperacion(string correo, string urlBase) => acceso.SolicitarRecuperacion(correo, urlBase);
-    public CuentaUsuario? BuscarCuentaPorToken(string? token) => acceso.BuscarPorToken(token);
-    public Resultado<CuentaUsuario> DefinirClave(string token, string nueva, string confirmacion) => acceso.DefinirClave(token, nueva, confirmacion);
-
-    // Novedades
-    public List<Novedad> ListarNovedades() => novedades.Listar();
-    public List<MarcacionAsistencia> MarcacionesCorregibles() => novedades.MarcacionesCorregibles();
-    public Resultado<Novedad> ReportarNovedad(string idPersonal, string tipo, string descripcion,
-        string? idMarcacion = null, string? tipoMarcacion = null, DateTime? fechaHora = null) =>
-        novedades.Reportar(idPersonal, tipo, descripcion, idMarcacion, tipoMarcacion, fechaHora);
-    public Resultado<Novedad> DecidirNovedad(string idNovedad, bool aprobar, string? observacion) => novedades.Decidir(idNovedad, aprobar, observacion);
-
-    // Usuarios y roles
-    public List<CuentaUsuario> ListarUsuarios() => usuariosRoles.ListarUsuarios();
-    public List<Rol> ListarRoles() => usuariosRoles.ListarRoles();
-    public Rol? RolPorNombre(string nombre) => usuariosRoles.ListarRoles().FirstOrDefault(r => r.Nombre == nombre);
-    public Resultado<CuentaUsuario> RegistrarUsuario(string correo, string rol, string idPersonal, string titular, string urlBase) =>
-        usuariosRoles.RegistrarUsuario(correo, rol, idPersonal, titular, urlBase);
-    public Resultado<CuentaUsuario> ActualizarUsuario(string idUsuario, string correo, string titular, string? rol = null,
-        bool confirmaCambioRol = false, string? idUsuarioSesion = null) =>
-        usuariosRoles.ActualizarUsuario(idUsuario, correo, titular, rol, confirmaCambioRol, idUsuarioSesion);
-    public Resultado<CuentaUsuario> CambiarEstadoUsuario(string idUsuario) => usuariosRoles.CambiarEstado(idUsuario);
-    public Resultado<CuentaUsuario> ReenviarActivacion(string idUsuario, string urlBase) => usuariosRoles.ReenviarActivacion(idUsuario, urlBase);
-    public Resultado<Rol> CrearRol(string nombre, string descripcion) => usuariosRoles.CrearRol(nombre, descripcion);
-    public Resultado<Rol> ActualizarRol(string idRol, string nombre, string descripcion) => usuariosRoles.ActualizarRol(idRol, nombre, descripcion);
-    public Resultado<Rol> CambiarEstadoRol(string idRol, string motivo) => usuariosRoles.CambiarEstadoRol(idRol, motivo);
-    public Resultado<Rol> ActualizarPermisos(string idRol, IEnumerable<string> pantallas, string? idRolSesion) =>
-        usuariosRoles.ActualizarPermisos(idRol, pantallas, idRolSesion);
-
-    /// <summary>
-    /// Sello de una sesión: contraseña, rol y permisos del rol. Si alguno cambia (recuperación de clave RF-06.04,
-    /// cambio de rol RF-08.02 o de permisos RF-08.04), el sello ya no coincide y la sesión abierta se cierra.
-    /// </summary>
-    public string SelloSesion(CuentaUsuario cuenta)
+    // CU-01 Asistencia
+    public Resultado<MarcacionAsistencia> MarcarConQR(Actor actor, string idObra, string? token, Envio envio) => asistencia.MarcarConQR(actor, idObra, token, envio);
+    public Resultado<MarcacionAsistencia> MarcarPorEnlace(Actor actor, Ubicacion? ubicacion, Envio envio) => asistencia.MarcarPorEnlace(actor, ubicacion, envio);
+    public Resultado<MarcacionAsistencia> MarcarSupervisor(Actor actor, string idObra, Ubicacion? ubicacion, Envio envio) => asistencia.MarcarSupervisor(actor, idObra, ubicacion, envio);
+    public List<SituacionMarcacion> Situacion(Actor actor) => asistencia.Situacion(actor);
+    public DatosLocales ParaSinConexion(Actor actor) => asistencia.ParaSinConexion(actor);
+    /// <summary>Últimos check-in de las obras donde el actor tiene una asignación vigente.</summary>
+    public List<EventoCheckIn> UltimosCheckIn(Actor actor)
     {
-        var rol = RolPorNombre(cuenta.Rol);
-        return cuenta.ClaveHash + "|" + rol?.Id + "|" + rol?.Pantallas;
+        var obras = reglas.VigentesDe(actor.IdPersonal, Reloj.Ahora).Select(a => a.IdObra).ToList();
+        return tablero.Ultimos().Where(e => obras.Contains(e.IdObra)).ToList();
     }
+    public int UltimoCheckIn() => tablero.UltimoNumero();
+    public (int Registrados, int NoRegistrados) ResumenCheckInDeHoy() => (resumen.Registrados, resumen.NoRegistrados);
 
-    // Historial
-    public List<MarcacionAsistencia> ConsultarHistorial(string? idPersonal, DateTime? fecha) => historial.Consultar(idPersonal, fecha);
+    /// <summary>QR Activos de todas las obras, para mostrar sin cámara un registro correcto y uno rechazado (solo con ModoDemostracion).</summary>
+    public List<(string Nombre, string Token)> QRParaDemostracion(Actor actor) => !actor.Puede(Permisos.ProcesarQR) ? new() : datos.CodigosQR.Listar().Where(q => q.Estado == "Activo")
+        .Select(q => (datos.NombreDe(q.IdPersonal), q.Token)).OrderBy(x => x.Item1).ToList();
+
+    // CU-02 Reportes
+    public Resultado<Reporte> GenerarReporte(Actor actor, DateTime? desde, DateTime? hasta, string? idPersonal, string? tipo, string? idObra) => reportes.Generar(actor, desde, hasta, idPersonal, tipo, idObra);
+    public Resultado<ArchivoGenerado> ExportarReporte(Actor actor, string? idReporte, string? formato) => reportes.Exportar(actor, idReporte, formato);
+
+    // CU-03 Códigos QR
+    public Resultado<List<EstadoQR>> ConsultarQR(Actor actor, string? nombre) => qr.Consultar(actor, nombre);
+    public Resultado<EstadoQR> ConsultarQRPropio(Actor actor) => qr.ConsultarPropio(actor);
+    public Resultado<CodigoQR> GenerarQR(Actor actor, string idPersonal) => qr.Generar(actor, idPersonal);
+    public Resultado<CodigoQR> DesactivarQR(Actor actor, string idPersonal, string? motivo) => qr.Desactivar(actor, idPersonal, motivo);
+    public Resultado<ArchivoGenerado> ExportarQR(Actor actor, string idPersonal, string? formato) => qr.Exportar(actor, idPersonal, formato);
+    public Resultado<ArchivoGenerado> ExportarQRPropio(Actor actor, string? formato) => qr.ExportarPropio(actor, formato);
+
+    // CU-04 Personal
+    public Resultado<List<DetallePersona>> ConsultarPersonal(Actor actor, string? nombre = null, string? documento = null, string? tipo = null, string? cargo = null, string? idObra = null, string? estado = null) =>
+        personal.Consultar(actor, nombre, documento, tipo, cargo, idObra, estado);
+    public Resultado<PersonalObra> RegistrarPersonal(Actor actor, DatosPersona d) => personal.Registrar(actor, d);
+    public Resultado<PersonalObra> ActualizarPersonal(Actor actor, string idPersonal, DatosPersona d, bool confirmado) => personal.Actualizar(actor, idPersonal, d, confirmado);
+    public Resultado<PersonalObra> InactivarPersonal(Actor actor, string idPersonal, string? motivo) => personal.Inactivar(actor, idPersonal, motivo);
+    public Resultado<PersonalObra> ReactivarPersonal(Actor actor, string idPersonal, string? motivo) => personal.Reactivar(actor, idPersonal, motivo);
+
+    // CU-05 Obras y asignaciones
+    public Resultado<List<DetalleObra>> ConsultarObras(Actor actor, string? nombre = null, DateTime? desde = null, DateTime? hasta = null, string? estado = null, bool? conSupervisor = null) =>
+        obras.Consultar(actor, nombre, desde, hasta, estado, conSupervisor);
+    public Resultado<List<DetalleAsignacion>> ConsultarAsignaciones(Actor actor, string? idPersonal = null, string? tipo = null, string? idObra = null, DateTime? desde = null, DateTime? hasta = null, string? estado = null) =>
+        obras.ConsultarAsignaciones(actor, idPersonal, tipo, idObra, desde, hasta, estado);
+    public Resultado<Obra> RegistrarObra(Actor actor, DatosObra d) => obras.Registrar(actor, d);
+    public Resultado<Obra> ActualizarObra(Actor actor, string idObra, DatosObra d, bool confirmado) => obras.Actualizar(actor, idObra, d, confirmado);
+    public Resultado<Obra> FinalizarObra(Actor actor, string idObra, bool confirmado) => obras.Finalizar(actor, idObra, confirmado);
+    public Resultado<AsignacionObra> AsignarPersonal(Actor actor, string idObra, string idPersonal, DateTime? desde, DateTime? hasta, string? funcion) => obras.Asignar(actor, idObra, idPersonal, desde, hasta, funcion);
+    public Resultado<AsignacionObra> ReasignarPersonal(Actor actor, string idAsignacion, string idObraDestino, DateTime? desde, string? funcion) => obras.Reasignar(actor, idAsignacion, idObraDestino, desde, funcion);
+    public Resultado<AsignacionObra> RetirarPersonal(Actor actor, string idAsignacion, DateTime? fecha, string? motivo) => obras.Retirar(actor, idAsignacion, fecha, motivo);
+
+    /// <summary>Personal Activo para los formularios de asignación (sin documentos).</summary>
+    public List<PersonalObra> PersonalAsignable(Actor actor) => !actor.Puede(Permisos.AsignarPersonal) ? new() : datos.Personal.Filtrar(p => p.Estado == "Activo").OrderBy(p => p.NombreCompleto).ToList();
+
+    // CU-06 Acceso
+    public Resultado<CuentaUsuario> IniciarSesion(string? correo, string? clave) => acceso.IniciarSesion(correo, clave);
+    public Actor? CrearActor(string? idCuenta) => acceso.CrearActor(idCuenta);
+    public string SelloSesion(string? idCuenta) => acceso.SelloSesion(idCuenta);
+    public string RolDe(string idCuenta) => datos.Roles.Buscar(datos.Usuarios.Buscar(idCuenta)?.IdRol)?.Nombre ?? "";
+    public Resultado<bool> CambiarClave(Actor actor, string? actual, string? nueva, string? confirmacion) => acceso.CambiarClave(actor, actual, nueva, confirmacion);
+    public Resultado<bool> SolicitarRecuperacion(string? correo, string urlBase) => acceso.SolicitarRecuperacion(correo, urlBase);
+    public CuentaUsuario? BuscarPorToken(string? token) => acceso.BuscarPorToken(token);
+    public Resultado<CuentaUsuario> DefinirClave(string? token, string? nueva, string? confirmacion) => acceso.DefinirClave(token, nueva, confirmacion);
+    public bool Inicializar(string? correo, string urlBase) => acceso.Inicializar(correo, urlBase);
+
+    // CU-07 Novedades y correcciones
+    public Resultado<Novedad> ReportarNovedad(Actor actor, DatosNovedad d, List<ArchivoSubido> archivos) => novedades.Reportar(actor, d, archivos);
+    public Resultado<Novedad> SolicitarCorreccion(Actor actor, DatosNovedad d, List<ArchivoSubido> archivos) => novedades.SolicitarCorreccion(actor, d, archivos);
+    public Resultado<Novedad> DecidirNovedad(Actor actor, string idNovedad, string? decision, string? observacion) => novedades.Decidir(actor, idNovedad, decision, observacion);
+    public Resultado<Jornada> DecidirAdicionales(Actor actor, string idJornada, string? decision, int? minutos, string? observacion) => novedades.DecidirAdicionales(actor, idJornada, decision, minutos, observacion);
+    public List<DetalleNovedad> ListarNovedades(Actor actor, string? estado = null) => novedades.Listar(actor, estado);
+    public List<Jornada> AdicionalesPendientes(Actor actor) => novedades.AdicionalesPendientes(actor);
+    public Resultado<(Evidencia Datos, byte[] Contenido)> AbrirEvidencia(Actor actor, string idEvidencia) => novedades.AbrirEvidencia(actor, idEvidencia);
+    public List<(PersonalObra Persona, string IdObra, string Obra)> PersonasAlcance(Actor actor) => novedades.PersonasAlcance(actor);
+    public List<MarcacionAsistencia> MarcacionesCorregibles(Actor actor) => novedades.MarcacionesCorregibles(actor);
+
+    // CU-08 Usuarios y roles
+    public Resultado<List<DetalleUsuario>> ConsultarUsuarios(Actor actor, string? nombre = null, string? correo = null, string? idRol = null, string? tipoTitular = null, string? estado = null) =>
+        usuarios.Consultar(actor, nombre, correo, idRol, tipoTitular, estado);
+    public List<PersonalObra> PersonalSinCuenta(Actor actor) => actor.Puede(Permisos.GestionarUsuarios) ? usuarios.PersonalSinCuenta() : new();
+    public Resultado<CuentaUsuario> RegistrarUsuario(Actor actor, DatosUsuario d, string urlBase) => usuarios.Registrar(actor, d, urlBase);
+    public Resultado<CuentaUsuario> ReenviarActivacion(Actor actor, string idCuenta, string urlBase) => usuarios.ReenviarActivacion(actor, idCuenta, urlBase);
+    public Resultado<List<CuentaUsuario>> AsignarRol(Actor actor, string idRol, List<string> idsCuenta, bool confirmado) => usuarios.AsignarRol(actor, idRol, idsCuenta, confirmado);
+    public Resultado<CuentaUsuario> ActualizarUsuario(Actor actor, string idCuenta, DatosUsuario d, bool confirmado) => usuarios.Actualizar(actor, idCuenta, d, confirmado);
+    public Resultado<CuentaUsuario> DesactivarUsuario(Actor actor, string idCuenta, string? motivo) => usuarios.Desactivar(actor, idCuenta, motivo);
+    public Resultado<CuentaUsuario> ReactivarUsuario(Actor actor, string idCuenta, string? motivo) => usuarios.Reactivar(actor, idCuenta, motivo);
+    public Resultado<CuentaUsuario> DesbloquearUsuario(Actor actor, string idCuenta) => usuarios.Desbloquear(actor, idCuenta);
+    public Resultado<List<DetalleRol>> ConsultarRoles(Actor actor, string? nombre = null, string? estado = null) => roles.Consultar(actor, nombre, estado);
+    public Resultado<Rol> CrearRol(Actor actor, string? nombre, string? descripcion) => roles.Crear(actor, nombre, descripcion);
+    public Resultado<Rol> ActualizarRol(Actor actor, string idRol, string? nombre, string? descripcion, bool confirmado) => roles.Actualizar(actor, idRol, nombre, descripcion, confirmado);
+    public Resultado<Rol> AsignarPermisos(Actor actor, string idRol, List<string> claves) => roles.AsignarPermisos(actor, idRol, claves);
+    public Resultado<Rol> DesactivarRol(Actor actor, string idRol, string? motivo) => roles.Desactivar(actor, idRol, motivo);
+
+    // CU-09 Historial y bitácora
+    public Resultado<List<DetalleJornada>> ConsultarAsistenciaPropia(Actor actor, DateTime? desde, DateTime? hasta, string? estado) => historial.ConsultarPropia(actor, desde, hasta, estado);
+    public Resultado<List<DetalleJornada>> ConsultarAsistenciaPersonal(Actor actor, FiltroHistorial filtro) => historial.ConsultarPersonal(actor, filtro);
+    public List<(string Id, string Nombre)> ObrasFiltro(Actor actor) => historial.Obras(actor);
+    public List<PersonalObra> PersonasFiltro(Actor actor) => historial.Personas(actor);
+    public List<(string IdHorario, string Texto)> HorariosFiltro(Actor actor) => historial.Horarios(actor);
+    public List<Jornada> JornadasDeHoy(Actor actor) => historial.DeHoy(actor);
     public List<Puntaje> Ranking() => historial.Ranking();
-    public string UltimaMarcacionId() => historial.UltimaMarcacionId();
+    public Resultado<List<EventoBitacora>> ConsultarBitacora(Actor actor, DateTime? desde, DateTime? hasta, string? accion, string? texto, string? resultado) => bitacora.Consultar(actor, desde, hasta, accion, texto, resultado);
 }

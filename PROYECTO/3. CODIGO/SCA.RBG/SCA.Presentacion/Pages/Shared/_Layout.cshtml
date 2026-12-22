@@ -1,28 +1,13 @@
 @inject SCA.Logica.Fachada.FachadaSCA FachadaDatos
 @{
     var ruta = Context.Request.Path.Value ?? "/";
-    var correo = Context.Session.GetString("Correo");
-    var rol = Context.Session.GetString("Rol");          // nombre del rol, para mostrar
-    var pantallas = Context.Session.GetString("Pantallas");   // permisos del rol de la sesión
+    var actor = Context.Items["Actor"] as Actor;
+    var rol = actor == null ? "" : FachadaDatos.RolDe(actor.IdCuenta);
+    var opciones = actor == null ? new() : Menu.De(actor).ToList();
     bool EsActivo(string r) => r == "/" ? ruta == "/" || ruta.StartsWith("/Index", StringComparison.OrdinalIgnoreCase)
-                                        : ruta.StartsWith(r, StringComparison.OrdinalIgnoreCase);
+                                        : ruta.Equals(r, StringComparison.OrdinalIgnoreCase);
     string Activo(string r) => EsActivo(r) ? "on" : "";
-    var menu = new (string Ruta, string Nombre)[]
-    {
-        ("/", "Dashboard"),
-        ("/Asistencia", "Escaneo QR"),
-        ("/Marcar", "Marcar asistencia"),
-        ("/CodigosQR", "Credenciales QR"),
-        ("/MiQR", "Mi QR"),
-        ("/Reportes", "Reportes"),
-        ("/Usuarios", "Usuarios"),
-        ("/Personal", "Personal"),
-        ("/Obras", "Obras"),
-        ("/Novedades", "Novedades"),
-        ("/Historial", "Historial"),
-    };
-    var seccion = menu.FirstOrDefault(x => EsActivo(x.Ruta)).Nombre
-                  ?? (ruta.StartsWith("/Acceso/Clave", StringComparison.OrdinalIgnoreCase) ? "Cuenta" : "SCA RBG");
+    string? Actual(string r) => EsActivo(r) ? "page" : null;
 }
 <!DOCTYPE html>
 <html lang="es">
@@ -31,42 +16,44 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] · SCA RBG</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
-<body class="@(correo != null ? "app" : "publico") @(ViewData["Solo"] as string)">
-    @if (correo != null)
+<body class="@(actor != null ? "app" : "publico")">
+    <a class="saltar" href="#contenido">Ir al contenido</a>
+    @if (actor != null)
     {
         <aside class="lateral">
-            <a class="marca" href="/">RBG · SCA<small>Sistema web</small></a>
-            <nav class="menu">
-                @foreach (var item in menu.Where(x => SCA.Presentacion.Utilidades.Permisos.Puede(pantallas, x.Ruta)))
+            <a class="marca" href="/">RBG · SCA<small>Control de asistencia</small></a>
+            <nav class="menu" aria-label="Menú principal">
+                @foreach (var o in opciones)
                 {
-                    <a class="@Activo(item.Ruta)" href="@item.Ruta">@item.Nombre</a>
+                    <a class="@Activo(o.Ruta)" aria-current="@Actual(o.Ruta)" href="@o.Ruta">@o.Nombre</a>
                 }
             </nav>
             <div class="sesion">
-                <small>Usuario autenticado</small>
-                <b>@correo</b>
+                <small>Sesión iniciada</small>
+                <b>@FachadaDatos.TitularDe(actor.IdCuenta)</b>
+                <span>@actor.Correo</span>
                 <span>@rol</span>
             </div>
         </aside>
     }
     <div class="contenido">
-        @if (correo != null)
+        @if (actor != null)
         {
             <header class="barra">
                 <a class="atras" href="/" aria-label="Volver al inicio">
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
                 </a>
                 <div class="titulos">
-                    <span class="titulo">@ViewData["Title"]</span>
-                    <small class="subtitulo">@seccion · @rol</small>
+                    <h1 class="titulo">@ViewData["Title"]</h1>
+                    <span class="subtitulo">@rol</span>
                 </div>
                 <div class="usuario">
-                    <span class="pildora datos" title="Repositorio del Bridge elegido en appsettings.json">Datos: @FachadaDatos.OrigenDatos</span>
+                    <span class="pildora datos" title="Repositorio elegido en el Bridge">Datos: @FachadaDatos.OrigenDatos</span>
                     <a class="pildora" href="/Acceso/Clave">Contraseña</a>
-                    <a class="pildora" href="/Acceso/Salir">Salir</a>
+                    <form method="post" action="/Acceso/Salir">@Html.AntiForgeryToken()<button class="pildora">Salir</button></form>
                 </div>
             </header>
         }
@@ -74,31 +61,47 @@
         {
             <header class="barra publica"><span class="marca">RBG · SCA</span></header>
         }
-        <main class="wrap">
+        <main class="wrap" id="contenido">
             @if (TempData["Mensaje"] is string m)
             {
-                <div class="aviso @((TempData["MensajeOk"] as bool?) == true ? "ok" : "bad")">@m</div>
+                <div class="aviso ok" role="status">@m</div>
             }
-            @RenderBody()
+            @if (Model is PaginaBase { Error: { } error })
+            {
+                <div class="aviso bad" role="alert">@error</div>
+            }
+            @if (Model is PaginaBase { PorConfirmar: not null })
+            {
+                IgnoreBody();      // mientras se confirma, solo se ve la confirmación
+                <partial name="_Confirmar" model="Model" />
+            }
+            else
+            {
+                @RenderBody()
+            }
         </main>
         <footer class="wrap pie">SCA RBG · RBG Ingeniería y Mantenimiento</footer>
     </div>
-    @if (correo != null)
+    @if (actor != null)
     {
-        <nav class="inferior">
+        var registro = opciones.FirstOrDefault(o => o.Ruta is "/Asistencia" or "/Marcar");
+        <nav class="inferior" aria-label="Menú rápido">
             <a class="@Activo("/")" href="/">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></i>Inicio
             </a>
-            @{ var registro = SCA.Presentacion.Utilidades.Permisos.Puede(pantallas, "/Asistencia") ? "/Asistencia"
-                             : SCA.Presentacion.Utilidades.Permisos.Puede(pantallas, "/Marcar") ? "/Marcar" : "/Historial"; }
-            <a class="@Activo(registro)" href="@registro">
-                <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></i>Registro
-            </a>
+            @if (registro.Ruta != null)
+            {
+                <a class="@Activo(registro.Ruta)" href="@registro.Ruta">
+                    <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg></i>@registro.Nombre
+                </a>
+            }
             <a class="@Activo("/Acceso/Clave")" href="/Acceso/Clave">
                 <i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></i>Cuenta
             </a>
         </nav>
     }
-    @await RenderSectionAsync("Scripts", required: false)
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (Model is PaginaBase { PorConfirmar: not null }) { IgnoreSection("Scripts"); }
+    else { @await RenderSectionAsync("Scripts", required: false) }
 </body>
 </html>

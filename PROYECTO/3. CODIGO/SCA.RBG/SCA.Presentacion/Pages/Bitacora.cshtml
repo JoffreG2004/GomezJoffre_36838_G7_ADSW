@@ -1,0 +1,30 @@
+@page
+@model SCA.Presentacion.Pages.BitacoraModel
+@{ ViewData["Title"] = "Bitácora"; }
+<form method="get" class="card filtros">
+    <div class="campos">
+        <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="accion">Módulo o acción</label><input id="accion" name="accion" value="@Model.Accion" maxlength="60" /></div>
+        <div><label for="texto">Persona o detalle</label><input id="texto" name="texto" value="@Model.Texto" maxlength="120" /></div>
+        <div><label for="resultado">Resultado</label>
+            <select id="resultado" name="resultado"><option value="">Todos</option>
+                @foreach (var x in new[] { ControlBitacora.Correcto, ControlBitacora.Rechazado }) { <option selected="@(x == Model.Resultado)">@x</option> }
+            </select></div>
+        <div><button type="submit">Consultar</button></div>
+    </div>
+</form>
+<p class="meta">@Model.Eventos.Count eventos@(Model.Eventos.Count > BitacoraModel.Maximo ? $". Se muestran los {BitacoraModel.Maximo} más recientes: usa los filtros para ver otros." : ".") La bitácora no se puede modificar.</p>
+@if (Model.Eventos.Count > 0)
+{
+    <table>
+        <thead><tr><th>Fecha y hora</th><th>Acción</th><th>Resultado</th><th>Responsable</th><th>Titular</th><th>Cambio</th><th>Detalle</th></tr></thead>
+        <tbody>
+            @foreach (var e in Model.Eventos.Take(BitacoraModel.Maximo))
+            {
+                <tr><td>@e.FechaHora[..19].Replace('T', ' ')</td><td>@e.Accion</td><td><span class="estado @e.Resultado">@e.Resultado</span></td><td>@(e.Responsable == "" ? "Sistema" : e.Responsable)</td><td>@e.Titular</td>
+                    <td>@if (e.ValorNuevo != "") { <text>@e.ValorAnterior → <b>@e.ValorNuevo</b></text> }</td><td>@e.Detalle</td></tr>
+            }
+        </tbody>
+    </table>
+}

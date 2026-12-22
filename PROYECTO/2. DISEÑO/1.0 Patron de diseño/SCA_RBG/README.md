@@ -4,9 +4,9 @@ Antes de implementar, cada patrón del SCA tiene su propia carpeta. En ella se e
 
 | Orden en el check-in | Carpeta | Patrón | Versión | Estado |
 | --- | --- | --- | --- | --- |
-| 1 | [01_Fachada](01_Fachada/README.md) | Fachada | v1.1 | Implementado: check-in por QR, por ubicación y por Supervisor. |
+| 1 | [01_Fachada](01_Fachada/README.md) | Fachada | v2.0 | Implementado: check-in por QR, por enlace personal y del Supervisor; cada pedido indica quién lo hace. |
 | 2 | [02_Observer](02_Observer/README.md) | Observer | v1.0 | Implementado (estado Registrado / No registrado del check-in). |
-| 3 (base) | [03_Bridge](03_Bridge/README.md) | Bridge | v2.0 | Implementado: repositorio en memoria (ArrayList), en Excel y en SQL Server. La exportación a PDF y la auditoría siguen propuestas. |
+| 3 (base) | [03_Bridge](03_Bridge/README.md) | Bridge | v2.0 | Implementado: repositorio en memoria (ArrayList), en Excel y en SQL Server. La exportación a PDF y la bitácora también están implementadas, sin usar un Bridge propio. |
 
 Diagramas generales (PlantUML):
 

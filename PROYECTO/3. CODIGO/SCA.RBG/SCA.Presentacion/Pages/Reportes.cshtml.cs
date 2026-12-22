@@ -1,31 +1,39 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using SCA.Datos;
+using SCA.Logica;
 using SCA.Logica.Controles;
 using SCA.Logica.Fachada;
 using SCA.Presentacion.Utilidades;
 
 namespace SCA.Presentacion.Pages;
 
-/// <summary>Reportes de horas por persona y exportarlos a Excel.</summary>
+/// <summary>CU-02 Generar (RF-02.01) y exportar (RF-02.02) el reporte de horas para nómina.</summary>
+[BindProperties(SupportsGet = true)]
 public class ReportesModel : PaginaBase
 {
     public ReportesModel(FachadaSCA fachada) : base(fachada) { }
+    protected override string[] Requiere => new[] { Permisos.GenerarReporte };
 
-    [BindProperty(SupportsGet = true)] public DateTime Desde { get; set; } = DateTime.Today.AddDays(-6);
-    [BindProperty(SupportsGet = true)] public DateTime Hasta { get; set; } = DateTime.Today;
-    public List<FilaReporte> Filas { get; private set; } = new();
-    public string? Error { get; private set; }
+    public DateTime? Desde { get; set; }
+    public DateTime? Hasta { get; set; }
+    public string? IdPersonal { get; set; }
+    public string? Tipo { get; set; }
+    public string? IdObra { get; set; }
+    [BindNever] public Reporte? Reporte { get; private set; }
 
-    public void OnGet()
+    // Al abrir la pantalla propone el mes en curso
+    protected override void Cargar()
     {
-        var r = fachada.GenerarReporte(Desde, Hasta);
-        if (r.Exito) Filas = r.Dato!; else Error = r.Mensaje;
+        Desde ??= new DateTime(Reloj.Hoy.Year, Reloj.Hoy.Month, 1);
+        Hasta ??= Reloj.Hoy;
     }
 
-    public IActionResult OnGetExportar()
+    public void OnGetGenerar()
     {
-        var r = fachada.GenerarReporte(Desde, Hasta);
-        if (!r.Exito) return Avisar(false, r.Mensaje);
-        var archivo = fachada.ExportarReporte(r.Dato!, Desde, Hasta);
-        return File(archivo, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Reporte_horas_{Desde:yyyyMMdd}_{Hasta:yyyyMMdd}.xlsx");
+        var r = fachada.GenerarReporte(Actor, Desde, Hasta, IdPersonal, Tipo, IdObra);
+        if (r.Exito) Reporte = r.Dato; else Error = r.Mensaje;
     }
+
+    public IActionResult OnGetExportar(string? idReporte, string? formato) => Descargar(fachada.ExportarReporte(Actor, idReporte, formato));
 }

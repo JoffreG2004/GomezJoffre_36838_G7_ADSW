@@ -1,94 +1,111 @@
 @page
 @model SCA.Presentacion.Pages.NovedadesModel
-@using SCA.Logica.Controles
-@{ ViewData["Title"] = "Novedades"; }
-<h1>Novedades y correcciones</h1>
-<p class="sub">Reporta una novedad, pide corregir la hora de una marcación o pide agregar una marcación omitida. El Gerente General la aprueba o la rechaza con una observación.</p>
-<div class="grid2" style="grid-template-columns:minmax(280px,1fr) 2fr">
-    <form method="post" asp-page-handler="Reportar" class="card">
-        <h2>Reportar</h2>
-        <label for="idPersonal">Persona</label>
-        <select id="idPersonal" name="idPersonal" onchange="filtrarMarcaciones()">
-            @foreach (var p in Model.Personas) { <option value="@p.Id">@p.Nombres</option> }
-        </select>
-        <label for="tipo">Tipo</label>
-        <select id="tipo" name="tipo" onchange="mostrarCampos()">
-            <option>Novedad</option>
-            <option>@ControlNovedades.Correccion</option>
-            @if (Model.PuedePedirOmitida) { <option>@ControlNovedades.Omitida</option> }
-        </select>
-        <div id="campoMarcacion" hidden>
-            <label for="idMarcacion">Marcación a corregir</label>
-            <select id="idMarcacion" name="idMarcacion">
-                @foreach (var m in Model.Marcaciones)
-                {
-                    <option value="@m.Id" data-persona="@m.IdPersonal">@m.Id · @m.Tipo · @m.FechaHora.ToString("dd/MM/yyyy HH:mm")</option>
-                }
-            </select>
-        </div>
-        <div id="campoOmitida" hidden>
-            <label for="tipoMarcacion">Marcación omitida</label>
-            <select id="tipoMarcacion" name="tipoMarcacion">@foreach (var t in ControlAsistencia.Secuencia) { <option>@t</option> }</select>
-        </div>
-        <div id="campoHora" hidden>
-            <label for="fechaHora">Fecha y hora correctas</label>
-            <input id="fechaHora" name="fechaHora" type="datetime-local" />
-        </div>
-        <label for="descripcion">Descripción</label><textarea id="descripcion" name="descripcion"></textarea>
-        <button type="submit">Enviar</button>
-    </form>
-    <div class="card">
-        <h2>Solicitudes</h2>
-        <table>
-            <thead><tr><th>Id</th><th>Persona</th><th>Tipo</th><th>Descripción</th><th>Estado</th><th>Decisión</th></tr></thead>
-            <tbody>
-                @foreach (var n in Model.Solicitudes)
-                {
-                    <tr><td>@n.Id</td><td>@Model.Fachada.NombreDe(n.IdPersonal)</td>
-                        <td>@n.Tipo
-                            @if (n.Tipo == ControlNovedades.Correccion) { <small class="meta" style="display:block">@n.IdMarcacion → @n.FechaHoraPropuesta.ToString("dd/MM/yyyy HH:mm")</small> }
-                            @if (n.Tipo == ControlNovedades.Omitida) { <small class="meta" style="display:block">@n.TipoMarcacion · @n.FechaHoraPropuesta.ToString("dd/MM/yyyy HH:mm")</small> }
-                        </td>
-                        <td>@n.Descripcion</td><td><span class="estado @n.Estado">@n.Estado</span></td>
-                        <td>
-                            @if (n.Estado == "Pendiente" && Model.PuedeDecidir)
-                            {
-                                <form method="post" asp-page-handler="Decidir" class="en-linea">
-                                    <input type="hidden" name="idNovedad" value="@n.Id" />
-                                    <input name="observacion" placeholder="Observación" aria-label="Observación para @n.Id" />
-                                    <button class="mini ok" name="aprobar" value="true">Aprobar</button>
-                                    <button class="mini bad" name="aprobar" value="false">Rechazar</button>
-                                </form>
-                            }
-                            else if (n.Observacion != "") { <span class="meta">@n.Observacion</span> }
-                        </td></tr>
-                }
-            </tbody>
-        </table>
+@{
+    ViewData["Title"] = "Novedades y correcciones";
+    bool valida = Model.Actor.Puede(Permisos.ValidarNovedades);
+    string hoy = Reloj.Hoy.ToString("yyyy-MM-dd");
+    string A(string campo, string? actual = "") => Model.Campo("Reportar", campo, actual);
+    string B(string campo, string? actual = "") => Model.Campo("Corregir", campo, actual);
+}
+@if (Model.Personas.Count > 0)
+{
+    <div class="grid2">
+        <details class="card" open="@(Request.Query["handler"] == "Reportar")">
+            <summary>Reportar una novedad</summary>
+            <form method="post" asp-page-handler="Reportar" enctype="multipart/form-data">
+                <label for="nPersona">Persona y obra</label>
+                <select id="nPersona" name="personaObra">@foreach (var p in Model.Personas) { string v = p.Persona.Id + "|" + p.IdObra; <option value="@v" selected="@(v == A("personaObra"))">@p.Persona.NombreCompleto · @p.Obra</option> }</select>
+                <label for="nTipo">Tipo de novedad</label>
+                <select id="nTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Novedades) { <option value="@t" selected="@(t == A("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
+                <label for="nFecha">Fecha</label><input id="nFecha" name="d.Fecha" type="date" required max="@hoy" value="@A("d.Fecha", hoy)" />
+                <label for="nTexto">Justificación</label><textarea id="nTexto" name="d.Justificacion" required minlength="10" maxlength="500">@A("d.Justificacion")</textarea>
+                <label for="nArchivos">Evidencia: PDF, JPG o PNG (hasta 3 archivos de 10 MB)</label><input id="nArchivos" name="archivos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" />
+                <button type="submit">Enviar novedad</button>
+            </form>
+        </details>
+        <details class="card" open="@(Request.Query["handler"] == "Corregir")">
+            <summary>Solicitar una corrección</summary>
+            <form method="post" asp-page-handler="Corregir" enctype="multipart/form-data">
+                <label for="cTipo">Qué se debe corregir</label>
+                <select id="cTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Correcciones) { <option value="@t" selected="@(t == B("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
+                <div data-ver="d.Tipo=@Catalogos.Modificar|@Catalogos.CorregirModalidad|@Catalogos.CorregirUbicacion">
+                    <label for="cMarca">Marcación registrada</label>
+                    <select id="cMarca" name="d.IdMarcacion">@foreach (var m in Model.Fachada.MarcacionesCorregibles(Model.Actor)) { <option value="@m.Id" selected="@(m.Id == B("d.IdMarcacion"))">@m.FechaHora.ToString("yyyy-MM-dd HH:mm") · @m.Tipo · @m.Modalidad</option> }</select>
+                </div>
+                <div data-ver="d.Tipo=@Catalogos.Incorporar">
+                    <label for="cPersona">Persona y obra</label>
+                    <select id="cPersona" name="personaObra">@foreach (var p in Model.Personas) { string v = p.Persona.Id + "|" + p.IdObra; <option value="@v" selected="@(v == B("personaObra"))">@p.Persona.NombreCompleto · @p.Obra</option> }</select>
+                    <label for="cFecha">Día en que empezó la jornada</label><input id="cFecha" name="d.Fecha" type="date" required max="@hoy" value="@B("d.Fecha", hoy)" />
+                    <label for="cMarcacion">Marcación que falta</label>
+                    <select id="cMarcacion" name="d.TipoMarcacion">@foreach (var t in Catalogos.Marcaciones) { <option selected="@(t == B("d.TipoMarcacion"))">@t</option> }</select>
+                </div>
+                <div data-ver="d.Tipo=@Catalogos.Modificar|@Catalogos.Incorporar">
+                    <label for="cHora">Fecha y hora correcta</label><input id="cHora" name="d.FechaHora" type="datetime-local" required value="@B("d.FechaHora")" />
+                </div>
+                <div data-ver="d.Tipo=@Catalogos.CorregirModalidad">
+                    <label for="cModalidad">Modalidad correcta</label><select id="cModalidad" name="d.Modalidad">@foreach (var t in Catalogos.Modalidades) { <option selected="@(t == B("d.Modalidad"))">@t</option> }</select>
+                </div>
+                <div data-ver="d.Tipo=@Catalogos.CorregirUbicacion" class="campos">
+                    <div><label for="cLat">Latitud</label><input id="cLat" name="d.Latitud" type="number" step="0.000001" required value="@B("d.Latitud")" /></div>
+                    <div><label for="cLon">Longitud</label><input id="cLon" name="d.Longitud" type="number" step="0.000001" required value="@B("d.Longitud")" /></div>
+                </div>
+                <label for="cTexto">Justificación</label><textarea id="cTexto" name="d.Justificacion" required minlength="10" maxlength="500">@B("d.Justificacion")</textarea>
+                <label for="cArchivos">Evidencia: PDF, JPG o PNG (hasta 3 archivos de 10 MB)</label><input id="cArchivos" name="archivos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" />
+                <button type="submit">Enviar solicitud</button>
+            </form>
+        </details>
     </div>
-</div>
-
-@section Scripts {
-    <script>
-        // Muestra solo los campos que necesita el tipo elegido.
-        function mostrarCampos() {
-            const tipo = document.getElementById("tipo").value;
-            document.getElementById("campoMarcacion").hidden = tipo !== "@ControlNovedades.Correccion";
-            document.getElementById("campoOmitida").hidden = tipo !== "@ControlNovedades.Omitida";
-            document.getElementById("campoHora").hidden = tipo === "Novedad";
-        }
-        // En "Marcación a corregir" deja solo las marcaciones de la persona elegida.
-        function filtrarMarcaciones() {
-            const persona = document.getElementById("idPersonal").value;
-            const lista = document.getElementById("idMarcacion");
-            let primera = null;
-            for (const op of lista.options) {
-                op.hidden = op.dataset.persona !== persona;
-                if (!op.hidden && primera === null) primera = op.value;
+}
+@if (Model.Adicionales.Count > 0)
+{
+    <h2>Horas adicionales por decidir</h2>
+    @foreach (var j in Model.Adicionales)
+    {
+        <form method="post" asp-page-handler="Adicionales" class="card">
+            <h3>@Model.Fachada.NombreDe(j.IdPersonal) · @ReglasObra.Fecha(j.Fecha) · @Model.Fachada.NombreObra(j.IdObra)</h3>
+            <p class="meta">@j.MinutosFueraHorario minutos fuera del horario programado.</p>
+            <input type="hidden" name="idJornada" value="@j.Id" />
+            <div class="campos">
+                <div><label for="min-@j.Id">Minutos que se aprueban</label><input id="min-@j.Id" name="minutos" type="number" min="1" max="@j.MinutosFueraHorario" value="@j.MinutosFueraHorario" /></div>
+                <div><label for="obsA-@j.Id">Observación</label><input id="obsA-@j.Id" name="observacion" required minlength="5" maxlength="500" /></div>
+            </div>
+            <div class="acciones"><button class="ok" name="decision" value="Aprobar">Aprobar</button><button class="sec" name="decision" value="Rechazar">Rechazar</button></div>
+        </form>
+    }
+}
+<div class="encabezado" style="margin:8px 0 14px"><h2>@(valida ? "Solicitudes" : "Mis solicitudes")</h2>
+    <form method="get" class="en-linea"><label for="estado" style="margin:0">Estado</label>
+        <select id="estado" name="estado" onchange="this.form.submit()"><option value="">Todas</option>@foreach (var x in new[] { "Pendiente", "Aprobada", "Rechazada" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></form></div>
+@if (Model.Lista.Count == 0) { <div class="card">No hay solicitudes.</div> }
+@foreach (var d in Model.Lista)
+{
+    var n = d.Novedad;
+    <section class="card">
+        <div class="encabezado"><h3>@n.Tipo@(n.TipoMarcacion == "" ? "" : $": {n.TipoMarcacion}")</h3><span class="estado @n.Estado">@n.Estado</span></div>
+        <dl class="datos-lista">
+            <div><dt>Persona</dt><dd>@d.Persona</dd></div>
+            <div><dt>Obra y jornada</dt><dd>@d.Obra · @ReglasObra.Fecha(n.FechaJornada)</dd></div>
+            <div><dt>Solicitó</dt><dd>@d.Reporta · @n.FechaRegistro.ToString("yyyy-MM-dd HH:mm")</dd></div>
+            @if (n.Clase == "Corrección")
+            {
+                <div><dt>Valor registrado</dt><dd>@(d.Original == null ? "Sin registro" : n.ModalidadPropuesta != "" ? d.Original.Modalidad : n.LatitudPropuesta != null ? (valida && Model.Actor.Puede(Permisos.AuditarUbicacion) && d.Original.Latitud != null ? $"{d.Original.Latitud}, {d.Original.Longitud}" : d.Original.ResultadoUbicacion) : d.Original.FechaHora.ToString("yyyy-MM-dd HH:mm"))</dd></div>
+                <div><dt>Valor solicitado</dt><dd>@(n.FechaHoraPropuesta?.ToString("yyyy-MM-dd HH:mm") ?? (n.ModalidadPropuesta != "" ? n.ModalidadPropuesta : $"{n.LatitudPropuesta}, {n.LongitudPropuesta}"))</dd></div>
             }
-            lista.value = primera ?? "";
+        </dl>
+        <p>@n.Justificacion</p>
+        @if (d.Evidencias.Count > 0)
+        {
+            <p>Evidencia: @foreach (var e in d.Evidencias) { <a href="?handler=Evidencia&id=@e.Id" target="_blank" rel="noopener">@e.Nombre</a> <span class="meta">(@(e.Bytes / 1024 + 1) KB) </span> }</p>
+            @if (!d.EvidenciasDisponibles) { <p class="aviso bad">Un archivo de evidencia no está disponible: la solicitud no se puede aprobar.</p> }
         }
-        filtrarMarcaciones();
-        mostrarCampos();
-    </script>
+        @if (n.Estado != "Pendiente") { <p class="meta">@n.Estado por @d.Decisor el @n.FechaDecision?.ToString("yyyy-MM-dd HH:mm"). Observación: @n.Observacion</p> }
+        else if (valida)
+        {
+            <form method="post" asp-page-handler="Decidir">
+                <input type="hidden" name="idNovedad" value="@n.Id" />
+                <label for="obs-@n.Id">Observación</label><input id="obs-@n.Id" name="observacion" required minlength="5" maxlength="500" />
+                <div class="acciones"><button class="ok" name="decision" value="Aprobar">Aprobar</button><button class="sec" name="decision" value="Rechazar">Rechazar</button></div>
+            </form>
+        }
+    </section>
 }
