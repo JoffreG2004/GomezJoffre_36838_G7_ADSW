@@ -30,10 +30,13 @@ public static class BaseDatosSql
         if (revisar.ExecuteScalar() != DBNull.Value)
         {
             // Si la base es de una versión anterior (sin las columnas de permisos por rol),
-            // se borran sus tablas para volver a crearlas con el script actual.
+            // sus tablas se guardan en otro esquema (no se borra nada) y se crean las actuales con el script.
             using var version = new SqlCommand("SELECT COL_LENGTH('Rol', 'Pantallas')", bd);
             if (version.ExecuteScalar() != DBNull.Value) return;
-            Ejecutar(bd, "DROP TABLE IF EXISTS CuentaUsuario, Rol, Novedad, MarcacionAsistencia, CodigoQR, AsignacionObra, Obra, PersonalObra");
+            string respaldo = $"anterior_{DateTime.Now:yyyyMMdd_HHmmss}";
+            Ejecutar(bd, $"CREATE SCHEMA [{respaldo}]");
+            foreach (var tabla in new[] { "CuentaUsuario", "Rol", "Novedad", "MarcacionAsistencia", "CodigoQR", "AsignacionObra", "Obra", "PersonalObra" })
+                Ejecutar(bd, $"IF OBJECT_ID('dbo.{tabla}') IS NOT NULL ALTER SCHEMA [{respaldo}] TRANSFER dbo.[{tabla}]");
         }
 
         // El script separa sus bloques con GO, como en SQL Server Management Studio

@@ -48,7 +48,10 @@ public class ControlUsuariosRoles
         };
         usuarios.Agregar(cuenta);
         acceso.EnviarActivacion(cuenta, urlBase);
-        return Resultado<CuentaUsuario>.Ok($"Cuenta creada en estado Pendiente. Se envió el enlace de activación a {cuenta.Correo}.", cuenta);
+        string envio = acceso.CorreoReal
+            ? $"Se envió el enlace de activación a {cuenta.Correo}."
+            : "Correo no configurado: no se envió ningún correo real. El enlace quedó guardado en la carpeta CorreosEnviados.";
+        return Resultado<CuentaUsuario>.Ok($"Cuenta creada en estado Pendiente. {envio}", cuenta);
     }
 
     /// <summary>
@@ -102,7 +105,10 @@ public class ControlUsuariosRoles
         var cuenta = usuarios.Buscar(idUsuario);
         if (cuenta == null || cuenta.Estado != "Pendiente") return Resultado<CuentaUsuario>.Error("Solo se reenvía el enlace a cuentas Pendientes.");
         acceso.EnviarActivacion(cuenta, urlBase);
-        return Resultado<CuentaUsuario>.Ok("Se envió un enlace de activación nuevo a " + cuenta.Correo + ".", cuenta);
+        string envio = acceso.CorreoReal
+            ? "Se envió un enlace de activación nuevo a " + cuenta.Correo + "."
+            : "Correo no configurado: no se envió ningún correo real. El enlace quedó guardado en la carpeta CorreosEnviados.";
+        return Resultado<CuentaUsuario>.Ok(envio, cuenta);
     }
 
     // ---------------- Roles ----------------

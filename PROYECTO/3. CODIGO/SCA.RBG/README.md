@@ -18,7 +18,7 @@ El diseño de cada patrón, con su versión, está en [`PROYECTO/2. DISEÑO/1.0 
 | ClosedXML | 0.105.1 | Leer y escribir el Excel del repositorio y exportar el reporte de horas |
 | QRCoder | 1.9.0 | Dibujar el código QR de cada colaborador |
 | Microsoft.Data.SqlClient | 5.2.2 | Conectarse a SQL Server desde `RepositorioSqlServer` |
-| SQL Server (LocalDB o Express) | 2019 o superior | Base de datos `SCA_RBG` |
+| SQL Server (instancia local, Express o LocalDB) | 2019 o superior | Base de datos `SCA_RBG` |
 | HTML y CSS propios | – | Diseño con el estilo del prototipo gamificado (amarillo de seguridad, asfalto, letras Barlow) |
 
 No se usa Entity Framework ni ningún otro framework: el repositorio SQL Server usa consultas SQL con parámetros, para que se pueda explicar línea por línea.
@@ -48,10 +48,10 @@ No se usa Entity Framework ni ningún otro framework: el repositorio SQL Server 
 En `SCA.Presentacion/appsettings.json`:
 
 ```json
-"Repositorio": "Memoria",
+"Repositorio": "SqlServer",
 "ArchivoExcel": "Datos/SCA_RBG_Datos.xlsx",
 "ConnectionStrings": {
-  "SqlServer": "Server=(localdb)\\MSSQLLocalDB;Database=SCA_RBG;Trusted_Connection=True;TrustServerCertificate=True"
+  "SqlServer": "Server=(localdb)\\MSSQLLocalDB;Database=SCA_RBG;Trusted_Connection=True;Encrypt=True;TrustServerCertificate=True"
 }
 ```
 
@@ -59,7 +59,7 @@ En `SCA.Presentacion/appsettings.json`:
 - `"Excel"`: el archivo `SCA_RBG_Datos.xlsx` sirve para **cargar** y para **guardar** los datos, con una hoja por entidad. Al iniciar, `RepositorioExcel` lee su hoja (`CargarDesdeExcel`) y en cada cambio la vuelve a escribir (`GuardarEnExcel`). El archivo trae un colaborador más (Diego Paredes) y una semana de marcaciones.
 - `"SqlServer"`: los datos se guardan en la base `SCA_RBG`, con una tabla por entidad. La primera vez, `BaseDatosSql.Preparar` crea la base y ejecuta `Datos/SCA_RBG_BaseDatos.sql`, que crea las 8 tablas y carga los datos de prueba, más una colaboradora que solo existe en la base (Andrea Villacís). Después, `RepositorioSqlServer` hace `INSERT`, `UPDATE` y `SELECT` con parámetros (así se evita la inyección SQL).
 
-**SQL Server en Windows:** Visual Studio 2022 ya instala SQL Server Express LocalDB, por eso la cadena de conexión usa `(localdb)\MSSQLLocalDB` y no hay que configurar nada. Si se usa SQL Server Express, se cambia por `Server=localhost\\SQLEXPRESS;Database=SCA_RBG;Trusted_Connection=True;TrustServerCertificate=True`. La base se puede abrir en SQL Server Management Studio para ver las tablas.
+**SQL Server en Windows:** la cadena de conexión usa LocalDB (`(localdb)\MSSQLLocalDB`, viene con Visual Studio 2022) con autenticación de Windows, cifrado obligatorio y certificado de servidor de confianza, igual que en la ventana Conectar de SQL Server Management Studio. En otra computadora solo se cambia el servidor: `localhost` para la instancia predeterminada o `localhost\\SQLEXPRESS` para SQL Server Express (en el JSON la barra se escribe doble). La base se puede abrir en SQL Server Management Studio para ver las tablas.
 
 La línea que decide cuál se usa está en `SCA.Presentacion/Program.cs`:
 
@@ -213,10 +213,10 @@ Las capturas están en la carpeta `capturas` (de la 14 a la 18 son de la versió
 
 ## Limitaciones
 
-- La aplicación crea la base de datos sola, pero el servidor SQL Server (LocalDB o Express) debe estar instalado en la computadora. Si no hay SQL Server, la aplicación no inicia con `"SqlServer"` y hay que usar `"Memoria"` o `"Excel"`.
+- La aplicación crea la base de datos sola, pero el servidor SQL Server (instancia local, Express o LocalDB) debe estar instalado y encendido en la computadora. Si no hay SQL Server, la aplicación no inicia con `"SqlServer"` y hay que usar `"Memoria"` o `"Excel"`.
 - La marcación por ubicación confía en las coordenadas que envía el navegador, y el GPS solo funciona con HTTPS o en `localhost`; desde el celular por la red wifi hay que usar el botón de simulación.
 - El repositorio Excel vuelve a escribir la hoja completa en cada cambio, y si se edita el Excel a mano mientras la aplicación está abierta, el cambio se ve recién al reiniciarla. Funciona bien con pocos datos, pero no está pensado para muchos usuarios a la vez.
 - El tablero del Observer guarda los check-in en memoria: al reiniciar la aplicación, la lista y el contador vuelven a cero. La pantalla sigue preguntando cada 3 segundos si hubo un check-in nuevo, porque una página web no recibe avisos del servidor sin una tecnología adicional como SignalR.
 - El correo viene en modo simulado: hasta configurar una cuenta de Gmail (ver la sección de correo), los enlaces se leen de los archivos de `CorreosEnviados`. El envío real por Gmail está programado, pero no se probó porque requiere la contraseña de aplicación del equipo.
 - La exportación de la credencial QR se hace en el navegador: el PNG se dibuja con un lienzo (`canvas`) y el PDF usa la opción de imprimir del navegador ("Guardar como PDF").
-- Si se usa SQL Server con una base de una versión anterior, la aplicación borra sus tablas y las vuelve a crear con los datos de prueba, porque cambiaron las columnas de cuentas, roles, obras, asignaciones, marcaciones y novedades.
+- Si se usa SQL Server con una base de una versión anterior, la aplicación mueve sus tablas a un esquema `anterior_fecha_hora` y crea las actuales con los datos de prueba, porque cambiaron las columnas. No se borra nada, pero los datos anteriores no se copian a las tablas nuevas.

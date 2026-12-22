@@ -55,6 +55,9 @@ public class ControlAcceso
         return Resultado<bool>.Ok("Contraseña actualizada.", true);
     }
 
+    /// <summary>true si los correos salen por Gmail; false si solo se guardan como archivo.</summary>
+    public bool CorreoReal => correo.EnvioReal;
+
     // ---------------- RF-06.02 Activar cuenta ----------------
 
     /// <summary>Crea un token nuevo de 24 horas y envía el enlace de activación al correo de la cuenta.</summary>
@@ -92,7 +95,10 @@ public class ControlAcceso
                 $"{urlBase}/Acceso/Restablecer?token={cuenta.Token}\n" +
                 "Si no lo pediste, ignora este correo.");
         }
-        return Resultado<bool>.Ok("Si el correo está registrado, te enviamos un enlace para restablecer la contraseña.", true);
+        string mensaje = CorreoReal
+            ? "Si el correo está registrado, te enviamos un enlace para restablecer la contraseña."
+            : "Correo no configurado: no se envió ningún correo real. Si la cuenta existe, el enlace quedó guardado en la carpeta CorreosEnviados.";
+        return Resultado<bool>.Ok(mensaje, true);
     }
 
     // ---------------- Usado por los dos enlaces ----------------
