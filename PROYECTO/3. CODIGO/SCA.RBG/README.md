@@ -35,11 +35,20 @@ Con `dotnet run` el sistema arranca en modo de desarrollo y activa `ModoDemostra
 | Archivo de `SCA.Presentacion/Conexion` | Se sube a GitHub | Contenido |
 |---|---|---|
 | `Credenciales.Plantilla.cs` | Sí | La misma clase con los valores vacíos. No conecta nada. |
-| `Credenciales.cs` | No, está en `.gitignore` | Los valores reales de cada computadora. |
+| `credenciales.cifrado` | No, está en `.gitignore` | Los valores reales de cada computadora, cifrados. Solo se abre con la clave que eligió su dueño. |
+| `Credenciales.cs` | No, está en `.gitignore` | Copia legible de la plantilla con los valores reales. Es opcional y se borra al cifrarla. |
 
-La clase tiene cuatro campos: `Repositorio` (`"Memoria"`, `"Excel"` o `"SqlServer"`), `CadenaSqlServer`, `CorreoUsuario` y `CorreoClaveAplicacion`. Quien clona el proyecto copia la plantilla con el nombre `Credenciales.cs`. Si no lo hace, el sistema arranca en Memoria con el correo simulado.
+Los valores son cuatro: `Repositorio` (`"Memoria"`, `"Excel"` o `"SqlServer"`), `CadenaSqlServer`, `CorreoUsuario` y `CorreoClaveAplicacion`. Quien clona el proyecto no necesita ninguno: el sistema arranca en Memoria con el correo simulado.
 
-`Program.cs` lee esos valores y se los entrega a `ConexionDatos`, que es la única clase que elige el repositorio:
+**Para guardarlos cifrados:**
+
+1. Cerrar el sistema y ejecutar `proteger-credenciales.bat`. Si existe `Credenciales.cs`, toma los datos de ahí; si no, los pide por consola.
+2. Elegir una clave de 10 caracteres o más. No se guarda en ningún lado: si se olvida, se repite este paso con los datos originales.
+3. El programa cifra los datos con AES-256, comprueba que se pueden abrir y borra `Credenciales.cs`. Después se vuelve a compilar, para que tampoco queden dentro del programa.
+
+Desde entonces, al arrancar con `dotnet run`, la consola pide la clave. Si se presiona Enter, o si el editor no permite escribir en la consola, el sistema avisa y arranca en Memoria con el correo simulado. El cifrado está en `CofreCredenciales.cs`.
+
+`Program.cs` recibe esos valores y se los entrega a `ConexionDatos`, que es la única clase que elige el repositorio:
 
 ```csharp
 public IRepositorio<T> Crear<T>() where T : IEntidad, new() => Tipo switch
@@ -56,11 +65,13 @@ public IRepositorio<T> Crear<T>() where T : IEntidad, new() => Tipo switch
 
 **Correo:** con los campos vacíos, cada correo se guarda como `.txt` en `CorreosEnviados` y el enlace se copia de ahí. Para enviarlos por Gmail se necesita una contraseña de aplicación de 16 letras (<https://myaccount.google.com/apppasswords>).
 
+El enlace de activación vence en 24 horas y el de recuperación en 30 minutos; cada uno sirve una sola vez. En modo de desarrollo se aceptan cuentas `rbg.com` y `gmail.com` (`DominiosCorreo` en `appsettings.Development.json`); en el modo normal, solo `rbg.com`. El enlace usa la dirección con la que se abrió el sistema: para abrirlo desde un celular, la cuenta se crea entrando por `https://IP-DE-LA-COMPUTADORA:5443`. Las cuentas de prueba `@rbg.com` no son buzones del equipo, así que el correo se prueba con una cuenta propia.
+
 ## Qué hace el sistema
 
 | Requisitos | Pantalla | Control | Reglas principales |
 |---|---|---|---|
-| RF-01 Marcar asistencia | Escanear QR, Marcar asistencia | `ControlAsistencia` | El Supervisor escanea con la cámara o una foto a los colaboradores de su obra. El Colaborador con enlace y el Supervisor marcan su propia asistencia dentro del perímetro de la obra. Orden: entrada, inicio de descanso, fin de descanso y salida. Rechaza duplicados. Sin conexión, la marcación queda pendiente en el dispositivo y se envía al volver. |
+| RF-01 Marcar asistencia | Escanear QR, Marcar asistencia | `ControlAsistencia` | El Supervisor escanea con la cámara o una foto a los colaboradores de su obra. El Colaborador con enlace y el Supervisor marcan su propia asistencia dentro del perímetro de la obra. Orden: entrada, salida al descanso, regreso del descanso y salida final. Rechaza duplicados. Sin conexión, la marcación queda pendiente en el dispositivo y se envía al volver. |
 | RF-02 Reportes de horas | Reportes | `ControlReportes` | Solo jornadas con horas definitivas. Filtros por persona, tipo y obra. Exporta XLSX y PDF. |
 | RF-03 Códigos QR | Códigos QR, Mi código QR | `ControlQR` | Un QR activo por colaborador, con un token al azar. Se reemplaza, se desactiva con motivo y se descarga en PNG o PDF. |
 | RF-04 Personal | Personal | `ControlPersonal` | Documento validado y sin repetir. Se inactiva y se reactiva con motivo; no se elimina. |
@@ -70,6 +81,22 @@ public IRepositorio<T> Crear<T>() where T : IEntidad, new() => Tipo switch
 | RF-08 Usuarios y roles | Usuarios, Roles | `ControlUsuarios`, `ControlRoles` | Matriz de 27 permisos. Cambiar el rol o los permisos cierra las sesiones afectadas. Siempre queda un administrador. |
 | RF-09 Consultar asistencia | Historial | `ControlHistorial` | Historial propio y del personal, con filtros. Las coordenadas exactas solo se ven con el permiso de auditoría. |
 | RNF-20 Bitácora | Bitácora | `ControlBitacora` | Registra quién hizo cada operación, su resultado y los valores que cambiaron. |
+
+## Validación de los datos
+
+Cada dato se revisa dos veces. En la pantalla, `wwwroot/js/validar.js` impide escribir lo que el campo no admite y explica el error debajo del campo. En la lógica, `Validar.cs` revisa todo otra vez, porque la pantalla se puede saltar.
+
+| Dato | Regla |
+|---|---|
+| Nombres y apellidos | Solo letras, con un espacio, guion o apóstrofe entre palabras |
+| Cédula | 10 números, provincia existente y dígito verificador correcto |
+| Pasaporte u otro documento | De 5 a 20 letras, números o guiones |
+| Teléfono | `+`, código de país y número. En Ecuador, 9 dígitos si es celular u 8 si es fijo |
+| Correo | Una sola `@`, sin espacios ni tildes, con dominio completo y autorizado |
+| Textos y motivos | Con palabras; no se aceptan solo números o signos, ni etiquetas de código |
+| Fechas y horas | Deben existir (no 31 de febrero ni 25:00), en orden y dentro del periodo permitido |
+| Latitud, longitud y radio | Números dentro de su rango; hasta 6 decimales, y 2 en el radio |
+| Evidencias | Hasta 3 archivos PDF, JPG o PNG de 10 MB; se revisa el contenido, no solo el nombre |
 
 La fórmula de horas está en `CalculoHoras.cs` y sigue el anexo de cálculo del SRS.
 
@@ -88,8 +115,8 @@ El respaldo se abre solo con el mismo usuario de Windows que lo creó, porque la
 ```
 SCA.RBG.sln
 ├── SCA.Presentacion/        CAPA DE PRESENTACIÓN
-│   ├── Program.cs           arranque: lee Credenciales y crea la Fachada
-│   ├── Conexion/            Credenciales.Plantilla.cs (Credenciales.cs no se sube)
+│   ├── Program.cs           arranque: obtiene las credenciales y crea la Fachada
+│   ├── Conexion/            Credenciales.Plantilla.cs y CofreCredenciales.cs (los datos reales no se suben)
 │   ├── Pages/               pantallas
 │   ├── Utilidades/          PaginaBase, Menu, SesionActiva, ApiMarcacion, RespaldoDiario
 │   ├── Datos/               Excel y script de SQL Server
@@ -125,32 +152,36 @@ Cada capa es un proyecto aparte. Las pantallas solo llaman a `FachadaSCA` y la l
 
 La carpeta `capturas` tiene una imagen por requisito funcional (`RF-01.01.png` a `RF-09.02.png`), las mismas que están en Confluence. Se tomaron con SQL Server, con datos y hora de prueba.
 
-## Pruebas realizadas (22 de diciembre de 2026)
+## Pruebas realizadas (27 de diciembre de 2026)
 
 | Prueba | Resultado |
 |---|---|
-| Reglas de los requisitos funcionales, llamando a la fachada | 312 comprobaciones correctas en Memoria, 313 en Excel y 313 en SQL Server; ninguna fallida |
+| Reglas de los requisitos funcionales, llamando a la fachada | 413 comprobaciones correctas en Memoria, 414 en Excel y 414 en SQL Server; ninguna fallida |
 | Recorrido en Chromium con cámara y ubicación simuladas, y sin conexión | 57 de 57 en cada uno de los tres repositorios |
-| Accesibilidad WCAG 2.1 AA (axe) y ancho de 1280 y 360 px | Sin observaciones en las pantallas revisadas |
-| Lectura de 100 credenciales QR | 100 de 100 leídas |
+| Escribir, pegar y enviar datos incorrectos en los campos de las pantallas | 139 de 139 |
+| Enviar datos incorrectos o extraños sin pasar por la pantalla | Casi 5 000 envíos en cada repositorio: ningún dato incorrecto aceptado y ningún error interno |
+| Activación y recuperación por correo, con un servidor local que imita a Gmail | 16 de 16 |
+| Accesibilidad WCAG 2.1 AA (axe) y ancho de 1280 y 360 px | Sin observaciones, también con los mensajes de error a la vista |
+| Lectura de 100 credenciales QR (22 de diciembre) | 100 de 100 leídas |
 | Respaldo y restauración | Se restauró en un repositorio vacío y se rechazó en uno con datos |
 
-Tiempos con 30 personas y 2 040 marcaciones guardadas. Es el tiempo dentro del cual terminó el 95 % de los pedidos:
+Tiempos con 30 personas y 2 040 marcaciones guardadas. Es el tiempo dentro del cual terminó el 95 % de los pedidos. SQL Server se midió el 27 de diciembre y Excel el 22:
 
 | Operación | Límite del SRS | SQL Server | Excel |
 |---|---|---|---|
-| Iniciar sesión, 15 usuarios a la vez | 2 s | 0,69 a 1,19 s | 11,29 s, no cumple |
-| Marcar con QR, 10 a la vez | 4 s | 0,40 a 0,61 s | 15,27 a 16,56 s, no cumple |
-| Marcar con ubicación, 5 a la vez | 10 s | 0,19 a 0,26 s | 7,61 a 8,73 s |
-| Generar el reporte de 31 días | 10 s | 0,26 s | 0,70 s |
-| Exportar XLSX y PDF | 15 s | 0,03 y 0,04 s | 0,67 y 0,72 s |
+| Iniciar sesión, 15 usuarios a la vez | 2 s | 1,32 s | 11,29 s, no cumple |
+| Marcar con QR, 10 a la vez | 4 s | 0,23 a 0,47 s | 15,27 a 16,56 s, no cumple |
+| Marcar con ubicación, 5 a la vez | 10 s | 0,12 a 0,15 s | 7,61 a 8,73 s |
+| Generar el reporte de 31 días | 10 s | 0,13 s | 0,70 s |
+| Exportar XLSX y PDF | 15 s | 0,02 y 0,01 s | 0,67 y 0,72 s |
 
 El inicio de sesión se midió con la aplicación ya encendida y desde que se envía el formulario. Recién arrancada, y contando también la carga de la pantalla de ingreso, llegó a 2,09 s.
 
 ## Limitaciones
 
 - Excel sirve para demostrar el Bridge con pocos datos. Con unas 2 000 marcaciones no cumple los tiempos, porque escribe el libro completo en cada cambio. Para el uso real se elige SQL Server.
-- El envío por Gmail está programado, pero no se probó con una cuenta real.
+- El envío por Gmail se probó con un servidor local que imita al de Google, no con una cuenta real.
+- Las credenciales cifradas protegen el archivo guardado. Mientras el sistema está encendido, los datos están en la memoria del programa.
 - No se probó en iPhone, Safari, Firefox ni Edge, ni con credenciales impresas en papel. Tampoco se midió la disponibilidad del 99 %, que requiere semanas de uso.
 - La marcación sin conexión funciona en `localhost` o con un certificado de confianza. Con el certificado que crea la aplicación, el celular marca con conexión, pero el navegador puede impedir abrir la página sin conexión.
 - La ubicación es la que entrega el navegador; el sistema no puede detectar si alguien la falsifica.

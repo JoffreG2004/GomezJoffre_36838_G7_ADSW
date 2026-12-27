@@ -13,9 +13,9 @@
             <div class="campos">
                 <div><label for="aPersona">Persona</label><select id="aPersona" name="idPersonal">@foreach (var p in Model.Asignables) { <option value="@p.Id" selected="@(p.Id == Model.Campo("Asignar", "idPersonal"))">@p.NombreCompleto (@p.TipoPersonal)</option> }</select></div>
                 <div><label for="aObra">Obra</label><select id="aObra" name="idObra">@foreach (var o in Model.Activas) { <option value="@o.Obra.Id" selected="@(o.Obra.Id == Model.Campo("Asignar", "idObra"))">@o.Actual.Nombre</option> }</select></div>
-                <div><label for="aDesde">Desde</label><input id="aDesde" name="desde" type="date" required value="@Model.Campo("Asignar", "desde", hoy)" /></div>
-                <div><label for="aHasta">Hasta (opcional)</label><input id="aHasta" name="hasta" type="date" value="@Model.Campo("Asignar", "hasta")" /></div>
-                <div><label for="aFuncion">Función en la obra</label><input id="aFuncion" name="funcion" required maxlength="80" value="@Model.Campo("Asignar", "funcion")" /></div>
+                <div><label for="aDesde">Desde</label><input id="aDesde" name="desde" type="date" required min="@hoy" value="@Model.Campo("Asignar", "desde", hoy)" /></div>
+                <div><label for="aHasta">Hasta (opcional)</label><input id="aHasta" name="hasta" type="date" min="@hoy" value="@Model.Campo("Asignar", "hasta")" /></div>
+                <div><label for="aFuncion">Función en la obra</label><input id="aFuncion" name="funcion" data-campo="cargo" required minlength="2" maxlength="100" value="@Model.Campo("Asignar", "funcion")" /></div>
             </div>
             <p class="meta">Un Colaborador tiene una sola obra a la vez. Un Supervisor puede tener varias.</p>
             <button type="submit">Asignar</button>
@@ -53,8 +53,8 @@
                     <form method="post" asp-page-handler="Reasignar">
                         <input type="hidden" name="idAsignacion" value="@a.Id" />
                         <label for="rObra-@a.Id">Obra de destino</label><select id="rObra-@a.Id" name="idObraDestino">@foreach (var o in Model.Activas.Where(o => o.Obra.Id != a.IdObra)) { <option value="@o.Obra.Id">@o.Actual.Nombre</option> }</select>
-                        <label for="rDesde-@a.Id">Desde</label><input id="rDesde-@a.Id" name="desde" type="date" required value="@hoy" />
-                        <label for="rFuncion-@a.Id">Función</label><input id="rFuncion-@a.Id" name="funcion" required maxlength="80" value="@a.Funcion" />
+                        <label for="rDesde-@a.Id">Desde</label><input id="rDesde-@a.Id" name="desde" type="date" required min="@hoy" value="@hoy" />
+                        <label for="rFuncion-@a.Id">Función</label><input id="rFuncion-@a.Id" name="funcion" data-campo="cargo" required minlength="2" maxlength="100" value="@a.Funcion" />
                         <button type="submit" class="sec">Reasignar</button>
                     </form>
                 </details>
@@ -62,8 +62,8 @@
                     <summary>Retirar de la obra</summary>
                     <form method="post" asp-page-handler="Retirar">
                         <input type="hidden" name="idAsignacion" value="@a.Id" />
-                        <label for="tFecha-@a.Id">Último día</label><input id="tFecha-@a.Id" name="fecha" type="date" required value="@hoy" />
-                        <label for="tMotivo-@a.Id">Motivo</label><input id="tMotivo-@a.Id" name="motivo" required minlength="5" maxlength="250" />
+                        <label for="tFecha-@a.Id">Último día</label><input id="tFecha-@a.Id" name="fecha" type="date" required min="@ReglasObra.Fecha(a.FechaInicio)" max="@(a.FechaFin?.ToString("yyyy-MM-dd"))" value="@hoy" />
+                        <label for="tMotivo-@a.Id">Motivo</label><input id="tMotivo-@a.Id" name="motivo" data-campo="texto" required minlength="5" maxlength="250" />
                         <button type="submit" class="sec">Retirar</button>
                     </form>
                 </details>

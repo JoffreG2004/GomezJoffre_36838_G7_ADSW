@@ -80,7 +80,7 @@ public class ControlNovedades
             if (d.Tipo == Catalogos.Incorporar && !Catalogos.Marcaciones.Contains(d.TipoMarcacion)) errores.Add("Tipo de marcación: elige la marcación omitida.");
             if (d.Tipo is Catalogos.Modificar or Catalogos.Incorporar && d.FechaHora == null) errores.Add("Fecha y hora solicitada: es obligatoria.");
             if (d.Tipo == Catalogos.CorregirModalidad && (!Catalogos.Modalidades.Contains(d.Modalidad) || d.Modalidad == original?.Modalidad)) errores.Add("Modalidad: elige una modalidad distinta de la registrada.");
-            if (d.Tipo == Catalogos.CorregirUbicacion && (d.Latitud is null or < -90 or > 90 || d.Longitud is null or < -180 or > 180)) errores.Add("Ubicación: escribe una latitud entre -90 y 90 y una longitud entre -180 y 180.");
+            if (d.Tipo == Catalogos.CorregirUbicacion) errores.AddRange(Validar.Errores(Validar.Latitud(d.Latitud), Validar.Longitud(d.Longitud)));
             if (errores.Count > 0) return Resultado<Novedad>.Error(errores);
 
             bool propia = d.IdPersonal == actor.IdPersonal;
@@ -104,6 +104,7 @@ public class ControlNovedades
         if (datos.Personal.Buscar(d.IdPersonal) == null) errores.Add("Persona: elige una persona registrada.");
         if (datos.Obras.Buscar(d.IdObra) == null) errores.Add("Obra: elige una obra registrada.");
         if (d.Fecha == null) errores.Add("Fecha: es obligatoria.");
+        else if (Validar.Fecha("Fecha", d.Fecha) is { } falta) errores.Add(falta);
         else if (d.Fecha.Value.Date > Reloj.Hoy) errores.Add("Fecha: no puede ser futura.");
         else if (errores.Count == 0 && !reglas.Asignado(d.IdPersonal, d.IdObra, d.Fecha.Value)) errores.Add("Obra: la persona no estaba asignada a esa obra en esa fecha.");
         return errores;
@@ -256,7 +257,7 @@ public class ControlNovedades
             ajuste.Modalidad = reglas.EsSupervisor(n.IdPersonal) ? Catalogos.ModalidadSupervisor : reglas.ModalidadColaboradores(n.IdObra, n.FechaJornada);
         if (n.LatitudPropuesta != null)
         {
-            ajuste.Latitud = Math.Round(n.LatitudPropuesta.Value, 6); ajuste.Longitud = Math.Round(n.LongitudPropuesta!.Value, 6);
+            ajuste.Latitud = n.LatitudPropuesta.Value; ajuste.Longitud = n.LongitudPropuesta!.Value;
             var obra = datos.Configuraciones.Buscar(jornada.IdConfiguracion)!;
             ajuste.ResultadoUbicacion = ControlAsistencia.Distancia(ajuste.Latitud.Value, ajuste.Longitud.Value, obra.Latitud, obra.Longitud) <= obra.Radio ? Catalogos.Validada : Catalogos.FueraRadio;
         }

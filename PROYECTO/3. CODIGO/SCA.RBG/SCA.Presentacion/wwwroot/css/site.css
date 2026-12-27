@@ -219,3 +219,9 @@ details[open] > summary::before { content: "▾"; }
 .marcacion #marcar { width: 100%; min-height: 52px; font-size: 17px; }
 .marcacion-res { margin: 0 0 22px; }
 @media (max-width: 899px) { .filtros .campos > div:last-child { margin-top: 14px; } }
+
+/* Mensaje debajo del campo que se debe corregir (js/validar.js) */
+.error-campo { color: var(--bad); font-size: 14px; font-weight: 500; margin: 4px 0 0; }
+[aria-invalid=true] { border-color: var(--bad); }
+.campos { align-items: start; }
+.filtros .campos { align-items: end; }

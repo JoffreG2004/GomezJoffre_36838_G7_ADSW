@@ -33,7 +33,12 @@ public class ControlBitacora
         });
     }
 
-    private static string Recortar(string texto, int maximo) => texto.Length <= maximo ? texto : texto[..maximo];
+    // El intento rechazado puede traer cualquier cosa: se quitan los caracteres que no se pueden guardar
+    private static string Recortar(string texto, int maximo)
+    {
+        texto = string.Concat(texto.Where(c => !Validar.EsInvisible(c)));
+        return texto.Length <= maximo ? texto : texto[..maximo];
+    }
 
     /// <summary>Registra el intento rechazado y devuelve el error para la pantalla.</summary>
     public Resultado<T> Rechazar<T>(Actor? actor, string accion, string titular, string causa)
@@ -49,7 +54,9 @@ public class ControlBitacora
     public Resultado<List<EventoBitacora>> Consultar(Actor actor, DateTime? desde, DateTime? hasta, string? accion, string? texto, string? resultado)
     {
         if (SinPermiso<List<EventoBitacora>>(actor, Permisos.ConsultarBitacora) is { } error) return error;
-        if (desde > hasta) return Resultado<List<EventoBitacora>>.Error("Fechas: la inicial no puede ser posterior a la final.");
+        var errores = Validar.Errores(Validar.Periodo(desde, hasta), Validar.FiltroTexto("Módulo o acción", accion, 60), Validar.FiltroTexto("Persona o detalle", texto, 120),
+            string.IsNullOrEmpty(resultado) ? null : Validar.Catalogo("Resultado", resultado, new[] { Correcto, Rechazado }));
+        if (errores.Count > 0) return Resultado<List<EventoBitacora>>.Error(errores);
         var eventos = datos.Bitacora.Filtrar(e =>
                 (desde == null || string.CompareOrdinal(e.FechaHora[..10], desde.Value.ToString("yyyy-MM-dd")) >= 0)
                 && (hasta == null || string.CompareOrdinal(e.FechaHora[..10], hasta.Value.ToString("yyyy-MM-dd")) <= 0)

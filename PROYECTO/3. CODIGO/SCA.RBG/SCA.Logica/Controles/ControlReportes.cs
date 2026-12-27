@@ -37,7 +37,7 @@ public class ControlReportes
         if (bitacora.SinPermiso<Reporte>(actor, accion) is { } error) return error;
         var errores = Validar.Errores(
             desde == null || hasta == null ? "Fechas: la inicial y la final son obligatorias." : null,
-            desde > hasta ? "Fechas: la inicial no puede ser posterior a la final." : null,
+            Validar.Periodo(desde, hasta),
             (hasta - desde)?.Days >= DiasMaximos ? $"Fechas: el periodo no puede superar {DiasMaximos} días." : null,
             string.IsNullOrEmpty(tipo) ? null : Validar.Catalogo("Tipo de personal", tipo, Catalogos.TiposPersonal),
             string.IsNullOrEmpty(idPersonal) || datos.Personal.Buscar(idPersonal) != null ? null : "Persona: no existe.",

@@ -13,7 +13,7 @@
         <div class="campos">
             <div><label for="tipoEditar">Tipo de personal</label>
                 <select id="tipoEditar" name="d.TipoPersonal">@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Campo("Actualizar", "d.TipoPersonal", e.TipoPersonal))">@t</option> }</select></div>
-            <div><label for="motivoEditar">Motivo (obligatorio si cambias el tipo o el documento)</label><input id="motivoEditar" name="d.Motivo" value="@Model.Campo("Actualizar", "d.Motivo")" maxlength="250" /></div>
+            <div><label for="motivoEditar">Motivo (obligatorio si cambias el tipo o el documento)</label><input id="motivoEditar" name="d.Motivo" data-campo="texto" minlength="5" value="@Model.Campo("Actualizar", "d.Motivo")" maxlength="250" /></div>
         </div>
         <div class="acciones"><button type="submit">Revisar cambios</button><a class="boton sec" href="/Personal">Cancelar</a></div>
     </form>
@@ -34,10 +34,10 @@
 }
 <form method="get" class="card filtros">
     <div class="campos">
-        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="@Model.Nombre" maxlength="60" /></div>
-        <div><label for="documento">Documento</label><input id="documento" name="documento" value="@Model.Documento" maxlength="20" /></div>
+        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
+        <div><label for="documento">Documento</label><input id="documento" name="documento" data-solo="documento" minlength="5" value="@Model.Documento" maxlength="20" /></div>
         <div><label for="tipo">Tipo</label><select id="tipo" name="tipo"><option value="">Todos</option>@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Tipo)">@t</option> }</select></div>
-        <div><label for="cargo">Cargo</label><input id="cargo" name="cargo" value="@Model.Cargo" maxlength="80" /></div>
+        <div><label for="cargo">Cargo</label><input id="cargo" name="cargo" data-solo="cargo" value="@Model.Cargo" maxlength="80" /></div>
         <div><label for="idObra">Obra actual</label><select id="idObra" name="idObra"><option value="">Todas</option>@foreach (var o in Model.Obras) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }</select></div>
         <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activo", "Inactivo" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
         <div><button type="submit">Buscar</button></div>
@@ -65,7 +65,7 @@
                     <form method="post" asp-page-handler="@(p.Estado == "Activo" ? "Inactivar" : "Reactivar")">
                         <input type="hidden" name="idPersonal" value="@p.Id" />
                         <p class="meta">@(p.Estado == "Activo" ? "También se desactivan su cuenta y su código QR." : "Su cuenta, su QR y sus asignaciones no se reactivan solos.")</p>
-                        <label for="motivo-@p.Id">Motivo</label><input id="motivo-@p.Id" name="motivo" required minlength="5" maxlength="250" />
+                        <label for="motivo-@p.Id">Motivo</label><input id="motivo-@p.Id" name="motivo" data-campo="texto" required minlength="5" maxlength="250" />
                         <button type="submit" class="sec">@(p.Estado == "Activo" ? "Inactivar" : "Reactivar")</button>
                     </form>
                 </details>

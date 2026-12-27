@@ -252,8 +252,8 @@ public class ControlUsuarios
     {
         if (bitacora.SinPermiso<List<DetalleUsuario>>(actor, Permisos.ConsultarUsuarios) is { } error) return error;
         var errores = Validar.Errores(
-            Validar.Limpiar(nombre).Length <= 60 ? null : "Nombre: máximo 60 caracteres.",
-            Validar.Limpiar(correo).Length <= 254 ? null : "Correo: máximo 254 caracteres.",
+            Validar.FiltroNombre(nombre),
+            Validar.FiltroTexto("Correo", correo, 254),
             string.IsNullOrEmpty(idRol) || datos.Roles.Buscar(idRol) != null ? null : "Rol: no existe.",
             string.IsNullOrEmpty(tipoTitular) ? null : Validar.Catalogo("Tipo de titular", tipoTitular, Catalogos.TiposPersonal.Append(Catalogos.Administrativo)),
             string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, Catalogos.EstadosCuenta));

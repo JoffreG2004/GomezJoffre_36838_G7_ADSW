@@ -3,7 +3,7 @@
 @{ ViewData["Title"] = "Códigos QR"; bool gestiona = Model.Actor.Puede(Permisos.GestionarQR), exporta = Model.Actor.Puede(Permisos.ExportarQR); }
 <form method="get" class="card filtros">
     <div class="campos">
-        <div><label for="nombre">Nombre del Colaborador</label><input id="nombre" name="nombre" value="@Model.Nombre" maxlength="60" /></div>
+        <div><label for="nombre">Nombre del Colaborador</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
         <div><button type="submit">Buscar</button></div>
     </div>
 </form>
@@ -41,7 +41,7 @@
                         <form method="post" asp-page-handler="Desactivar">
                             <input type="hidden" name="idPersonal" value="@q.Persona.Id" />
                             <label for="motivo-@q.Persona.Id">Motivo</label>
-                            <input id="motivo-@q.Persona.Id" name="motivo" required minlength="5" maxlength="250" />
+                            <input id="motivo-@q.Persona.Id" name="motivo" data-campo="texto" required minlength="5" maxlength="250" />
                             <button type="submit" class="sec">Desactivar</button>
                         </form>
                     </details>

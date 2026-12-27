@@ -85,6 +85,13 @@ public class ReglasObra
 
     // ---------------- Configuración y horarios por versión ----------------
 
+    /// <summary>Todas las obras con su configuración. Una obra que otra persona está registrando en este instante aparece cuando termina de guardarse.</summary>
+    public List<Obra> Obras()
+    {
+        var guardadas = datos.Configuraciones.Listar().Select(c => c.IdObra).ToHashSet();
+        return datos.Obras.Listar().Where(o => guardadas.Contains(o.Id)).ToList();
+    }
+
     /// <summary>Versión de la obra que rige ese día. Si la obra todavía no empieza, la primera.</summary>
     public ConfiguracionObra Configuracion(string idObra, DateTime dia)
     {

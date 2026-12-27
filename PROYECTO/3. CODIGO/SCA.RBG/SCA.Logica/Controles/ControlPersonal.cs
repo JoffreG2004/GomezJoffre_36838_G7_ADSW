@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using SCA.Datos;
 using SCA.Datos.Entidades;
 using SCA.Logica.Servicios;
@@ -182,9 +183,9 @@ public class ControlPersonal
         if (bitacora.SinPermiso<List<DetallePersona>>(actor, Permisos.VerPersonal) is { } error) return error;
         string doc = Validar.Limpiar(documento).ToUpperInvariant();
         var errores = Validar.Errores(
-            Validar.Limpiar(nombre).Length <= 60 ? null : "Nombre: máximo 60 caracteres.",
-            doc == "" || doc.Length is >= 5 and <= 20 ? null : "Documento: escribe entre 5 y 20 caracteres.",
-            Validar.Limpiar(cargo).Length <= 80 ? null : "Cargo: máximo 80 caracteres.",
+            Validar.FiltroNombre(nombre),
+            doc == "" || Regex.IsMatch(doc, @"^[A-Z0-9\-]{5,20}$") ? null : "Documento: escribe entre 5 y 20 letras, números o guiones, sin espacios.",
+            Validar.FiltroTexto("Cargo", cargo, 80),
             string.IsNullOrEmpty(tipo) ? null : Validar.Catalogo("Tipo de personal", tipo, Catalogos.TiposPersonal),
             string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, new[] { "Activo", "Inactivo" }),
             string.IsNullOrEmpty(idObra) || datos.Obras.Buscar(idObra) != null ? null : "Obra: no existe.");

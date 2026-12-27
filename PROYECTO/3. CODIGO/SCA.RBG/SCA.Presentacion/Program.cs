@@ -20,6 +20,7 @@ string raiz = builder.Environment.ContentRootPath;
 // Muestra las tildes y la ñ tal cual en el HTML.
 builder.Services.AddSingleton(System.Text.Encodings.Web.HtmlEncoder.Create(System.Text.Unicode.UnicodeRanges.All));
 builder.Services.AddRazorPages();
+builder.Services.Configure<RouteHandlerOptions>(o => o.ThrowOnBadRequest = false);      // un pedido mal escrito se rechaza con 400, también en desarrollo
 builder.Services.AddDataProtection().SetApplicationName("SCA.RBG");
 builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(4); o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax; });
 
@@ -31,16 +32,23 @@ builder.WebHost.ConfigureKestrel(k =>
     k.ListenAnyIP(puertoHttps, o => o.UseHttps(RedLocal.Certificado()));
 });
 
-// Los datos de conexión están en la clase Credenciales. La real no se sube a GitHub; si no existe,
-// se compila la plantilla vacía y el sistema arranca en Memoria con el correo simulado.
+// Los datos de conexión salen del archivo cifrado, que pide la clave al arrancar, o de la clase Credenciales. Ninguno se sube
+// a GitHub: sin ellos se compila la plantilla vacía y el sistema arranca en Memoria con el correo simulado.
+var cofre = new CofreCredenciales(Path.Combine(raiz, "Conexion"));
+if (args is ["proteger"])                                    // lo usa proteger-credenciales.bat
+{
+    Environment.ExitCode = cofre.Proteger() ? 0 : 1;
+    return;
+}
+var credenciales = cofre.Obtener();
 static string? Valor(string credencial, string? alternativa) => credencial != "" ? credencial : alternativa;
 
 // BRIDGE: ConexionDatos elige dónde se guardan los datos ("Memoria", "Excel" o "SqlServer").
 // Servicios, controles, fachada y pantallas no cambian.
 var conexion = new ConexionDatos(
-    Valor(Credenciales.Repositorio, config["Repositorio"]),
+    Valor(credenciales.Repositorio, config["Repositorio"]),
     Path.Combine(raiz, config["ArchivoExcel"]!),
-    Valor(Credenciales.CadenaSqlServer, config.GetConnectionString("SqlServer")),
+    Valor(credenciales.CadenaSqlServer, config.GetConnectionString("SqlServer")),
     Path.Combine(raiz, "Datos", "SCA_RBG_BaseDatos.sql"));
 
 // Un servicio por cada tipo de dato.
@@ -54,7 +62,7 @@ var datos = new Almacen
 string carpetaEvidencias = Path.Combine(raiz, "Evidencias");
 var archivos = new ArchivoEvidencias(carpetaEvidencias);
 var buzon = new BuzonCorreo(Path.Combine(raiz, "CorreosEnviados"), config["DominiosCorreo"] ?? "",
-    Valor(Credenciales.CorreoUsuario, config["Correo:Usuario"]), Valor(Credenciales.CorreoClaveAplicacion, config["Correo:ClaveAplicacion"]));   // vacíos = correo simulado
+    Valor(credenciales.CorreoUsuario, config["Correo:Usuario"]), Valor(credenciales.CorreoClaveAplicacion, config["Correo:ClaveAplicacion"]));   // vacíos = correo simulado
 builder.Services.AddSingleton(new FachadaSCA(datos, buzon, archivos));
 
 // Respaldo diario cifrado (RNF-12). La carpeta puede estar en otro disco o en la red: se cambia en appsettings.json.

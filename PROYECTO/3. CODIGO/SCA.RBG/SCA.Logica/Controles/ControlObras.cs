@@ -68,6 +68,7 @@ public class ControlObras
             var errores = RevisarGenerales(d.Nombre, d.Direccion, d.Latitud, d.Longitud, d.Radio, "");
             if (d.FechaInicio == null) errores.Add("Fecha inicial: es obligatoria.");
             if (d.FechaFin == null) errores.Add("Fecha final: es obligatoria.");
+            errores.AddRange(Validar.Errores(Validar.Fecha("Fecha inicial", d.FechaInicio), Validar.Fecha("Fecha final", d.FechaFin)));
             if (d.FechaFin < d.FechaInicio) errores.Add("Fecha final: debe ser igual o posterior a la fecha inicial.");
             else if (d.FechaFin < Reloj.Hoy) errores.Add("Fecha final: no puede haber pasado.");
             if (d.Horarios.Count == 0) errores.Add("Horario: agrega al menos uno.");
@@ -88,7 +89,7 @@ public class ControlObras
             var configuracion = new ConfiguracionObra
             {
                 Id = Servicio<ConfiguracionObra>.NuevoId(), IdObra = idObra, Nombre = Validar.Limpiar(d.Nombre), Direccion = Validar.Limpiar(d.Direccion), FechaFin = d.FechaFin!.Value.Date,
-                Latitud = Math.Round(d.Latitud!.Value, 6), Longitud = Math.Round(d.Longitud!.Value, 6), Radio = Math.Round(d.Radio!.Value, 2),
+                Latitud = d.Latitud!.Value, Longitud = d.Longitud!.Value, Radio = d.Radio!.Value,
                 VigenteDesde = obra.FechaInicio, Motivo = "Registro inicial", IdResponsable = actor.IdCuenta
             };
             datos.Obras.Agregar(obra);
@@ -125,15 +126,15 @@ public class ControlObras
             {
                 Id = Servicio<ConfiguracionObra>.NuevoId(), IdObra = idObra, Version = anterior.Version + 1,
                 Nombre = d.Nombre == null ? anterior.Nombre : Validar.Limpiar(d.Nombre), Direccion = d.Direccion == null ? anterior.Direccion : Validar.Limpiar(d.Direccion),
-                FechaFin = (d.FechaFin ?? anterior.FechaFin).Date, Latitud = Math.Round(d.Latitud ?? anterior.Latitud, 6), Longitud = Math.Round(d.Longitud ?? anterior.Longitud, 6),
-                Radio = Math.Round(d.Radio ?? anterior.Radio, 2), VigenteDesde = (d.VigenteDesde ?? default).Date, Motivo = Validar.Limpiar(d.Motivo), IdResponsable = actor.IdCuenta
+                FechaFin = (d.FechaFin ?? anterior.FechaFin).Date, Latitud = d.Latitud ?? anterior.Latitud, Longitud = d.Longitud ?? anterior.Longitud,
+                Radio = d.Radio ?? anterior.Radio, VigenteDesde = (d.VigenteDesde ?? default).Date, Motivo = Validar.Limpiar(d.Motivo), IdResponsable = actor.IdCuenta
             };
             var cambios = Comparar(anterior, nueva);
             bool cambiaConfiguracion = cambios.Count > 0;
             if (!cambiaConfiguracion && d.Horarios.Count == 0) return Resultado<Obra>.Error("No hay cambios: modifica al menos un dato o elige una operación sobre un horario.");
 
             var errores = RevisarGenerales(nueva.Nombre, nueva.Direccion, nueva.Latitud, nueva.Longitud, nueva.Radio, idObra);
-            errores.AddRange(Validar.Errores(Validar.Motivo(d.Motivo)));
+            errores.AddRange(Validar.Errores(Validar.Motivo(d.Motivo), Validar.Fecha("Fecha final", nueva.FechaFin)));
 
             // La nueva versión empieza después de hoy y después de las jornadas abiertas
             var abiertas = reglas.Abiertas(j => j.IdObra == idObra);
@@ -173,6 +174,7 @@ public class ControlObras
         var agregados = new List<HorarioObra>();
         foreach (var h in d.Horarios)
         {
+            if (Validar.Catalogo("Horario", h.Operacion, new[] { DatosHorario.Agregar, DatosHorario.Versionar, DatosHorario.Terminar }) is { } mal) { errores.Add(mal); continue; }
             h.VigenteDesde ??= nueva.VigenteDesde;
             if (h.VigenteDesde < nueva.VigenteDesde) { errores.Add($"Horario: la vigencia empieza desde el {ReglasObra.Fecha(nueva.VigenteDesde)}."); continue; }
             var actual = todos.Where(x => x.IdHorario == h.IdHorario).OrderBy(x => x.Version).LastOrDefault();
@@ -180,8 +182,8 @@ public class ControlObras
 
             if (h.Operacion == DatosHorario.Terminar)
             {
-                if (h.VigenteHasta == null || h.VigenteHasta < nueva.VigenteDesde.AddDays(-1) || h.VigenteHasta < actual!.VigenteDesde || h.VigenteHasta >= actual.VigenteHasta)
-                { errores.Add($"Horario: el último día de vigencia debe ser igual o posterior al {ReglasObra.Fecha(nueva.VigenteDesde.AddDays(-1))}."); continue; }
+                if (h.VigenteHasta == null || h.VigenteHasta < nueva.VigenteDesde.AddDays(-1) || h.VigenteHasta < actual!.VigenteDesde || h.VigenteHasta >= actual.VigenteHasta || h.VigenteHasta > nueva.FechaFin)
+                { errores.Add($"Horario: el último día de vigencia debe estar entre el {ReglasObra.Fecha(nueva.VigenteDesde.AddDays(-1))} y el {ReglasObra.Fecha(nueva.FechaFin)}, y antes de su fin actual."); continue; }
                 cambios.Add(new("Fin de vigencia del horario " + ReglasObra.Texto(actual), actual.VigenteHasta == null ? "Sin fecha final" : ReglasObra.Fecha(actual.VigenteHasta.Value), ReglasObra.Fecha(h.VigenteHasta.Value)));
                 actual.VigenteHasta = h.VigenteHasta.Value.Date;
                 actualizados.Add(actual);
@@ -233,9 +235,7 @@ public class ControlObras
     private List<string> RevisarGenerales(string? nombre, string? direccion, double? latitud, double? longitud, double? radio, string idObra)
     {
         var errores = Validar.Errores(Validar.NombreObra(nombre), Validar.Texto("Dirección", direccion, 5, 250),
-            latitud is >= -90 and <= 90 ? null : "Latitud: escribe un número entre -90 y 90.",
-            longitud is >= -180 and <= 180 ? null : "Longitud: escribe un número entre -180 y 180.",
-            radio is >= 1 and <= 5000 ? null : "Radio: escribe entre 1 y 5000 metros.");
+            Validar.Latitud(latitud), Validar.Longitud(longitud), Validar.Radio(radio));
         if (datos.Obras.Filtrar(o => o.Id != idObra && o.Estado == "Activa").Any(o => Validar.MismoNombre(reglas.UltimaVersion(o.Id).Nombre, nombre ?? "")))
             errores.Add("Nombre de la obra: ya existe otra obra Activa con ese nombre.");
         return errores;
@@ -467,12 +467,12 @@ public class ControlObras
     {
         if (bitacora.SinPermiso<List<DetalleObra>>(actor, Permisos.ConsultarObras) is { } error) return error;
         var errores = Validar.Errores(
-            (nombre ?? "").Length <= 120 ? null : "Nombre: máximo 120 caracteres.",
-            desde > hasta ? "Fechas: la inicial no puede ser posterior a la final." : null,
+            Validar.FiltroTexto("Nombre", nombre, 120),
+            Validar.Periodo(desde, hasta),
             string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, new[] { "Activa", "Finalizada" }));
         if (errores.Count > 0) return Resultado<List<DetalleObra>>.Error(errores);
 
-        var lista = datos.Obras.Listar().Select(Detalle)
+        var lista = reglas.Obras().Select(Detalle)
             .Where(d => Validar.Contiene(d.Actual.Nombre, nombre) && (string.IsNullOrEmpty(estado) || d.Obra.Estado == estado)
                 && (desde == null || d.Versiones[^1].FechaFin >= desde) && (hasta == null || d.Obra.FechaInicio <= hasta) && (conSupervisor == null || d.Supervisores.Count > 0 == conSupervisor))
             .OrderBy(d => d.Obra.Estado).ThenBy(d => d.Actual.Nombre).ToList();
@@ -492,7 +492,7 @@ public class ControlObras
     {
         if (bitacora.SinPermiso<List<DetalleAsignacion>>(actor, Permisos.ConsultarObras) is { } error) return error;
         var errores = Validar.Errores(
-            desde > hasta ? "Fechas: la inicial no puede ser posterior a la final." : null,
+            Validar.Periodo(desde, hasta),
             string.IsNullOrEmpty(tipo) ? null : Validar.Catalogo("Tipo de personal", tipo, Catalogos.TiposPersonal),
             string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, ReglasObra.EstadosAsignacion),
             string.IsNullOrEmpty(idPersonal) || datos.Personal.Buscar(idPersonal) != null ? null : "Persona: no existe.",

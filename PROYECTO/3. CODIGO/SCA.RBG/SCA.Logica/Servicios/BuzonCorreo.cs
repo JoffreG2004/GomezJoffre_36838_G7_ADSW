@@ -8,8 +8,7 @@ namespace SCA.Logica.Servicios;
 /// Envía los correos de activación y de recuperación de contraseña.
 ///   - Si hay una cuenta de Gmail configurada (usuario y contraseña de aplicación), envía el correo real por SMTP.
 ///   - Si no, SIMULA el envío: guarda el correo como archivo .txt en la carpeta CorreosEnviados.
-/// La contraseña de Gmail nunca va en el código ni en appsettings.json: se guarda con "dotnet user-secrets"
-/// o en una variable de entorno (ver README), así no se sube a GitHub.
+/// La cuenta de Gmail viene de las credenciales de cada computadora (ver Conexion/CofreCredenciales.cs), que no se suben a GitHub.
 /// </summary>
 public class BuzonCorreo
 {
@@ -22,8 +21,8 @@ public class BuzonCorreo
     {
         this.carpeta = carpeta;
         this.dominiosAutorizados = dominiosAutorizados.ToLowerInvariant().Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        this.usuarioGmail = usuarioGmail ?? "";
-        this.claveAplicacion = claveAplicacion ?? "";
+        this.usuarioGmail = (usuarioGmail ?? "").Trim();
+        this.claveAplicacion = (claveAplicacion ?? "").Replace(" ", "");      // Google la muestra en cuatro grupos separados por espacios
         Directory.CreateDirectory(carpeta);
     }
 
@@ -41,11 +40,16 @@ public class BuzonCorreo
         {
             try
             {
-                using var smtp = new SmtpClient("smtp.gmail.com", 587) { EnableSsl = true, Credentials = new NetworkCredential(usuarioGmail, claveAplicacion) };
-                smtp.Send(new MailMessage(usuarioGmail, para, asunto, cuerpo));
+                using var smtp = new SmtpClient("smtp.gmail.com", 587) { EnableSsl = true, Timeout = 15000, Credentials = new NetworkCredential(usuarioGmail, claveAplicacion) };
+                using var mensaje = new MailMessage(new MailAddress(usuarioGmail, "SCA RBG"), new MailAddress(para)) { Subject = asunto, Body = cuerpo };
+                smtp.Send(mensaje);
                 return true;
             }
-            catch (SmtpException) { return false; }
+            catch (Exception e) when (e is SmtpException or FormatException)
+            {
+                Console.WriteLine($"No se pudo enviar el correo por Gmail. Revisa el internet, la cuenta y la contraseña de aplicación. Detalle: {e.Message}");      // la causa se ve en la consola, no en la pantalla
+                return false;
+            }
         }
 
         string archivo = Path.Combine(carpeta, $"{Reloj.Ahora:yyyyMMdd_HHmmss_fff}_{para.Replace('@', '_')}.txt");

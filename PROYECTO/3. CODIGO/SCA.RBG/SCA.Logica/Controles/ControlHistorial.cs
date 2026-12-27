@@ -89,7 +89,7 @@ public class ControlHistorial
     }
 
     private static List<string> RevisarFiltros(DateTime? desde, DateTime? hasta, string? estado) => Validar.Errores(
-        desde > hasta ? "Fechas: la inicial no puede ser posterior a la final." : null,
+        Validar.Periodo(desde, hasta),
         string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, Catalogos.EstadosJornada));
 
     private List<DetalleJornada> Detallar(Func<Jornada, bool> alcance, DateTime? desde, DateTime? hasta, string? estado, bool coordenadas)
@@ -122,7 +122,7 @@ public class ControlHistorial
 
     // ---------------- Listas para los filtros, según el alcance ----------------
     public List<(string Id, string Nombre)> Obras(Actor actor) =>
-        datos.Obras.Listar().Where(o => actor.Puede(Permisos.ConsultarPersonal) || actor.Puede(Permisos.GenerarReporte)
+        reglas.Obras().Where(o => actor.Puede(Permisos.ConsultarPersonal) || actor.Puede(Permisos.GenerarReporte)
                 || datos.Asignaciones.Filtrar(a => a.IdPersonal == actor.IdPersonal && a.IdObra == o.Id && reglas.EsSupervisor(a.IdPersonal)).Count > 0)
             .Select(o => (o.Id, reglas.NombreObra(o.Id))).OrderBy(o => o.Item2).ToList();
 

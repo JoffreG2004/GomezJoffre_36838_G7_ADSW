@@ -16,9 +16,9 @@
                 <label for="nPersona">Persona y obra</label>
                 <select id="nPersona" name="personaObra">@foreach (var p in Model.Personas) { string v = p.Persona.Id + "|" + p.IdObra; <option value="@v" selected="@(v == A("personaObra"))">@p.Persona.NombreCompleto · @p.Obra</option> }</select>
                 <label for="nTipo">Tipo de novedad</label>
-                <select id="nTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Novedades) { <option value="@t" selected="@(t == A("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
+                <select id="nTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Novedades) { <option value="@t" data-evidencia="@obligatoria" selected="@(t == A("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
                 <label for="nFecha">Fecha</label><input id="nFecha" name="d.Fecha" type="date" required max="@hoy" value="@A("d.Fecha", hoy)" />
-                <label for="nTexto">Justificación</label><textarea id="nTexto" name="d.Justificacion" required minlength="10" maxlength="500">@A("d.Justificacion")</textarea>
+                <label for="nTexto">Justificación</label><textarea id="nTexto" name="d.Justificacion" data-campo="texto" required minlength="10" maxlength="500">@A("d.Justificacion")</textarea>
                 <label for="nArchivos">Evidencia: PDF, JPG o PNG (hasta 3 archivos de 10 MB)</label><input id="nArchivos" name="archivos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" />
                 <button type="submit">Enviar novedad</button>
             </form>
@@ -27,7 +27,7 @@
             <summary>Solicitar una corrección</summary>
             <form method="post" asp-page-handler="Corregir" enctype="multipart/form-data">
                 <label for="cTipo">Qué se debe corregir</label>
-                <select id="cTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Correcciones) { <option value="@t" selected="@(t == B("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
+                <select id="cTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Correcciones) { <option value="@t" data-evidencia="@obligatoria" selected="@(t == B("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
                 <div data-ver="d.Tipo=@Catalogos.Modificar|@Catalogos.CorregirModalidad|@Catalogos.CorregirUbicacion">
                     <label for="cMarca">Marcación registrada</label>
                     <select id="cMarca" name="d.IdMarcacion">@foreach (var m in Model.Fachada.MarcacionesCorregibles(Model.Actor)) { <option value="@m.Id" selected="@(m.Id == B("d.IdMarcacion"))">@m.FechaHora.ToString("yyyy-MM-dd HH:mm") · @m.Tipo · @m.Modalidad</option> }</select>
@@ -40,16 +40,16 @@
                     <select id="cMarcacion" name="d.TipoMarcacion">@foreach (var t in Catalogos.Marcaciones) { <option selected="@(t == B("d.TipoMarcacion"))">@t</option> }</select>
                 </div>
                 <div data-ver="d.Tipo=@Catalogos.Modificar|@Catalogos.Incorporar">
-                    <label for="cHora">Fecha y hora correcta</label><input id="cHora" name="d.FechaHora" type="datetime-local" required value="@B("d.FechaHora")" />
+                    <label for="cHora">Fecha y hora correcta</label><input id="cHora" name="d.FechaHora" type="datetime-local" required min="2000-01-01T00:00" max="@Reloj.Ahora.ToString("yyyy-MM-ddTHH:mm")" value="@B("d.FechaHora")" />
                 </div>
                 <div data-ver="d.Tipo=@Catalogos.CorregirModalidad">
                     <label for="cModalidad">Modalidad correcta</label><select id="cModalidad" name="d.Modalidad">@foreach (var t in Catalogos.Modalidades) { <option selected="@(t == B("d.Modalidad"))">@t</option> }</select>
                 </div>
                 <div data-ver="d.Tipo=@Catalogos.CorregirUbicacion" class="campos">
-                    <div><label for="cLat">Latitud</label><input id="cLat" name="d.Latitud" type="number" step="0.000001" required value="@B("d.Latitud")" /></div>
-                    <div><label for="cLon">Longitud</label><input id="cLon" name="d.Longitud" type="number" step="0.000001" required value="@B("d.Longitud")" /></div>
+                    <div><label for="cLat">Latitud</label><input id="cLat" name="d.Latitud" type="number" step="0.000001" min="-90" max="90" required value="@B("d.Latitud")" /></div>
+                    <div><label for="cLon">Longitud</label><input id="cLon" name="d.Longitud" type="number" step="0.000001" min="-180" max="180" required value="@B("d.Longitud")" /></div>
                 </div>
-                <label for="cTexto">Justificación</label><textarea id="cTexto" name="d.Justificacion" required minlength="10" maxlength="500">@B("d.Justificacion")</textarea>
+                <label for="cTexto">Justificación</label><textarea id="cTexto" name="d.Justificacion" data-campo="texto" required minlength="10" maxlength="500">@B("d.Justificacion")</textarea>
                 <label for="cArchivos">Evidencia: PDF, JPG o PNG (hasta 3 archivos de 10 MB)</label><input id="cArchivos" name="archivos" type="file" multiple accept=".pdf,.jpg,.jpeg,.png" />
                 <button type="submit">Enviar solicitud</button>
             </form>
@@ -66,8 +66,8 @@
             <p class="meta">@j.MinutosFueraHorario minutos fuera del horario programado.</p>
             <input type="hidden" name="idJornada" value="@j.Id" />
             <div class="campos">
-                <div><label for="min-@j.Id">Minutos que se aprueban</label><input id="min-@j.Id" name="minutos" type="number" min="1" max="@j.MinutosFueraHorario" value="@j.MinutosFueraHorario" /></div>
-                <div><label for="obsA-@j.Id">Observación</label><input id="obsA-@j.Id" name="observacion" required minlength="5" maxlength="500" /></div>
+                <div><label for="min-@j.Id">Minutos que se aprueban</label><input id="min-@j.Id" name="minutos" type="number" required step="1" min="1" max="@j.MinutosFueraHorario" value="@j.MinutosFueraHorario" /></div>
+                <div><label for="obsA-@j.Id">Observación</label><input id="obsA-@j.Id" name="observacion" data-campo="texto" required minlength="5" maxlength="500" /></div>
             </div>
             <div class="acciones"><button class="ok" name="decision" value="Aprobar">Aprobar</button><button class="sec" name="decision" value="Rechazar">Rechazar</button></div>
         </form>
@@ -103,7 +103,7 @@
         {
             <form method="post" asp-page-handler="Decidir">
                 <input type="hidden" name="idNovedad" value="@n.Id" />
-                <label for="obs-@n.Id">Observación</label><input id="obs-@n.Id" name="observacion" required minlength="5" maxlength="500" />
+                <label for="obs-@n.Id">Observación</label><input id="obs-@n.Id" name="observacion" data-campo="texto" required minlength="5" maxlength="500" />
                 <div class="acciones"><button class="ok" name="decision" value="Aprobar">Aprobar</button><button class="sec" name="decision" value="Rechazar">Rechazar</button></div>
             </form>
         }

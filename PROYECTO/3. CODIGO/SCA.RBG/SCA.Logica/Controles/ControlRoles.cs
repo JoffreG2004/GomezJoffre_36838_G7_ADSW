@@ -118,7 +118,7 @@ public class ControlRoles
     public Resultado<List<DetalleRol>> Consultar(Actor actor, string? nombre, string? estado)
     {
         if (bitacora.SinPermiso<List<DetalleRol>>(actor, Permisos.ConsultarRoles) is { } error) return error;
-        var errores = Validar.Errores(Validar.Limpiar(nombre).Length <= 50 ? null : "Nombre: máximo 50 caracteres.", string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, new[] { "Activo", "Inactivo" }));
+        var errores = Validar.Errores(Validar.FiltroTexto("Nombre", nombre, 50), string.IsNullOrEmpty(estado) ? null : Validar.Catalogo("Estado", estado, new[] { "Activo", "Inactivo" }));
         if (errores.Count > 0) return Resultado<List<DetalleRol>>.Error(errores);
         var cuentas = datos.Usuarios.Listar();
         var lista = datos.Roles.Filtrar(r => Validar.Contiene(r.Nombre, nombre) && (string.IsNullOrEmpty(estado) || r.Estado == estado)).OrderBy(r => r.Estado).ThenBy(r => r.Nombre)

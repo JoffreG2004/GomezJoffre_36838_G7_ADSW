@@ -15,9 +15,8 @@ function actualizarBloques() {
     document.querySelectorAll("[data-ver]").forEach(bloque => {
         const [campo, valores] = bloque.dataset.ver.split("=");
         const control = bloque.closest("form").elements[campo];
-        const visible = valores.split("|").includes(control.value);
-        bloque.hidden = !visible;
-        bloque.querySelectorAll("input,select,textarea").forEach(c => c.disabled = !visible);
+        bloque.hidden = !valores.split("|").includes(control.value);
+        bloque.querySelectorAll("input,select,textarea").forEach(c => c.disabled = bloque.hidden);
     });
 }
 document.addEventListener("change", actualizarBloques);

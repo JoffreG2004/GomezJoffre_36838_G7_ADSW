@@ -10,11 +10,11 @@
     var c = e.Cuenta;
     <form method="post" asp-page-handler="Actualizar" asp-route-editar="@c.Id" class="card">
         <h2>Actualizar la cuenta de @e.Titular</h2>
-        <label for="correoEditar">Correo</label><input id="correoEditar" name="d.Correo" type="email" required maxlength="254" value="@Model.Campo("Actualizar", "d.Correo", c.Correo)" />
+        <label for="correoEditar">Correo</label><input id="correoEditar" name="d.Correo" data-campo="correo" type="email" required maxlength="254" value="@Model.Campo("Actualizar", "d.Correo", c.Correo)" />
         @if (c.IdPersonal == "")
         {
             <partial name="_DatosPersona" model="@(new FormPersona(Model, "Actualizar", new DatosPersona { Nombres = c.Nombres, Apellidos = c.Apellidos, TipoDocumento = c.TipoDocumento, Documento = c.Documento, PaisDocumento = c.PaisDocumento, Telefono = c.Telefono, Cargo = c.Cargo }))" />
-            <label for="motivoEditar">Motivo (obligatorio si cambias el documento)</label><input id="motivoEditar" name="d.Motivo" value="@Model.Campo("Actualizar", "d.Motivo")" maxlength="250" />
+            <label for="motivoEditar">Motivo (obligatorio si cambias el documento)</label><input id="motivoEditar" name="d.Motivo" data-campo="texto" minlength="5" value="@Model.Campo("Actualizar", "d.Motivo")" maxlength="250" />
         }
         else { <p class="meta">Los datos personales de @e.Titular se cambian en Personal.</p> }
         <div class="acciones"><button type="submit">Revisar cambios</button><a class="boton sec" href="/Usuarios">Cancelar</a></div>
@@ -34,7 +34,7 @@
                     <select id="idPersonalNuevo" name="d.IdPersonal">@foreach (var p in Model.Fachada.PersonalSinCuenta(Model.Actor)) { <option value="@p.Id" selected="@(p.Id == Model.Campo("Registrar", "d.IdPersonal"))">@p.NombreCompleto (@p.TipoPersonal)</option> }</select>
                 </div>
                 <div data-ver="d.TipoTitular=@Catalogos.Administrativo"><partial name="_DatosPersona" model="@(new FormPersona(Model, "Registrar", new DatosPersona()))" /></div>
-                <label for="correoNuevo">Correo autorizado</label><input id="correoNuevo" name="d.Correo" type="email" required maxlength="254" value="@Model.Campo("Registrar", "d.Correo")" />
+                <label for="correoNuevo">Correo autorizado</label><input id="correoNuevo" name="d.Correo" data-campo="correo" type="email" required maxlength="254" value="@Model.Campo("Registrar", "d.Correo")" />
                 <p class="meta">La cuenta queda Pendiente de activación y sin rol. Asigna el rol antes de que la persona abra el enlace, que vence en 24 horas.</p>
                 <button type="submit">Crear y enviar enlace</button>
             </form>
@@ -53,8 +53,8 @@
 }
 <form method="get" class="card filtros">
     <div class="campos">
-        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="@Model.Nombre" maxlength="60" /></div>
-        <div><label for="correo">Correo</label><input id="correo" name="correo" value="@Model.Correo" maxlength="254" /></div>
+        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
+        <div><label for="correo">Correo</label><input id="correo" name="correo" data-solo="correo" value="@Model.Correo" maxlength="254" /></div>
         <div><label for="idRol">Rol</label><select id="idRol" name="idRol"><option value="">Todos</option>@foreach (var r in Model.Roles) { <option value="@r.Rol.Id" selected="@(r.Rol.Id == Model.IdRol)">@r.Rol.Nombre</option> }</select></div>
         <div><label for="tipoTitular">Tipo de titular</label><select id="tipoTitular" name="tipoTitular"><option value="">Todos</option>@foreach (var t in Catalogos.TiposPersonal.Append(Catalogos.Administrativo)) { <option selected="@(t == Model.TipoTitular)">@t</option> }</select></div>
         <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in Catalogos.EstadosCuenta) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
@@ -86,7 +86,7 @@
                     <summary>@(activa ? "Desactivar" : "Reactivar")</summary>
                     <form method="post" asp-page-handler="@(activa ? "Desactivar" : "Reactivar")">
                         <input type="hidden" name="idCuenta" value="@c.Id" />
-                        <label for="motivo-@c.Id">Motivo</label><input id="motivo-@c.Id" name="motivo" required minlength="5" maxlength="250" />
+                        <label for="motivo-@c.Id">Motivo</label><input id="motivo-@c.Id" name="motivo" data-campo="texto" required minlength="5" maxlength="250" />
                         <button type="submit" class="sec">@(activa ? "Desactivar" : "Reactivar")</button>
                     </form>
                 </details>

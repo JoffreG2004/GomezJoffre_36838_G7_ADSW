@@ -5,6 +5,7 @@ obj/
 
 # Credenciales y valores privados: nunca se suben a GitHub
 SCA.Presentacion/Conexion/Credenciales.cs
+*.cifrado
 secrets.json
 .env
 .env.*

@@ -6,7 +6,7 @@
     <p class="sub">Ingresa con el correo autorizado por RBG.</p>
     <form method="post" asp-route-volver="@Model.Volver">
         <label for="correo">Correo</label>
-        <input id="correo" name="correo" value="@Model.Correo" type="email" autocomplete="username" required maxlength="254" />
+        <input id="correo" name="correo" data-campo="correo" value="@Model.Correo" type="email" autocomplete="username" required maxlength="254" />
         <label for="clave">Contraseña</label>
         <input id="clave" name="clave" type="password" autocomplete="current-password" required maxlength="64" />
         <button type="submit">Ingresar</button>

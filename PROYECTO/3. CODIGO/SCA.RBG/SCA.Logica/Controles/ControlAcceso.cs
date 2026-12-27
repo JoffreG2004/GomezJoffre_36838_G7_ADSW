@@ -173,7 +173,12 @@ public class ControlAcceso
                 bitacora.Registrar(solicitante, AccionRecuperar, titular, "Enlace de 30 minutos.");
             }
         }
-        if (cuenta != null) buzon.Enviar(c, "Restablecer contraseña - SCA RBG", $"Abre este enlace para restablecer tu contraseña. Vence en 30 minutos y sirve una sola vez.\n\n{urlBase}/CrearClave?token={token}\n\nSi no lo solicitaste, ignora este mensaje.");
+        if (cuenta != null)
+        {
+            void Enviar() => buzon.Enviar(c, "Restablecer contraseña - SCA RBG", $"Abre este enlace para restablecer tu contraseña. Vence en 30 minutos y sirve una sola vez.\n\n{urlBase}/CrearClave?token={token}\n\nSi no lo solicitaste, ignora este mensaje.");
+            // Por Gmail tarda unos segundos: se envía aparte para que la espera no revele que la cuenta existe
+            if (buzon.EnvioReal) Task.Run(Enviar); else Enviar();
+        }
         return Resultado<bool>.Ok(RespuestaRecuperacion, true);
     }
 

@@ -6,8 +6,8 @@
     <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Crear")">
         <summary>Crear rol</summary>
         <form method="post" asp-page-handler="Crear">
-            <label for="nombreNuevo">Nombre</label><input id="nombreNuevo" name="nombre" required minlength="3" maxlength="50" value="@Model.Campo("Crear", "nombre")" />
-            <label for="descripcionNueva">Descripción</label><textarea id="descripcionNueva" name="descripcion" required minlength="10" maxlength="250">@Model.Campo("Crear", "descripcion")</textarea>
+            <label for="nombreNuevo">Nombre</label><input id="nombreNuevo" name="nombre" data-campo="rol" required minlength="3" maxlength="50" value="@Model.Campo("Crear", "nombre")" />
+            <label for="descripcionNueva">Descripción</label><textarea id="descripcionNueva" name="descripcion" data-campo="texto" required minlength="10" maxlength="250">@Model.Campo("Crear", "descripcion")</textarea>
             <p class="meta">El rol se crea Activo y sin permisos.</p>
             <button type="submit">Crear rol</button>
         </form>
@@ -15,7 +15,7 @@
 }
 <form method="get" class="card filtros">
     <div class="campos">
-        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" value="@Model.Nombre" maxlength="50" /></div>
+        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="rol" value="@Model.Nombre" maxlength="50" /></div>
         <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activo", "Inactivo" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
         <div><button type="submit">Buscar</button></div>
     </div>
@@ -43,8 +43,8 @@
                 <summary>Actualizar nombre o descripción</summary>
                 <form method="post" asp-page-handler="Actualizar">
                     <input type="hidden" name="idRol" value="@r.Id" />
-                    <label for="n-@r.Id">Nombre</label><input id="n-@r.Id" name="nombre" required minlength="3" maxlength="50" value="@r.Nombre" />
-                    <label for="d-@r.Id">Descripción</label><textarea id="d-@r.Id" name="descripcion" required minlength="10" maxlength="250">@r.Descripcion</textarea>
+                    <label for="n-@r.Id">Nombre</label><input id="n-@r.Id" name="nombre" data-campo="rol" required minlength="3" maxlength="50" value="@r.Nombre" />
+                    <label for="d-@r.Id">Descripción</label><textarea id="d-@r.Id" name="descripcion" data-campo="texto" required minlength="10" maxlength="250">@r.Descripcion</textarea>
                     <button type="submit">Revisar cambios</button>
                 </form>
             </details>
@@ -52,7 +52,7 @@
                 <summary>Desactivar rol</summary>
                 <form method="post" asp-page-handler="Desactivar">
                     <input type="hidden" name="idRol" value="@r.Id" />
-                    <label for="m-@r.Id">Motivo</label><input id="m-@r.Id" name="motivo" required minlength="5" maxlength="250" />
+                    <label for="m-@r.Id">Motivo</label><input id="m-@r.Id" name="motivo" data-campo="texto" required minlength="5" maxlength="250" />
                     <button type="submit" class="sec">Desactivar</button>
                 </form>
             </details>

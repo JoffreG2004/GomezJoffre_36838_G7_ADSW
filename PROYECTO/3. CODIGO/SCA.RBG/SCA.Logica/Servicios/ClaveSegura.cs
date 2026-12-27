@@ -21,11 +21,12 @@ public static class ClaveSegura
     public static bool Coincide(string clave, string guardada)
     {
         var partes = guardada.Split('$');
-        if (partes.Length != 4) return false;
+        if (clave == "" || partes.Length != 4) return false;
         return CryptographicOperations.FixedTimeEquals(Calcular(clave, Convert.FromBase64String(partes[2])), Convert.FromBase64String(partes[3]));
     }
 
-    private static byte[] Calcular(string clave, byte[] sal)
+    /// <summary>Convierte una contraseña y una sal en 32 bytes. También es la llave que cifra las credenciales de conexión.</summary>
+    public static byte[] Calcular(string clave, byte[] sal)
     {
         using var argon = new Argon2id(Encoding.UTF8.GetBytes(clave)) { Salt = sal, MemorySize = Memoria, Iterations = Iteraciones, DegreeOfParallelism = Paralelismo };
         return argon.GetBytes(32);

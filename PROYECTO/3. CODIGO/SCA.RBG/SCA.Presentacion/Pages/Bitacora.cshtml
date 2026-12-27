@@ -5,8 +5,8 @@
     <div class="campos">
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
         <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
-        <div><label for="accion">Módulo o acción</label><input id="accion" name="accion" value="@Model.Accion" maxlength="60" /></div>
-        <div><label for="texto">Persona o detalle</label><input id="texto" name="texto" value="@Model.Texto" maxlength="120" /></div>
+        <div><label for="accion">Módulo o acción</label><input id="accion" name="accion" data-solo="texto" value="@Model.Accion" maxlength="60" /></div>
+        <div><label for="texto">Persona o detalle</label><input id="texto" name="texto" data-solo="texto" value="@Model.Texto" maxlength="120" /></div>
         <div><label for="resultado">Resultado</label>
             <select id="resultado" name="resultado"><option value="">Todos</option>
                 @foreach (var x in new[] { ControlBitacora.Correcto, ControlBitacora.Rechazado }) { <option selected="@(x == Model.Resultado)">@x</option> }

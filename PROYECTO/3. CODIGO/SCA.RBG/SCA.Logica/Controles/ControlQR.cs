@@ -99,7 +99,7 @@ public class ControlQR
     public Resultado<List<EstadoQR>> Consultar(Actor actor, string? nombre)
     {
         if (bitacora.SinPermiso<List<EstadoQR>>(actor, Permisos.ConsultarQR) is { } error) return error;
-        if (Validar.Limpiar(nombre).Length > 60) return Resultado<List<EstadoQR>>.Error("Nombre: máximo 60 caracteres.");
+        if (Validar.FiltroNombre(nombre) is { } falta) return Resultado<List<EstadoQR>>.Error(falta);
         var lista = datos.Personal.Filtrar(p => p.TipoPersonal == Catalogos.Colaborador && Validar.Contiene(p.NombreCompleto, nombre)).OrderBy(p => p.NombreCompleto).Select(EstadoDe).ToList();
         bitacora.Registrar(actor, Permisos.ConsultarQR, "Códigos QR", $"Consulta de estado: {lista.Count} colaboradores.");
         return Resultado<List<EstadoQR>>.Ok("", lista);

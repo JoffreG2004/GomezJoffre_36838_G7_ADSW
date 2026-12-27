@@ -40,8 +40,23 @@ public abstract class PaginaBase : PageModel
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext contexto)
     {
         if (Requiere.Length > 0 && !Requiere.Any(Actor.Puede))
+        {
             contexto.Result = Redirect("/?sinPermiso=1");      // la lógica vuelve a revisarlo en cada operación
+            return;
+        }
+        // Un valor que no es una fecha, una hora o un número (31 de febrero, 25:00, "abc") no llega a la operación
+        var mal = ModelState.FirstOrDefault(x => x.Value!.Errors.Count > 0 && !string.IsNullOrWhiteSpace(x.Value.AttemptedValue));
+        if (mal.Key == null) return;
+        Error = $"{NombreCampo(mal.Key)}: «{mal.Value!.AttemptedValue}» no es un valor válido. Corrígelo y vuelve a intentar.";
+        Cargar();
+        contexto.Result = Page();
     }
+
+    private static string NombreCampo(string clave) => clave.Split('.').Last().ToLowerInvariant() switch
+    {
+        "desde" or "fechainicio" => "Fecha inicial", "hasta" or "fechafin" => "Fecha final", "vigentedesde" or "vigentehasta" => "Vigencia", "fecha" => "Fecha", "fechahora" => "Fecha y hora",
+        "latitud" => "Latitud", "longitud" => "Longitud", "radio" => "Radio", "minutos" => "Minutos", _ => "Formulario"
+    };
 
     /// <summary>Termina una operación: confirma, muestra el error o vuelve a la pantalla con el mensaje.</summary>
     protected IActionResult Terminar<T>(Resultado<T> r, string? volver = null)

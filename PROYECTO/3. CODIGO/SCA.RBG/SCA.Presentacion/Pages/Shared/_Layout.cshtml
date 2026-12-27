@@ -101,6 +101,7 @@
         </nav>
     }
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/validar.js" asp-append-version="true"></script>
     @if (Model is PaginaBase { PorConfirmar: not null }) { IgnoreSection("Scripts"); }
     else { @await RenderSectionAsync("Scripts", required: false) }
 </body>
