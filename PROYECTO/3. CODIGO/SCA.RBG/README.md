@@ -63,7 +63,7 @@ public IRepositorio<T> Crear<T>() where T : IEntidad, new() => Tipo switch
 - **Excel:** `Datos/SCA_RBG_Datos.xlsx`, con una hoja por entidad. Se lee al iniciar y se vuelve a escribir en cada cambio. Trae a Diego Paredes, que solo existe aquí.
 - **SQL Server:** la primera vez se crean la base `SCA_RBG` y sus 13 tablas con `Datos/SCA_RBG_BaseDatos.sql`. Trae a Andrea Villacís, que solo existe aquí. Si la base es de una versión anterior, sus tablas se mueven a un esquema `anterior_fecha_hora`; no se borra nada, pero esos datos no se copian a las tablas nuevas.
 
-**Correo:** con los campos vacíos, cada correo se guarda como `.txt` en `CorreosEnviados` y el enlace se copia de ahí. Para enviarlos por Gmail se necesita una contraseña de aplicación de 16 letras (<https://myaccount.google.com/apppasswords>).
+**Correo:** con los campos vacíos, cada correo se guarda en `CorreosEnviados` como `.txt`, de donde se copia el enlace, y como `.html`, para ver su diseño (`PlantillaCorreo.cs`). Para enviarlos por Gmail se necesita una contraseña de aplicación de 16 letras (<https://myaccount.google.com/apppasswords>).
 
 El enlace de activación vence en 24 horas y el de recuperación en 30 minutos; cada uno sirve una sola vez. En modo de desarrollo se aceptan cuentas `rbg.com` y `gmail.com` (`DominiosCorreo` en `appsettings.Development.json`); en el modo normal, solo `rbg.com`. El enlace usa la dirección con la que se abrió el sistema: para abrirlo desde un celular, la cuenta se crea entrando por `https://IP-DE-LA-COMPUTADORA:5443`. Las cuentas de prueba `@rbg.com` no son buzones del equipo, así que el correo se prueba con una cuenta propia.
 

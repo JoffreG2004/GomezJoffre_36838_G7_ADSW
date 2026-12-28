@@ -175,7 +175,10 @@ public class ControlAcceso
         }
         if (cuenta != null)
         {
-            void Enviar() => buzon.Enviar(c, "Restablecer contraseña - SCA RBG", $"Abre este enlace para restablecer tu contraseña. Vence en 30 minutos y sirve una sola vez.\n\n{urlBase}/CrearClave?token={token}\n\nSi no lo solicitaste, ignora este mensaje.");
+            void Enviar() => buzon.Enviar(c, new DatosCorreo("Restablecer contraseña - SCA RBG", "Restablece tu contraseña",
+                "Recibimos una solicitud para cambiar la contraseña de tu cuenta. Pulsa el botón para crear una nueva.",
+                "Crear nueva contraseña", $"{urlBase}/CrearClave?token={token}",
+                "El enlace vence en 30 minutos y sirve una sola vez.", "Si no lo solicitaste, ignora este mensaje: tu contraseña no cambia."));
             // Por Gmail tarda unos segundos: se envía aparte para que la espera no revele que la cuenta existe
             if (buzon.EnvioReal) Task.Run(Enviar); else Enviar();
         }
@@ -200,7 +203,10 @@ public class ControlAcceso
             token = NuevoEnlace(cuenta, TimeSpan.FromHours(HorasActivacion));
             datos.Usuarios.Actualizar(cuenta);
         }
-        return buzon.Enviar(cuenta.Correo, "Activa tu cuenta - SCA RBG", $"Hola, {datos.TitularDe(cuenta)}.\n\nAbre este enlace para crear tu contraseña y activar tu cuenta. Vence en 24 horas y sirve una sola vez.\n\n{urlBase}/CrearClave?token={token}");
+        return buzon.Enviar(cuenta.Correo, new DatosCorreo("Activa tu cuenta - SCA RBG", "Activa tu cuenta",
+            $"Hola, {datos.TitularDe(cuenta)}.\n\nYa tienes una cuenta en el Sistema de Control de Asistencia. Pulsa el botón para crear tu contraseña y activarla.",
+            "Activar mi cuenta", $"{urlBase}/CrearClave?token={token}",
+            "El enlace vence en 24 horas y sirve una sola vez.", "Si no esperabas este correo, ignora este mensaje."));
     }
 
     // ---------------- Inicialización (ANX-SEGURIDAD) ----------------

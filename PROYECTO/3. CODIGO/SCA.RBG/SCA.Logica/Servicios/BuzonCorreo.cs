@@ -7,7 +7,7 @@ namespace SCA.Logica.Servicios;
 /// <summary>
 /// Envía los correos de activación y de recuperación de contraseña.
 ///   - Si hay una cuenta de Gmail configurada (usuario y contraseña de aplicación), envía el correo real por SMTP.
-///   - Si no, SIMULA el envío: guarda el correo como archivo .txt en la carpeta CorreosEnviados.
+///   - Si no, SIMULA el envío: guarda el correo en la carpeta CorreosEnviados, como texto (.txt) y con su diseño (.html).
 /// La cuenta de Gmail viene de las credenciales de cada computadora (ver Conexion/CofreCredenciales.cs), que no se suben a GitHub.
 /// </summary>
 public class BuzonCorreo
@@ -34,14 +34,14 @@ public class BuzonCorreo
     public string Dominios => string.Join(", ", dominiosAutorizados);
 
     /// <summary>Envía el correo. Devuelve false si el servidor de correo no lo aceptó.</summary>
-    public bool Enviar(string para, string asunto, string cuerpo)
+    public bool Enviar(string para, DatosCorreo correo)
     {
         if (EnvioReal)
         {
             try
             {
                 using var smtp = new SmtpClient("smtp.gmail.com", 587) { EnableSsl = true, Timeout = 15000, Credentials = new NetworkCredential(usuarioGmail, claveAplicacion) };
-                using var mensaje = new MailMessage(new MailAddress(usuarioGmail, "SCA RBG"), new MailAddress(para)) { Subject = asunto, Body = cuerpo };
+                using var mensaje = PlantillaCorreo.Armar(new MailAddress(usuarioGmail, "SCA RBG"), new MailAddress(para), correo);
                 smtp.Send(mensaje);
                 return true;
             }
@@ -52,8 +52,9 @@ public class BuzonCorreo
             }
         }
 
-        string archivo = Path.Combine(carpeta, $"{Reloj.Ahora:yyyyMMdd_HHmmss_fff}_{para.Replace('@', '_')}.txt");
-        File.WriteAllText(archivo, $"Para: {para}\nAsunto: {asunto}\nFecha: {Reloj.Ahora:dd/MM/yyyy HH:mm}\n\n{cuerpo}\n");
+        string archivo = Path.Combine(carpeta, $"{Reloj.Ahora:yyyyMMdd_HHmmss_fff}_{para.Replace('@', '_')}");
+        File.WriteAllText(archivo + ".txt", $"Para: {para}\nAsunto: {correo.Asunto}\nFecha: {Reloj.Ahora:dd/MM/yyyy HH:mm}\n\n{PlantillaCorreo.Texto(correo)}\n");
+        File.WriteAllText(archivo + ".html", PlantillaCorreo.Pagina(correo));
         return true;
     }
 }
