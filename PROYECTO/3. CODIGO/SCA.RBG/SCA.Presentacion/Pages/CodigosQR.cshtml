@@ -2,18 +2,18 @@
 @model SCA.Presentacion.Pages.CodigosQRModel
 @{ ViewData["Title"] = "Códigos QR"; bool gestiona = Model.Actor.Puede(Permisos.GestionarQR), exporta = Model.Actor.Puede(Permisos.ExportarQR); }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <div class="campos">
         <div><label for="nombre">Nombre del Colaborador</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
-        <div><button type="submit">Buscar</button></div>
+        <div><button type="submit">@Icono.De("search")Buscar</button></div>
     </div>
 </form>
 @if (Model.Lista.Count == 0) { <div class="card">No hay colaboradores con ese nombre.</div> }
 <div class="grid2">
     @foreach (var q in Model.Lista)
     {
-        <section class="card">
-            <div class="encabezado"><h2>@q.Persona.NombreCompleto</h2><span class="estado @q.Estado">@q.Estado</span></div>
-            <p class="meta">@q.Persona.Cargo · Personal @q.Persona.Estado</p>
+        <section class="card ficha">
+            <div class="encabezado"><partial name="_Foto" model="@(q.Persona.NombreCompleto)" /><div><h2>@q.Persona.NombreCompleto</h2><p class="meta">@q.Persona.Cargo · Personal @q.Persona.Estado</p></div><span class="estado @q.Estado">@q.Estado</span></div>
             @if (q.Imagen != null) { <img class="imagen-qr" src="data:image/png;base64,@Convert.ToBase64String(q.Imagen)" alt="Código QR de @q.Persona.NombreCompleto" /> }
             @if (q.Codigo != null)
             {
@@ -23,8 +23,8 @@
             @if (exporta && q.Imagen != null)
             {
                 <div class="acciones">
-                    <a class="boton sec mini" href="?handler=Descargar&idPersonal=@q.Persona.Id&formato=PDF">PDF</a>
-                    <a class="boton sec mini" href="?handler=Descargar&idPersonal=@q.Persona.Id&formato=PNG">PNG</a>
+                    <a class="boton sec mini" href="?handler=Descargar&idPersonal=@q.Persona.Id&formato=PDF">@Icono.De("download")PDF</a>
+                    <a class="boton sec mini" href="?handler=Descargar&idPersonal=@q.Persona.Id&formato=PNG">@Icono.De("download")PNG</a>
                 </div>
             }
             @if (gestiona)

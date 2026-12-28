@@ -11,7 +11,7 @@
 {
     <div class="grid2">
         <details class="card" open="@(Request.Query["handler"] == "Reportar")">
-            <summary>Reportar una novedad</summary>
+            <summary>@Icono.De("clipboard-list")Reportar una novedad</summary>
             <form method="post" asp-page-handler="Reportar" enctype="multipart/form-data">
                 <label for="nPersona">Persona y obra</label>
                 <select id="nPersona" name="personaObra">@foreach (var p in Model.Personas) { string v = p.Persona.Id + "|" + p.IdObra; <option value="@v" selected="@(v == A("personaObra"))">@p.Persona.NombreCompleto · @p.Obra</option> }</select>
@@ -24,7 +24,7 @@
             </form>
         </details>
         <details class="card" open="@(Request.Query["handler"] == "Corregir")">
-            <summary>Solicitar una corrección</summary>
+            <summary>@Icono.De("file-clock")Solicitar una corrección</summary>
             <form method="post" asp-page-handler="Corregir" enctype="multipart/form-data">
                 <label for="cTipo">Qué se debe corregir</label>
                 <select id="cTipo" name="d.Tipo">@foreach (var (t, obligatoria) in Catalogos.Correcciones) { <option value="@t" data-evidencia="@obligatoria" selected="@(t == B("d.Tipo"))">@t@(obligatoria ? " (con evidencia)" : "")</option> }</select>
@@ -80,10 +80,9 @@
 @foreach (var d in Model.Lista)
 {
     var n = d.Novedad;
-    <section class="card">
-        <div class="encabezado"><h3>@n.Tipo@(n.TipoMarcacion == "" ? "" : $": {n.TipoMarcacion}")</h3><span class="estado @n.Estado">@n.Estado</span></div>
+    <section class="card ficha">
+        <div class="encabezado"><span class="cuadro">@Icono.De(n.Clase == "Corrección" ? "file-clock" : "clipboard-list")</span><div><h3>@n.Tipo@(n.TipoMarcacion == "" ? "" : $": {n.TipoMarcacion}")</h3><p class="meta">@d.Persona</p></div><span class="estado @n.Estado">@n.Estado</span></div>
         <dl class="datos-lista">
-            <div><dt>Persona</dt><dd>@d.Persona</dd></div>
             <div><dt>Obra y jornada</dt><dd>@d.Obra · @ReglasObra.Fecha(n.FechaJornada)</dd></div>
             <div><dt>Solicitó</dt><dd>@d.Reporta · @n.FechaRegistro.ToString("yyyy-MM-dd HH:mm")</dd></div>
             @if (n.Clase == "Corrección")

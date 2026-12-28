@@ -4,57 +4,49 @@
     ViewData["Title"] = "Personal de obra";
     bool gestiona = Model.Actor.Puede(Permisos.GestionarPersonal);
     var e = Model.EnEdicion;
+    ViewData["Cargos"] = Model.Cargos;
+    ViewData["ConTipo"] = true;
 }
 @if (e != null)
 {
     <form method="post" asp-page-handler="Actualizar" asp-route-editar="@e.Id" class="card">
         <h2>Actualizar a @e.NombreCompleto</h2>
-        <partial name="_DatosPersona" model="@(new FormPersona(Model, "Actualizar", new DatosPersona { Nombres = e.Nombres, Apellidos = e.Apellidos, TipoDocumento = e.TipoDocumento, Documento = e.Documento, PaisDocumento = e.PaisDocumento, Telefono = e.Telefono, Cargo = e.Cargo }))" />
+        <partial name="_DatosPersona" model="@(new FormPersona(Model, "Actualizar", new DatosPersona { Nombres = e.Nombres, Apellidos = e.Apellidos, TipoDocumento = e.TipoDocumento, Documento = e.Documento, PaisDocumento = e.PaisDocumento, Telefono = e.Telefono, TipoPersonal = e.TipoPersonal, Cargo = e.Cargo }))" />
         <div class="campos">
-            <div><label for="tipoEditar">Tipo de personal</label>
-                <select id="tipoEditar" name="d.TipoPersonal">@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Campo("Actualizar", "d.TipoPersonal", e.TipoPersonal))">@t</option> }</select></div>
             <div><label for="motivoEditar">Motivo (obligatorio si cambias el tipo o el documento)</label><input id="motivoEditar" name="d.Motivo" data-campo="texto" minlength="5" value="@Model.Campo("Actualizar", "d.Motivo")" maxlength="250" /></div>
         </div>
         <div class="acciones"><button type="submit">Revisar cambios</button><a class="boton sec" href="/Personal">Cancelar</a></div>
     </form>
     return;
 }
-@if (gestiona)
-{
-    <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Registrar")">
-        <summary>Registrar persona</summary>
-        <form method="post" asp-page-handler="Registrar">
-            <partial name="_DatosPersona" model="@(new FormPersona(Model, "Registrar", new DatosPersona()))" />
-            <label for="tipoNuevo">Tipo de personal</label>
-            <select id="tipoNuevo" name="d.TipoPersonal">@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Campo("Registrar", "d.TipoPersonal"))">@t</option> }</select>
-            <p class="meta">El registro no crea una cuenta de acceso ni un código QR.</p>
-            <button type="submit">Registrar</button>
-        </form>
-    </details>
-}
-<form method="get" class="card filtros">
+<div class="@(gestiona ? "dos-columnas" : "")">
+<div>
+<form method="get" class="card filtros sin-titulos" data-auto>
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
+    <div class="con-icono">@Icono.De("search")<input name="buscar" data-solo="texto" value="@Model.Buscar" maxlength="60" placeholder="Nombre o documento" aria-label="Nombre o documento" /></div>
     <div class="campos">
-        <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
-        <div><label for="documento">Documento</label><input id="documento" name="documento" data-solo="documento" minlength="5" value="@Model.Documento" maxlength="20" /></div>
-        <div><label for="tipo">Tipo</label><select id="tipo" name="tipo"><option value="">Todos</option>@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Tipo)">@t</option> }</select></div>
-        <div><label for="cargo">Cargo</label><input id="cargo" name="cargo" data-solo="cargo" value="@Model.Cargo" maxlength="80" /></div>
-        <div><label for="idObra">Obra actual</label><select id="idObra" name="idObra"><option value="">Todas</option>@foreach (var o in Model.Obras) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }</select></div>
-        <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activo", "Inactivo" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
-        <div><button type="submit">Buscar</button></div>
+        <select name="tipo" aria-label="Tipo de personal"><option value="">Tipo de personal</option>@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Tipo)">@t</option> }</select>
+        <select name="cargo" aria-label="Cargo"><option value="">Cargo</option>@foreach (var c in Model.Cargos) { <option selected="@(c == Model.Cargo)">@c</option> }</select>
+        <select name="idObra" aria-label="Obra actual"><option value="">Obra actual</option>@foreach (var o in Model.Obras) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }</select>
+        <select name="estado" aria-label="Estado"><option value="">Estado</option>@foreach (var x in new[] { "Activo", "Inactivo" }) { <option selected="@(x == Model.Estado)">@x</option> }</select>
     </div>
+    <button type="submit" class="solo-teclado">Buscar</button>
 </form>
 @if (Model.Lista.Count == 0) { <div class="card">No hay personas con esos filtros.</div> }
-<div class="grid2">
-    @foreach (var d in Model.Lista)
-    {
-        var p = d.Persona;
-        <section class="card">
-            <div class="encabezado"><h2>@p.NombreCompleto</h2><span class="estado @p.Estado">@p.Estado</span></div>
+@foreach (var d in Model.Lista)
+{
+    var p = d.Persona;
+    <section class="card">
+        <details class="persona">
+            <summary>
+                <partial name="_Foto" model="p.NombreCompleto" />
+                <span class="quien"><b>@p.NombreCompleto</b><span>@p.TipoPersonal</span><span>@Icono.De("building-2")@d.ObraActual</span></span>
+                <span class="estado @p.Estado">@p.Estado</span>
+            </summary>
             <dl class="datos-lista">
-                <div><dt>Tipo y cargo</dt><dd>@p.TipoPersonal · @p.Cargo</dd></div>
+                <div><dt>Cargo</dt><dd>@p.Cargo</dd></div>
                 <div><dt>@p.TipoDocumento (@p.PaisDocumento)</dt><dd>@d.Documento</dd></div>
                 <div><dt>Teléfono</dt><dd>@p.Telefono</dd></div>
-                <div><dt>Obra actual</dt><dd>@d.ObraActual</dd></div>
                 <div><dt>Cuenta de acceso</dt><dd>@d.EstadoCuenta</dd></div>
             </dl>
             @if (gestiona)
@@ -70,6 +62,19 @@
                     </form>
                 </details>
             }
-        </section>
-    }
+        </details>
+    </section>
+}
 </div>
+@if (gestiona)
+{
+    <details class="card alta" open="@(Model.Error != null && Request.Query["handler"] == "Registrar")">
+        <summary>Registrar personal@(Icono.De("user-round-plus"))</summary>
+        <form method="post" asp-page-handler="Registrar">
+            <partial name="_DatosPersona" model="@(new FormPersona(Model, "Registrar", new DatosPersona()))" />
+            <button type="submit">@Icono.De("user-round-plus")Registrar personal</button>
+        </form>
+    </details>
+}
+</div>
+@section Scripts { <script>if (innerWidth >= 1000) document.querySelector(".alta")?.setAttribute("open", "");</script> }

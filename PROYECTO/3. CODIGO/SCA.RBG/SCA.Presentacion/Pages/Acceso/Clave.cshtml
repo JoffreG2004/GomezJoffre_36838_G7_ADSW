@@ -4,7 +4,7 @@
 <form method="post" class="card login">
     <p class="sub">Al cambiarla se cierran tus sesiones en otros dispositivos.</p>
     <label for="actual">Contraseña actual</label>
-    <input id="actual" name="actual" type="password" autocomplete="current-password" required maxlength="64" />
+    <div class="con-icono">@Icono.De("lock")<input id="actual" name="actual" type="password" autocomplete="current-password" required maxlength="64" /></div>
     <partial name="_ClaveNueva" model="@("")" />
-    <button type="submit">Cambiar contraseña</button>
+    <button type="submit">@Icono.De("key-round")Cambiar contraseña</button>
 </form>

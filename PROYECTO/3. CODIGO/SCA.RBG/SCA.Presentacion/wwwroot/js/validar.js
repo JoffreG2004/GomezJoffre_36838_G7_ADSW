@@ -21,10 +21,14 @@
             falla: v => / {2}/.test(v) ? "Deja un solo espacio entre palabras." : (v.match(/\p{L}/gu) ?? []).length > 1 ? "" : palabras
         },
         texto: { limpia: sin(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g), aviso: "", falla: v => /<\s*\/?\s*[a-z!]/i.test(v) ? "No uses etiquetas ni código." : letras(v) > 1 ? "" : palabras },
+        // El código del país se elige aparte (js/campos.js); aquí se revisa el número completo
         telefono: {
-            limpia: v => (/^[^0-9]*\+/.test(v) ? "+" : "") + v.replace(/[^0-9]/g, ""), maximo: 16, aviso: "Solo el signo + al inicio y números, sin letras ni espacios.",
-            falla: v => !/^\+[1-9][0-9]{7,14}$/.test(v) ? "Escribe +, el código de país y el número: entre 8 y 15 dígitos (ejemplo: +593991234567)."
-                : v.startsWith("+593") && !/^\+593(9[0-9]{8}|[2-7][0-9]{7})$/.test(v) ? "En Ecuador es +593 y 9 dígitos si es celular (+593991234567) u 8 si es fijo (+59322345678), sin el 0 inicial." : ""
+            limpia: sin(/[^0-9]/g), maximo: 14, aviso: "Solo números: el código del país se elige a la izquierda.",
+            falla: (v, c) => {
+                const t = codigoPais(c) + v;
+                return !/^\+[1-9][0-9]{7,14}$/.test(t) ? "El número está incompleto: con el código del país lleva entre 8 y 15 dígitos."
+                    : t.startsWith("+593") && !/^\+593(9[0-9]{8}|[2-7][0-9]{7})$/.test(t) ? "En Ecuador lleva 9 dígitos si es celular (991234567) u 8 si es fijo (22345678), sin el 0 inicial." : "";
+            }
         },
         cedula: { limpia: sin(/[^0-9]/g), maximo: 10, aviso: "La cédula solo lleva números.", falla: v => cedulaValida(v) ? "" : v.length < 10 ? `La cédula tiene 10 dígitos: faltan ${10 - v.length}.` : "El número de cédula no es correcto: revisa los dígitos." },
         documento: { limpia: sin(/[^A-Za-z0-9\-]/g), aviso: "Solo letras, números y guiones, sin espacios.", falla: v => /^[A-Z0-9][A-Z0-9\-]{3,18}[A-Z0-9]$/i.test(v) ? "" : "Escribe entre 5 y 20 letras, números o guiones; no puede empezar ni terminar con guion." },
@@ -113,7 +117,7 @@
         if (s.stepMismatch) return decimales(c) ? `Usa máximo ${decimales(c)} decimales.` : "Escribe un número entero.";
         if (c.name === "confirmacion" && v !== hermano(c, "nueva").value) return "Las contraseñas no coinciden.";
         if (c.name === "nueva" && v !== "" && v === hermano(c, "actual")?.value) return "Debe ser distinta de la contraseña actual.";
-        return (c.dataset.campo && regla(c)?.falla(v)) || horario(c);
+        return (c.dataset.campo && regla(c)?.falla(v, c)) || horario(c);
     }
     function rango(c) {
         const f = x => x.replace("T", " "), bajo = c.validity.rangeUnderflow;
@@ -165,7 +169,6 @@
     }
     const avisar = (c, texto) => pintar(c, texto);
     function revisar(c, mostrar) {
-        if (c.dataset.campo === "telefono" && /^0(9[0-9]{8}|[2-7][0-9]{7})$/.test(c.value)) c.value = "+593" + c.value.slice(1);      // 0991234567 pasa a +593991234567
         const texto = falla(c);
         c.setCustomValidity(texto);
         if (mostrar) pintar(c, texto);
@@ -229,4 +232,12 @@
     document.querySelectorAll("input[type=date]").forEach(c => { c.min ||= "2000-01-01"; c.max ||= "2100-12-31"; });
     document.querySelectorAll("form").forEach(limites);
     document.querySelectorAll("select[name='d.TipoDocumento']").forEach(tipoDocumento);
+
+    // Si el servidor rechazó un dato ("Número de documento: ya pertenece a…"), el mensaje va debajo de ese campo y no arriba
+    const aviso = document.querySelector(".aviso.bad"), [, campo, motivo] = aviso?.textContent.trim().match(/^([^:]+): (.+)$/s) ?? [];
+    const rechazado = campo && [...document.querySelectorAll("form[method=post] :is(input,select,textarea)")].find(c => editable(c) && c.offsetParent && etiqueta(c) === campo);
+    if (rechazado) {
+        pintar(rechazado, /ya pertenece/.test(motivo) ? "Este documento ya está registrado." : motivo[0].toUpperCase() + motivo.slice(1));
+        aviso.classList.add("oculto");
+    }
 })();

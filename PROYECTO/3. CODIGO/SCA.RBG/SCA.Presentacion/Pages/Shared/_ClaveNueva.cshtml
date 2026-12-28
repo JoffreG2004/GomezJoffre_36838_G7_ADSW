@@ -1,6 +1,6 @@
 @model string
 <label for="nueva">Nueva contraseña</label>
-<input id="nueva" name="nueva" data-campo="clave" type="password" autocomplete="new-password" required minlength="8" maxlength="64" aria-describedby="reglas" />
+<div class="con-icono">@Icono.De("lock")<input id="nueva" name="nueva" data-campo="clave" type="password" autocomplete="new-password" required minlength="8" maxlength="64" aria-describedby="reglas" /></div>
 <p class="meta" id="reglas">De 8 a 64 caracteres, con mayúscula, minúscula y número. Sin espacios.</p>
 <label for="confirmacion">Repite la contraseña</label>
-<input id="confirmacion" name="confirmacion" data-solo="clave" type="password" autocomplete="new-password" required minlength="8" maxlength="64" />
+<div class="con-icono">@Icono.De("lock")<input id="confirmacion" name="confirmacion" data-solo="clave" type="password" autocomplete="new-password" required minlength="8" maxlength="64" /></div>

@@ -2,24 +2,25 @@
 @model SCA.Presentacion.Pages.Acceso.IndexModel
 @{ ViewData["Title"] = "Acceder"; }
 <div class="card login">
-    <h1>Acceder al sistema</h1>
-    <p class="sub">Ingresa con el correo autorizado por RBG.</p>
+    <p class="rotulo">@Icono.Barras Control de asistencia</p>
+    <h1>Iniciar sesión</h1>
     <form method="post" asp-route-volver="@Model.Volver">
-        <label for="correo">Correo</label>
-        <input id="correo" name="correo" data-campo="correo" value="@Model.Correo" type="email" autocomplete="username" required maxlength="254" />
+        <label for="correo">Correo electrónico</label>
+        <div class="con-icono">@Icono.De("mail")<input id="correo" placeholder="Ingresa tu correo" name="correo" data-campo="correo" value="@Model.Correo" type="email" autocomplete="username" required maxlength="254" /></div>
         <label for="clave">Contraseña</label>
-        <input id="clave" name="clave" type="password" autocomplete="current-password" required maxlength="64" />
-        <button type="submit">Ingresar</button>
+        <div class="con-icono">@Icono.De("lock-keyhole")<input id="clave" placeholder="Ingresa tu contraseña" name="clave" type="password" autocomplete="current-password" required maxlength="64" /></div>
+        <p class="olvido"><a href="/Acceso/Recuperar">Olvidé mi contraseña</a></p>
+        <button type="submit">Ingresar@(Icono.De("arrow-right"))</button>
     </form>
-    <p style="margin-top:14px"><a href="/Acceso/Recuperar">¿Olvidaste tu contraseña?</a></p>
+</div>
     @if (Model.Demostracion)
     {
-        <div class="demo">
-            <p class="sub">Cuentas de prueba (contraseña <b>@DatosIniciales.ClaveDemo</b>):</p>
+        <details class="demo">
+            <summary>Cuentas de prueba</summary>
+            <p>La contraseña de todas es <b>@DatosIniciales.ClaveDemo</b></p>
             @foreach (var c in new[] { "gerente@rbg.com", "logistica@rbg.com", "contable@rbg.com", "supervisor@rbg.com", "carlos.andrade@rbg.com", "luis.perez@rbg.com" })
             {
                 <button type="button" class="sec mini" onclick="document.getElementById('correo').value='@c';document.getElementById('clave').value='@DatosIniciales.ClaveDemo'">@c</button>
             }
-        </div>
+        </details>
     }
-</div>

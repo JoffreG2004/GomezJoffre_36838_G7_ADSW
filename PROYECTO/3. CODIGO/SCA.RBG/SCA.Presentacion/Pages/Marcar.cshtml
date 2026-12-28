@@ -1,7 +1,8 @@
 @page
 @model SCA.Presentacion.Pages.MarcarModel
 @using System.Globalization
-@{ ViewData["Title"] = "Marcar asistencia"; var ci = CultureInfo.InvariantCulture; }
+@{ ViewData["Title"] = "Marcar asistencia"; ViewData["Encabezado"] = Model.Obras.Count > 0 ? "propio" : null; var ci = CultureInfo.InvariantCulture;
+    string[] iconos = { "log-in", "coffee", "log-in", "log-out" }; string Dibujo(string? tipo) => iconos[Math.Max(0, Array.IndexOf(Catalogos.Marcaciones.ToArray(), tipo))]; }
 <div class="marcacion">
     @if (Model.Obras.Count == 0)
     {
@@ -10,54 +11,59 @@
     else
     {
         <div id="situacion">
+            @{ var s = Model.Actual!; }
+            <section class="cabecera-obra">
+                <h1 class="oculto">Marcar asistencia</h1>
+                <p class="rotulo">@Icono.Barras Obra</p>
+                <h2>@s.Obra</h2>
+                @if (s.Turno != null) { <p class="hora" title="Horario del @ReglasObra.Fecha(s.Turno.Fecha): @ReglasObra.Texto(s.Turno.Horario)">@Icono.De("clock-3")@s.Turno.Horario.HoraInicio – @s.Turno.Horario.HoraFin</p> }
+                <input type="hidden" id="obra" value="@s.IdObra" data-lat="@Model.Latitud.ToString(ci)" data-lon="@Model.Longitud.ToString(ci)" />
+            </section>
             @if (Model.Obras.Count > 1)
             {
                 <form method="get" class="card">
                     <label for="elegida">Obra donde estás</label>
                     <select id="elegida" name="idObra" onchange="this.form.submit()">
-                        @foreach (var o in Model.Obras) { <option value="@o.IdObra" selected="@(o.IdObra == Model.Actual!.IdObra)">@o.Obra</option> }
+                        @foreach (var o in Model.Obras) { <option value="@o.IdObra" selected="@(o.IdObra == s.IdObra)">@o.Obra</option> }
                     </select>
                 </form>
             }
-            @{ var s = Model.Actual!; }
             <div class="card">
-                <input type="hidden" id="obra" value="@s.IdObra" data-lat="@Model.Latitud.ToString(ci)" data-lon="@Model.Longitud.ToString(ci)" />
-                <p class="meta">@s.Obra</p>
-                @if (s.Turno != null) { <p class="meta">Horario del @ReglasObra.Fecha(s.Turno.Fecha): @ReglasObra.Texto(s.Turno.Horario)</p> }
+                <p class="rotulo">@Icono.Barras Siguiente marcación</p>
                 @if (s.Modalidad == Catalogos.ModalidadQR)
                 {
-                    <p class="siguiente">Marca con tu código QR</p>
-                    <p>Tu obra tiene un Supervisor. Muéstrale tu QR para que registre tu asistencia.</p>
-                    @if (Model.Actor.Puede(Permisos.VerQRPropio)) { <a class="boton" href="/MiQR">Mostrar mi código QR</a> }
+                    <p>Tu obra tiene un Supervisor. Muéstrale tu código QR para que registre tu asistencia.</p>
+                    @if (Model.Actor.Puede(Permisos.VerQRPropio)) { <a class="boton grande" href="/MiQR">@Icono.De("qr-code")Mostrar mi código QR</a> }
                 }
                 else if (s.Siguiente == null)
                 {
-                    <p class="siguiente">No hay una marcación disponible</p>
-                    <p>@s.Aviso</p>
+                    <p>No hay una marcación disponible. @s.Aviso</p>
                 }
                 else
                 {
-                    <p class="meta">Siguiente marcación</p>
-                    <p class="siguiente">@s.Siguiente</p>
-                    @if (Model.Demostracion)
-                    {
-                        <label class="marca-check"><input type="checkbox" id="simular" /> Simular que estoy en la obra (demostración)</label>
-                    }
-                    <button type="button" id="marcar" data-modalidad="@(s.Modalidad == Catalogos.ModalidadEnlace ? "enlace" : "supervisor")">Marcar @s.Siguiente.ToLower()</button>
-                    <p class="meta">Se pide tu ubicación una sola vez, para comprobar que estás en la obra. No hay seguimiento.</p>
+                    <button type="button" id="marcar" class="grande" data-modalidad="@(s.Modalidad == Catalogos.ModalidadEnlace ? "enlace" : "supervisor")">@Icono.De(Dibujo(s.Siguiente))Marcar @s.Siguiente.ToLower()</button>
                 }
-                <div class="pasos">
-                    @foreach (var tipo in Catalogos.Marcaciones)
-                    {
-                        var m = s.Marcas.FirstOrDefault(x => x.Tipo == tipo);
-                        <div class="paso @(m != null ? "hecho" : "")"><b>@(m?.FechaHora.ToString("HH:mm") ?? "--:--")</b>@tipo</div>
-                    }
-                </div>
-                @if (s.Jornada != null) { <p style="margin:12px 0 0">Jornada: <span class="estado @s.Jornada.Estado">@s.Jornada.Estado</span></p> }
             </div>
         </div>
         <div id="resultado" class="res idle" role="status" aria-live="polite" hidden></div>
         <div class="card" id="pendientes" hidden></div>
+        <section class="card pasos">
+            <h2>Marcaciones de hoy</h2>
+            @foreach (var tipo in Catalogos.Marcaciones)
+            {
+                var m = Model.Actual!.Marcas.FirstOrDefault(x => x.Tipo == tipo);
+                bool toca = m == null && tipo == Model.Actual.Siguiente;
+                <div class="paso @(m != null ? "hecho" : toca ? "toca" : "")"><i>@Icono.De(m != null ? "check" : Dibujo(tipo))</i>@tipo<b>@(m?.FechaHora.ToString("HH:mm") ?? (toca ? "Siguiente" : "—"))</b></div>
+            }
+        </section>
+        <div class="notas">
+            @if (Model.Actual!.Jornada is { } j) { <p>Jornada: <span class="estado @j.Estado">@j.Estado</span></p> }
+            @if (Model.Actual.Siguiente != null && Model.Actual.Modalidad != Catalogos.ModalidadQR)
+            {
+                <p>Se pide tu ubicación una sola vez, para comprobar que estás en la obra. No hay seguimiento.</p>
+                @if (Model.Demostracion) { <label class="marca-check"><input type="checkbox" id="simular" /> Simular que estoy en la obra (demostración)</label> }
+            }
+        </div>
     }
 </div>
 @section Scripts {
@@ -69,13 +75,11 @@
             document.getElementById("marcar")?.addEventListener("click", () => document.getElementById("resultado").hidden = false);
             // Después de marcar se muestra la siguiente marcación válida, sin perder la confirmación
             document.addEventListener("marcada", async () => {
-                const pagina = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html"), nueva = pagina.querySelector("#situacion .pasos");
+                const pagina = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html"), nueva = pagina.querySelector(".pasos");
                 if (!nueva) return;
-                document.querySelector("#situacion .pasos").replaceWith(nueva);
+                document.querySelector(".pasos").replaceWith(nueva);
                 const boton = document.getElementById("marcar"), siguiente = pagina.getElementById("marcar");
-                const titulo = document.querySelector(".siguiente"), otro = pagina.querySelector(".siguiente");
-                if (titulo && otro) titulo.textContent = otro.textContent;
-                if (boton && siguiente) boton.textContent = siguiente.textContent; else if (boton) boton.hidden = true;
+                if (boton && siguiente) boton.innerHTML = siguiente.innerHTML; else if (boton) boton.hidden = true;
             });
         </script>
     }

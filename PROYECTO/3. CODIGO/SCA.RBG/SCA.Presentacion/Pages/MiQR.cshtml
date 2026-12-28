@@ -3,19 +3,20 @@
 @{ ViewData["Title"] = "Mi código QR"; var q = Model.QR; }
 @if (q != null)
 {
-    <div class="card login" style="text-align:center">
+    <div class="card credencial">
+        <div class="cred-top"><img src="~/img/logo-claro.png" alt="RBG" width="560" height="284" /><span class="estado @q.Estado">@q.Estado</span></div>
         @if (q.Imagen != null)
         {
             <img class="imagen-qr" src="data:image/png;base64,@Convert.ToBase64String(q.Imagen)" alt="Código QR de @q.Persona.NombreCompleto" />
         }
         <h2>@q.Persona.NombreCompleto</h2>
-        <p>Estado: <span class="estado @q.Estado">@q.Estado</span></p>
+        <p class="meta">@q.Persona.Cargo</p>
         @if (q.Imagen != null)
         {
             <p class="meta">Generado el @ReglasObra.Fecha(q.Codigo!.FechaGeneracion). Muéstralo al Supervisor para registrar tu asistencia.</p>
             <div class="acciones" style="justify-content:center">
-                <a class="boton" href="?handler=Descargar&formato=PDF">Descargar PDF</a>
-                <a class="boton sec" href="?handler=Descargar&formato=PNG">Descargar PNG</a>
+                <a class="boton" href="?handler=Descargar&formato=PDF">@Icono.De("download")Descargar PDF</a>
+                <a class="boton sec" href="?handler=Descargar&formato=PNG">@Icono.De("download")Descargar PNG</a>
             </div>
         }
         else

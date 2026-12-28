@@ -25,7 +25,7 @@
 {
     <div class="grid2">
         <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Registrar")">
-            <summary>Crear cuenta</summary>
+            <summary>@Icono.De("user-round-plus")Crear cuenta</summary>
             <form method="post" asp-page-handler="Registrar">
                 <label for="tipoTitularNuevo">Titular</label>
                 <select id="tipoTitularNuevo" name="d.TipoTitular">@foreach (var t in new[] { DatosUsuario.DePersonal, Catalogos.Administrativo }) { <option selected="@(t == Model.Campo("Registrar", "d.TipoTitular"))">@t</option> }</select>
@@ -40,7 +40,7 @@
             </form>
         </details>
         <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Rol")">
-            <summary>Asignar rol</summary>
+            <summary>@Icono.De("shield-check")Asignar rol</summary>
             <form method="post" asp-page-handler="Rol" class="permisos">
                 <label for="idRolNuevo" style="display:block">Rol</label>
                 <select id="idRolNuevo" name="idRol" style="width:100%">@foreach (var r in Model.Roles.Where(r => r.Rol.Estado == "Activo")) { <option value="@r.Rol.Id" selected="@(r.Rol.Id == Model.Campo("Rol", "idRol"))">@r.Rol.Nombre</option> }</select>
@@ -52,13 +52,14 @@
     </div>
 }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <div class="campos">
         <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
         <div><label for="correo">Correo</label><input id="correo" name="correo" data-solo="correo" value="@Model.Correo" maxlength="254" /></div>
         <div><label for="idRol">Rol</label><select id="idRol" name="idRol"><option value="">Todos</option>@foreach (var r in Model.Roles) { <option value="@r.Rol.Id" selected="@(r.Rol.Id == Model.IdRol)">@r.Rol.Nombre</option> }</select></div>
         <div><label for="tipoTitular">Tipo de titular</label><select id="tipoTitular" name="tipoTitular"><option value="">Todos</option>@foreach (var t in Catalogos.TiposPersonal.Append(Catalogos.Administrativo)) { <option selected="@(t == Model.TipoTitular)">@t</option> }</select></div>
         <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in Catalogos.EstadosCuenta) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
-        <div><button type="submit">Buscar</button></div>
+        <div><button type="submit">@Icono.De("search")Buscar</button></div>
     </div>
 </form>
 @if (Model.Lista.Count == 0) { <div class="card">No hay cuentas con esos filtros.</div> }
@@ -67,12 +68,11 @@
     {
         var c = u.Cuenta;
         bool activa = c.Estado != Catalogos.CuentaInactiva;
-        <section class="card">
-            <div class="encabezado"><h2>@u.Titular</h2><span class="estado @c.Estado">@c.Estado</span></div>
+        <section class="card ficha">
+            <div class="encabezado"><partial name="_Foto" model="@(u.Titular)" /><div><h2>@u.Titular</h2><p class="meta">@(u.Rol == "" ? "Sin rol" : u.Rol)</p></div><span class="estado @c.Estado">@c.Estado</span></div>
             <dl class="datos-lista">
                 <div><dt>Correo</dt><dd>@c.Correo</dd></div>
                 <div><dt>Tipo de titular</dt><dd>@u.TipoTitular</dd></div>
-                <div><dt>Rol</dt><dd>@(u.Rol == "" ? "Sin rol" : u.Rol)</dd></div>
             </dl>
             <details class="plano"><summary>Permisos (@u.Permisos.Count)</summary><ul>@foreach (var p in Permisos.Catalogo.Where(p => u.Permisos.Contains(p.Clave))) { <li>@p.Nombre</li> }</ul></details>
             @if (gestiona)

@@ -2,6 +2,7 @@
 @model SCA.Presentacion.Pages.BitacoraModel
 @{ ViewData["Title"] = "Bitácora"; }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <div class="campos">
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
         <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
@@ -11,13 +12,13 @@
             <select id="resultado" name="resultado"><option value="">Todos</option>
                 @foreach (var x in new[] { ControlBitacora.Correcto, ControlBitacora.Rechazado }) { <option selected="@(x == Model.Resultado)">@x</option> }
             </select></div>
-        <div><button type="submit">Consultar</button></div>
+        <div><button type="submit">@Icono.De("search")Consultar</button></div>
     </div>
 </form>
 <p class="meta">@Model.Eventos.Count eventos@(Model.Eventos.Count > BitacoraModel.Maximo ? $". Se muestran los {BitacoraModel.Maximo} más recientes: usa los filtros para ver otros." : ".") La bitácora no se puede modificar.</p>
 @if (Model.Eventos.Count > 0)
 {
-    <table>
+    <table class="bitacora">
         <thead><tr><th>Fecha y hora</th><th>Acción</th><th>Resultado</th><th>Responsable</th><th>Titular</th><th>Cambio</th><th>Detalle</th></tr></thead>
         <tbody>
             @foreach (var e in Model.Eventos.Take(BitacoraModel.Maximo))

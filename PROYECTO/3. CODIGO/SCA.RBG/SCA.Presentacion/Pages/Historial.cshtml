@@ -9,6 +9,7 @@
     </div>
 }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <input type="hidden" name="ver" value="@(Model.Propia ? "propia" : "personal")" />
     <div class="campos">
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@f.Desde?.ToString("yyyy-MM-dd")" /></div>
@@ -28,7 +29,7 @@
             <div><label for="modalidad">Modalidad</label>
                 <select id="modalidad" name="modalidad"><option value="">Todas</option>@foreach (var x in Catalogos.Modalidades) { <option selected="@(x == f.Modalidad)">@x</option> }</select></div>
         }
-        <div><button type="submit">Consultar</button></div>
+        <div><button type="submit">@Icono.De("search")Consultar</button></div>
     </div>
 </form>
 @if (Model.Lista != null && Model.Lista.Count == 0) { <div class="card">No hay jornadas con esos filtros.</div> }
@@ -36,8 +37,9 @@
 @foreach (var d in (Model.Lista ?? new()).Take(HistorialModel.Maximo))
 {
     var j = d.Jornada;
-    <section class="card">
+    <section class="card ficha">
         <div class="encabezado">
+            <partial name="_Foto" model="@(d.Persona.NombreCompleto)" />
             <div><h2>@(Model.Propia ? ReglasObra.Fecha(j.Fecha) : $"{d.Persona.NombreCompleto} · {ReglasObra.Fecha(j.Fecha)}")</h2>
                 <p class="meta">@d.Persona.TipoPersonal · @d.Obra · @ReglasObra.Texto(d.Horario)</p></div>
             <span class="estado @j.Estado">@j.Estado</span>

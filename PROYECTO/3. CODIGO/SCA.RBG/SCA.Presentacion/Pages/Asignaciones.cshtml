@@ -8,7 +8,7 @@
 @if (asigna)
 {
     <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Asignar")">
-        <summary>Asignar persona a una obra</summary>
+        <summary>@Icono.De("user-round-check")Asignar persona a una obra</summary>
         <form method="post" asp-page-handler="Asignar">
             <div class="campos">
                 <div><label for="aPersona">Persona</label><select id="aPersona" name="idPersonal">@foreach (var p in Model.Asignables) { <option value="@p.Id" selected="@(p.Id == Model.Campo("Asignar", "idPersonal"))">@p.NombreCompleto (@p.TipoPersonal)</option> }</select></div>
@@ -23,6 +23,7 @@
     </details>
 }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <div class="campos">
         <div><label for="idPersonal">Persona</label><select id="idPersonal" name="idPersonal"><option value="">Todas</option>@foreach (var p in Model.Personas) { <option value="@p.Id" selected="@(p.Id == Model.IdPersonal)">@p.NombreCompleto</option> }</select></div>
         <div><label for="tipo">Tipo</label><select id="tipo" name="tipo"><option value="">Todos</option>@foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Tipo)">@t</option> }</select></div>
@@ -30,17 +31,16 @@
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
         <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
         <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in ReglasObra.EstadosAsignacion) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
-        <div><button type="submit">Buscar</button></div>
+        <div><button type="submit">@Icono.De("search")Buscar</button></div>
     </div>
 </form>
 @if (Model.Lista.Count == 0) { <div class="card">No hay asignaciones con esos filtros.</div> }
 @foreach (var d in Model.Lista)
 {
     var a = d.Asignacion;
-    <section class="card">
-        <div class="encabezado"><h2>@d.Persona.NombreCompleto</h2><span class="estado @d.Estado">@d.Estado</span></div>
+    <section class="card ficha">
+        <div class="encabezado"><partial name="_Foto" model="@(d.Persona.NombreCompleto)" /><div><h2>@d.Persona.NombreCompleto</h2><p class="meta">@d.Persona.TipoPersonal · @a.Funcion</p></div><span class="estado @d.Estado">@d.Estado</span></div>
         <dl class="datos-lista">
-            <div><dt>Tipo y función</dt><dd>@d.Persona.TipoPersonal · @a.Funcion</dd></div>
             <div><dt>Obra</dt><dd>@d.Obra</dd></div>
             <div><dt>Periodo</dt><dd>@ReglasObra.Fecha(a.FechaInicio) a @(a.FechaFin is { } f ? ReglasObra.Fecha(f) : "sin fecha final")</dd></div>
             @if (a.Motivo != "") { <div><dt>Motivo de cierre</dt><dd>@a.Motivo</dd></div> }

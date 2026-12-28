@@ -4,7 +4,7 @@
 @if (gestiona)
 {
     <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Crear")">
-        <summary>Crear rol</summary>
+        <summary>@Icono.De("shield-check")Crear rol</summary>
         <form method="post" asp-page-handler="Crear">
             <label for="nombreNuevo">Nombre</label><input id="nombreNuevo" name="nombre" data-campo="rol" required minlength="3" maxlength="50" value="@Model.Campo("Crear", "nombre")" />
             <label for="descripcionNueva">Descripción</label><textarea id="descripcionNueva" name="descripcion" data-campo="texto" required minlength="10" maxlength="250">@Model.Campo("Crear", "descripcion")</textarea>
@@ -14,20 +14,21 @@
     </details>
 }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <div class="campos">
         <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="rol" value="@Model.Nombre" maxlength="50" /></div>
         <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activo", "Inactivo" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
-        <div><button type="submit">Buscar</button></div>
+        <div><button type="submit">@Icono.De("search")Buscar</button></div>
     </div>
 </form>
 @if (Model.Lista.Count == 0) { <div class="card">No hay roles con esos filtros.</div> }
 @foreach (var d in Model.Lista)
 {
     var r = d.Rol;
-    <section class="card">
-        <div class="encabezado"><h2>@r.Nombre</h2><span class="estado @r.Estado">@r.Estado</span></div>
+    <section class="card ficha">
+        <div class="encabezado"><span class="cuadro">@Icono.De("shield-check")</span><div><h2>@r.Nombre</h2><p class="meta">Cuentas activas: @d.Activas · pendientes: @d.Pendientes · inactivas: @d.Inactivas</p></div><span class="estado @r.Estado">@r.Estado</span></div>
         <p>@r.Descripcion</p>
-        <p class="meta">Cuentas: @d.Activas activas, @d.Pendientes pendientes y @d.Inactivas inactivas.@(r.MotivoDesactivacion == "" ? "" : $" Motivo de desactivación: {r.MotivoDesactivacion}")</p>
+        @if (r.MotivoDesactivacion != "") { <p class="meta">Motivo de desactivación: @r.MotivoDesactivacion</p> }
         @if (gestiona && r.Estado == "Activo")
         {
             <details class="plano">

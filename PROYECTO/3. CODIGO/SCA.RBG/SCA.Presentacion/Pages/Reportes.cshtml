@@ -2,6 +2,7 @@
 @model SCA.Presentacion.Pages.ReportesModel
 @{ ViewData["Title"] = "Reportes de horas"; var r = Model.Reporte; }
 <form method="get" class="card filtros">
+    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <input type="hidden" name="handler" value="Generar" />
     <div class="campos">
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" required value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
@@ -19,14 +20,21 @@
                 @foreach (var o in Model.Fachada.ObrasFiltro(Model.Actor)) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }
             </select></div>
     </div>
-    <div class="acciones"><button type="submit">Generar reporte</button></div>
+    <div class="acciones"><button type="submit">@Icono.De("chart-column")Generar reporte</button></div>
 </form>
 @if (r != null)
 {
+    @if (r.Filas.Count > 0)
+    {
+        <div class="cifras">
+            <div class="card kpi"><div>Horas para nómina<b>@r.TotalNomina.ToString("0.00", Reporte.Formato)</b></div>@Icono.De("kpi-jornadas")</div>
+            <div class="card kpi"><div>Horas adicionales<b>@r.TotalAdicionales.ToString("0.00", Reporte.Formato)</b></div>@Icono.De("kpi-solicitudes")</div>
+        </div>
+    }
     <div class="card">
         <div class="encabezado">
             <div>
-                <h2>Horas para nómina</h2>
+                <h2>Detalle</h2>
                 <p class="meta">Periodo: @r.Periodo</p>
                 <p class="meta">Filtros: @r.Filtros</p>
                 <p class="meta">Responsable: @r.Responsable. Generado: @r.Generado.ToString("yyyy-MM-dd HH:mm")</p>
@@ -34,8 +42,8 @@
             @if (r.Filas.Count > 0 && Model.Actor.Puede(Permisos.ExportarReporte))
             {
                 <div class="acciones" style="margin:0">
-                    <a class="boton" href="?handler=Exportar&idReporte=@r.Id&formato=XLSX">Exportar a Excel</a>
-                    <a class="boton sec" href="?handler=Exportar&idReporte=@r.Id&formato=PDF">Exportar a PDF</a>
+                    <a class="boton" href="?handler=Exportar&idReporte=@r.Id&formato=XLSX">@Icono.De("download")Exportar a Excel</a>
+                    <a class="boton sec" href="?handler=Exportar&idReporte=@r.Id&formato=PDF">@Icono.De("download")Exportar a PDF</a>
                 </div>
             }
         </div>

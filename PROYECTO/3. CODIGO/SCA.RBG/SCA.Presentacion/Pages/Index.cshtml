@@ -1,35 +1,75 @@
 @page
 @model SCA.Presentacion.Pages.IndexModel
-@{ ViewData["Title"] = "Inicio"; }
+@using System.Globalization
+@{
+    ViewData["Title"] = "Inicio";
+    ViewData["Encabezado"] = "propio";
+    int maximo = Math.Max(1, Model.Puntajes.Select(r => r.Puntos).DefaultIfEmpty().Max());
+}
 @if (Request.Query.ContainsKey("sinPermiso")) { <div class="aviso bad" role="alert">Tu rol no tiene permiso para abrir esa pantalla.</div> }
+<section class="franja">
+    <p class="rotulo">@Icono.Barras Inicio</p>
+    <h1>Resumen de hoy</h1>
+    <partial name="_Fecha" />
+</section>
 @if (Model.Cifras.Count > 0)
 {
-    <div class="grid3" style="margin-bottom:22px">
-        @foreach (var (numero, texto) in Model.Cifras) { <div class="kpi"><b>@numero</b>@texto</div> }
+    <div class="cifras">
+        @foreach (var (icono, numero, texto) in Model.Cifras)
+        {
+            <div class="card kpi @(icono == "kpi-solicitudes" && numero > 0 ? "atender" : "")"><div>@texto<b>@numero</b></div>@Icono.De(icono)</div>
+        }
     </div>
 }
-<div class="grid2">
-    <div class="card">
-        <h2>Opciones</h2>
-        <div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))">
-            @foreach (var o in Menu.De(Model.Actor).Where(o => o.Ruta != "/"))
-            {
-                <a class="cu" href="@o.Ruta"><b>@o.Nombre</b><small>@o.Detalle</small></a>
-            }
-        </div>
-    </div>
+<div class="resumen">
+    @if (!Model.SoloPropio)
+    {
+        <section class="card">
+            <h2>@Icono.De("reloj-parcial")Personas por obra</h2>
+            <div class="dona">
+                <svg viewBox="0 0 220 220" aria-hidden="true">
+                    <circle cx="110" cy="110" r="94" class="vacia" />
+                    @{ double desde = 0; int i = 0; }
+                    @foreach (var (_, personas) in Model.PorObra)
+                    {
+                        // Cada obra ocupa su parte del círculo (pathLength = 100), con una línea blanca entre partes
+                        double parte = personas * 100.0 / Model.EnObra, hueco = Model.PorObra.Count > 1 ? 0.7 : 0;
+                        <circle cx="110" cy="110" r="94" pathLength="100" class="obra@(i++ % 6)" stroke-dasharray="@((parte - hueco).ToString("0.##", CultureInfo.InvariantCulture)) 100" stroke-dashoffset="@((-desde - hueco / 2).ToString("0.##", CultureInfo.InvariantCulture))" />
+                        desde += parte;
+                    }
+                </svg>
+                <p><b>@Model.EnObra</b>@(Model.EnObra == 1 ? "persona" : "personas")</p>
+            </div>
+            <ul class="leyenda">
+                @{ i = 0; }
+                @foreach (var (obra, personas) in Model.PorObra) { <li><i class="obra@(i++ % 6)"></i>@obra<b>@personas</b></li> }
+            </ul>
+            @if (Model.EnObra == 0) { <p class="meta">Ahora no hay personas en obra.</p> }
+        </section>
+    }
     @if (Model.Puntajes.Count > 0)
     {
-        <div class="card">
-            <h2>@(Model.SoloPropio ? "Mis puntos" : "Puntos de los colaboradores")</h2>
-            <p class="meta">Cada marcación suma puntos. Llegar sin atraso y completar la jornada suma más. Los puntos no afectan la nómina.</p>
-            @foreach (var r in Model.Puntajes)
+        <section class="card">
+            <h2>@Icono.De("award")@(Model.SoloPropio ? "Mis puntos" : "Puntos de los colaboradores")</h2>
+            @foreach (var r in Model.Puntajes.Take(3)) { <partial name="_Puntos" model="(r, maximo)" /> }
+            @if (Model.Puntajes.Count > 3)
             {
-                <div class="xp">
-                    <div class="xp-row"><b>@r.Nombres</b><span>@r.Nivel · @r.Puntos pts</span></div>
-                    <div class="bar"><i style="width:@(IndexModel.Porcentaje(r.Puntos))%"></i></div>
-                </div>
+                <details class="plano"><summary>Ver a los demás (@(Model.Puntajes.Count - 3))</summary>
+                    @foreach (var r in Model.Puntajes.Skip(3)) { <partial name="_Puntos" model="(r, maximo)" /> }
+                </details>
             }
-        </div>
+        </section>
+    }
+    @if (Model.SoloPropio)
+    {
+        <section class="card">
+            <h2>@Icono.De("layout-grid")Opciones</h2>
+            <div class="mosaico">
+                @foreach (var o in Menu.De(Model.Actor).Where(o => o.Ruta != "/"))
+                {
+                    <a class="cu" href="@o.Ruta">@Icono.DeRuta(o.Ruta)<span><b>@o.Nombre</b><small>@o.Detalle</small></span></a>
+                }
+            </div>
+        </section>
     }
 </div>

@@ -55,7 +55,7 @@ else
     @if (gestiona)
     {
         <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Registrar")">
-            <summary>Registrar obra</summary>
+            <summary>@Icono.De("building-2")Registrar obra</summary>
             <form method="post" asp-page-handler="Registrar" id="formObra">
                 <partial name="_DatosObra" model="@(new FormObra(Model, "Registrar", new DatosObra { FechaInicio = Reloj.Hoy, Radio = 200 }))" />
                 @{ int i = 0; }
@@ -76,22 +76,22 @@ else
         </details>
     }
     <form method="get" class="card filtros">
+        <h2>@Icono.De("sliders-horizontal")Filtros</h2>
         <div class="campos">
             <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="obra" value="@Model.Nombre" maxlength="120" /></div>
             <div><label for="desde">Activa desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
             <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
             <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activa", "Finalizada" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
             <div><label for="conSupervisor">Supervisor</label><select id="conSupervisor" name="conSupervisor"><option value="">Todas</option><option value="true" selected="@(Model.ConSupervisor == true)">Con Supervisor</option><option value="false" selected="@(Model.ConSupervisor == false)">Sin Supervisor</option></select></div>
-            <div><button type="submit">Buscar</button></div>
+            <div><button type="submit">@Icono.De("search")Buscar</button></div>
         </div>
     </form>
     @if (Model.Lista.Count == 0) { <div class="card">No hay obras con esos filtros.</div> }
     @foreach (var o in Model.Lista)
     {
-        <section class="card">
-            <div class="encabezado"><h2>@o.Actual.Nombre</h2><span class="estado @o.Obra.Estado">@o.Obra.Estado</span></div>
+        <section class="card ficha">
+            <div class="encabezado"><span class="cuadro">@Icono.De("building-2")</span><div><h2>@o.Actual.Nombre</h2><p class="meta">@o.Actual.Direccion</p></div><span class="estado @o.Obra.Estado">@o.Obra.Estado</span></div>
             <dl class="datos-lista">
-                <div><dt>Dirección</dt><dd>@o.Actual.Direccion</dd></div>
                 <div><dt>Periodo</dt><dd>@ReglasObra.Fecha(o.Obra.FechaInicio) a @ReglasObra.Fecha(o.Actual.FechaFin)</dd></div>
                 <div><dt>Perímetro</dt><dd>@o.Actual.Latitud, @o.Actual.Longitud · radio @o.Actual.Radio m</dd></div>
                 <div><dt>Supervisor vigente</dt><dd>@(o.Supervisores.Count == 0 ? "Ninguno" : string.Join(", ", o.Supervisores))</dd></div>

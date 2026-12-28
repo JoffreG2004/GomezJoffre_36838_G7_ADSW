@@ -1,0 +1,6 @@
+@model string
+@inject IWebHostEnvironment Entorno
+@* Foto de una persona: wwwroot/img/personas/nombre-apellido.webp. Si no hay una con su nombre, van sus iniciales. *@
+@{ string archivo = Icono.ArchivoFoto(Model); }
+@if (Entorno.WebRootFileProvider.GetFileInfo(archivo).Exists) { <img class="foto" src="@archivo" alt="" width="240" height="240" /> }
+else { <span class="foto" aria-hidden="true">@Icono.Iniciales(Model)</span> }

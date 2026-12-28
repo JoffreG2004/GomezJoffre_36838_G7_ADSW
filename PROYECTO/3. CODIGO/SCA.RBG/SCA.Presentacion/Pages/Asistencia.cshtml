@@ -15,8 +15,9 @@
                 <video id="video" playsinline muted aria-label="Imagen de la cámara"></video>
                 <button type="button" class="sec" id="detener">Cancelar</button>
             </div>
+            <div class="visor" aria-hidden="true">@Icono.De("qr-code")</div>
             <div class="acciones">
-                <button type="button" id="escanear">Escanear QR</button>
+                <button type="button" id="escanear">@Icono.De("scan-line")Escanear QR</button>
                 <label class="boton sec">Subir foto del QR<input type="file" id="foto" accept="image/*" capture="environment" /></label>
             </div>
             @if (Model.Demo.Count > 0)
@@ -40,7 +41,7 @@
         }
     </div>
     <div class="card" id="tablero">
-        <h2>Últimos check-in</h2>
+        <h2>@Icono.De("clock")Últimos check-in</h2>
         @if (Model.CheckIns.Count == 0) { <p class="meta">Todavía no hay check-in en tus obras.</p> }
         else
         {

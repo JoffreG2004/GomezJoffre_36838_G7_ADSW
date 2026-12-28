@@ -11,8 +11,10 @@ public class IndexModel : PaginaBase
 {
     public IndexModel(FachadaSCA fachada) : base(fachada) { }
 
-    public List<(int Numero, string Texto)> Cifras { get; } = new();
+    public List<(string Icono, int Numero, string Texto)> Cifras { get; } = new();
     public List<Puntaje> Puntajes { get; private set; } = new();
+    public List<(string Obra, int Personas)> PorObra { get; private set; } = new();
+    public int EnObra { get; private set; }
     public bool SoloPropio { get; private set; }
 
     protected override void Cargar()
@@ -21,21 +23,18 @@ public class IndexModel : PaginaBase
         if (verPersonal)
         {
             var hoy = fachada.JornadasDeHoy(Actor);
-            Cifras.Add((hoy.Count, "jornadas hoy"));
-            Cifras.Add((hoy.Count(ReglasObra.Abierta), "personas en obra ahora"));
+            var abiertas = hoy.Where(ReglasObra.Abierta).ToList();
+            var nombres = fachada.ObrasFiltro(Actor).ToDictionary(o => o.Id, o => o.Nombre);
+            EnObra = abiertas.Count;
+            PorObra = abiertas.GroupBy(j => j.IdObra).Select(g => (nombres.GetValueOrDefault(g.Key, g.Key), g.Count())).OrderByDescending(x => x.Item2).ToList();
+            Cifras.Add(("kpi-jornadas", hoy.Count, "Jornadas de hoy"));
+            Cifras.Add(("kpi-obra", EnObra, "Personas en obra"));
         }
-        if (Actor.Puede(Permisos.ValidarNovedades)) Cifras.Add((fachada.ListarNovedades(Actor, "Pendiente").Count + fachada.AdicionalesPendientes(Actor).Count, "solicitudes por decidir"));
+        if (Actor.Puede(Permisos.ValidarNovedades)) Cifras.Add(("kpi-solicitudes", fachada.ListarNovedades(Actor, "Pendiente").Count + fachada.AdicionalesPendientes(Actor).Count, "Solicitudes por decidir"));
 
         SoloPropio = !verPersonal;
         var visibles = fachada.PersonasFiltro(Actor).Select(p => p.Id).ToHashSet();
         Puntajes = fachada.Ranking().Where(r => SoloPropio ? r.IdPersonal == Actor.IdPersonal : visibles.Contains(r.IdPersonal)).ToList();
     }
 
-    public static int Porcentaje(int puntos) => puntos switch
-    {
-        >= 300 => 100,
-        >= 150 => (puntos - 150) * 100 / 150,
-        >= 60 => (puntos - 60) * 100 / 90,
-        _ => puntos * 100 / 60
-    };
 }
