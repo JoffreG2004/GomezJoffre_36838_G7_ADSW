@@ -13,5 +13,10 @@ public class CrearClaveModel : PaginaBase
     public string? Correo { get; private set; }
 
     protected override void Cargar() => Correo = fachada.BuscarPorToken(Token)?.Correo;
-    public IActionResult OnPost(string? nueva, string? confirmacion) => Terminar(fachada.DefinirClave(Token, nueva, confirmacion), "/Acceso");
+    public IActionResult OnPost(string? nueva, string? confirmacion)
+    {
+        var r = fachada.DefinirClave(Token, nueva, confirmacion);
+        if (r.Exito) HttpContext.Session.Clear();      // si había otra cuenta abierta en este navegador, se cierra
+        return Terminar(r, "/Acceso");
+    }
 }

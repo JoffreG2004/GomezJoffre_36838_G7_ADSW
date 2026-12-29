@@ -34,8 +34,11 @@ public abstract class PaginaBase : PageModel
 
     public void OnGet() => Cargar();
 
-    /// <summary>Dirección del sitio, para armar los enlaces que se envían por correo.</summary>
-    protected string UrlBase => $"{Request.Scheme}://{Request.Host}";
+    /// <summary>
+    /// Dirección del sitio para los enlaces que se envían por correo. Es la de la red, para que abran también en el celular.
+    /// No se toma del pedido: así nadie puede hacer que el sistema envíe un enlace que lleve a otro sitio.
+    /// </summary>
+    protected string UrlBase => RedLocal.Direccion() ?? $"{Request.Scheme}://localhost:{HttpContext.Connection.LocalPort}";
 
     public override void OnPageHandlerExecuting(PageHandlerExecutingContext contexto)
     {

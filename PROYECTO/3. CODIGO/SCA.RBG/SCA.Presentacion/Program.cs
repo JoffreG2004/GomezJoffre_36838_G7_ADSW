@@ -25,11 +25,11 @@ builder.Services.AddDataProtection().SetApplicationName("SCA.RBG");
 builder.Services.AddSession(o => { o.IdleTimeout = TimeSpan.FromHours(4); o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Lax; });
 
 // HTTP solo para esta computadora; los celulares entran por HTTPS, que es lo que pide el navegador para usar cámara y ubicación
-int puertoHttp = config.GetValue("PuertoHttp", 5080), puertoHttps = config.GetValue("PuertoHttps", 5443);
+int puertoHttp = config.GetValue("PuertoHttp", 5080), puertoHttps = RedLocal.Puerto = config.GetValue("PuertoHttps", 5443);
 builder.WebHost.ConfigureKestrel(k =>
 {
     k.ListenAnyIP(puertoHttp);
-    k.ListenAnyIP(puertoHttps, o => o.UseHttps(RedLocal.Certificado()));
+    k.ListenAnyIP(puertoHttps, o => o.UseHttps(h => h.ServerCertificateSelector = (_, _) => RedLocal.Certificado()));
 });
 
 // Los datos de conexión salen del archivo cifrado, que pide la clave al arrancar, o de la clase Credenciales. Ninguno se sube
@@ -94,6 +94,8 @@ app.Use(async (contexto, siguiente) =>
     }
     await siguiente();
 });
+// La sesión abierta en otro equipo de la red viaja solo cifrada
+app.UseCookiePolicy(new CookiePolicyOptions { OnAppendCookie = c => c.CookieOptions.Secure |= !RedLocal.EsEstaComputadora(c.Context) });
 app.UseStaticFiles();
 app.UseSession();
 app.UseMiddleware<SesionActiva>();

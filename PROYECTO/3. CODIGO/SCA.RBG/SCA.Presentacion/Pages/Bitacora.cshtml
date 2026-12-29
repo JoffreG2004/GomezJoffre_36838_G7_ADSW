@@ -20,7 +20,7 @@
 {
     <table class="bitacora">
         <thead><tr><th>Fecha y hora</th><th>Acción</th><th>Resultado</th><th>Responsable</th><th>Titular</th><th>Cambio</th><th>Detalle</th></tr></thead>
-        <tbody>
+        <tbody data-paginas="15">
             @foreach (var e in Model.Eventos.Take(BitacoraModel.Maximo))
             {
                 <tr><td>@e.FechaHora[..19].Replace('T', ' ')</td><td>@e.Accion</td><td><span class="estado @e.Resultado">@e.Resultado</span></td><td>@(e.Responsable == "" ? "Sistema" : e.Responsable)</td><td>@e.Titular</td>

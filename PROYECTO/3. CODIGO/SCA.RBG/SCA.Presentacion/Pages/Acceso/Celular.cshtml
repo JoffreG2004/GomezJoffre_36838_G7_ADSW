@@ -1,0 +1,24 @@
+@page
+@model SCA.Presentacion.Pages.Acceso.CelularModel
+@{ ViewData["Title"] = "Abrir en el celular"; ViewData["Publica"] = true; }
+<div class="card login">
+    <p class="rotulo">@Icono.Barras Control de asistencia</p>
+    <h1>Abrir en el celular</h1>
+    @if (Model.Direccion == null)
+    {
+        <p>Esta computadora no está conectada a ninguna red. Conéctala al mismo wifi que el celular y vuelve a cargar la página.</p>
+    }
+    else
+    {
+        <div class="celular">
+            <img src="@Model.Qr" alt="Código QR con la dirección del sistema" width="220" height="220" />
+            <ol>
+                <li>Conecta el celular al mismo wifi que esta computadora.</li>
+                <li>Escanea este código con la cámara del celular.</li>
+                <li>Si avisa que la conexión no es privada, elige <b>Configuración avanzada</b> y continúa: el certificado es de esta computadora.</li>
+            </ol>
+        </div>
+        <p>También puedes escribir la dirección:<br /><b class="direccion">@Model.Direccion</b></p>
+    }
+    <p class="olvido"><a href="/Acceso">Volver a iniciar sesión</a></p>
+</div>

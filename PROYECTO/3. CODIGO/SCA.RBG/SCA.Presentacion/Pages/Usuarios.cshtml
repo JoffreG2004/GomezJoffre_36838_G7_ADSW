@@ -40,7 +40,7 @@
             </form>
         </details>
         <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Rol")">
-            <summary>@Icono.De("shield-check")Asignar rol</summary>
+            <summary>@Icono.De("shield-check")Asignar un rol a varias cuentas</summary>
             <form method="post" asp-page-handler="Rol" class="permisos">
                 <label for="idRolNuevo" style="display:block">Rol</label>
                 <select id="idRolNuevo" name="idRol" style="width:100%">@foreach (var r in Model.Roles.Where(r => r.Rol.Estado == "Activo")) { <option value="@r.Rol.Id" selected="@(r.Rol.Id == Model.Campo("Rol", "idRol"))">@r.Rol.Nombre</option> }</select>
@@ -74,6 +74,23 @@
                 <div><dt>Correo</dt><dd>@c.Correo</dd></div>
                 <div><dt>Tipo de titular</dt><dd>@u.TipoTitular</dd></div>
             </dl>
+            @if (gestiona && activa)
+            {
+                // Solo los roles que admite este titular. Se puede asignar aunque la cuenta siga pendiente
+                var admitidos = Model.Roles.Where(r => r.Rol.Estado == "Activo" && r.Rol.Id != c.IdRol && Permisos.Lista(r.Rol.Permisos).Length > 0 && Permisos.Incompatibles(r.Rol.Permisos, u.TipoTitular).Count == 0).ToList();
+                if (c.IdRol == "") { <p class="aviso bad">Falta el rol: sin él no se puede activar la cuenta.</p> }
+                if (admitidos.Count > 0)
+                {
+                    <details class="plano" open="@(c.IdRol == "")">
+                        <summary>@(c.IdRol == "" ? "Asignar rol" : "Cambiar rol")</summary>
+                        <form method="post" asp-page-handler="Rol" class="rol-cuenta">
+                            <input type="hidden" name="cuentas" value="@c.Id" />
+                            <select name="idRol" aria-label="Rol de @u.Titular">@foreach (var r in admitidos) { <option value="@r.Rol.Id">@r.Rol.Nombre</option> }</select>
+                            <button type="submit">@(c.IdRol == "" ? "Asignar" : "Cambiar")</button>
+                        </form>
+                    </details>
+                }
+            }
             <details class="plano"><summary>Permisos (@u.Permisos.Count)</summary><ul>@foreach (var p in Permisos.Catalogo.Where(p => u.Permisos.Contains(p.Clave))) { <li>@p.Nombre</li> }</ul></details>
             @if (gestiona)
             {

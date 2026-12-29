@@ -116,7 +116,7 @@ public class ControlAcceso
             if (cuenta == null || cuenta.Estado == Catalogos.CuentaInactiva) return Resultado<CuentaUsuario>.Error("El enlace no es válido, ya se usó o venció. Solicita uno nuevo.");
             bool activacion = cuenta.Estado == Catalogos.CuentaPendiente;
             if (activacion && (datos.RolActivo(cuenta) is not { } rol || Permisos.Incompatibles(rol.Permisos, datos.TipoTitular(cuenta)).Count > 0))
-                return Resultado<CuentaUsuario>.Error("Tu cuenta todavía no tiene un rol Activo. Pide al Gerente General que lo asigne y vuelve a abrir el enlace.");
+                return Resultado<CuentaUsuario>.Error("Tu cuenta todavía no tiene un rol Activo. Pide al Gerente General que lo asigne en Usuarios y vuelve a abrir este enlace.");
             if (Validar.Clave(nueva, confirmacion) is { } falta) return Resultado<CuentaUsuario>.Error(falta);
 
             cuenta.ClaveHash = ClaveSegura.Cifrar(nueva!);

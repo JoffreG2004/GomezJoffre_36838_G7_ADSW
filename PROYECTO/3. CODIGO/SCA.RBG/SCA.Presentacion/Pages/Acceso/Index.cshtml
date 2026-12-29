@@ -1,6 +1,6 @@
 @page
 @model SCA.Presentacion.Pages.Acceso.IndexModel
-@{ ViewData["Title"] = "Acceder"; }
+@{ ViewData["Title"] = "Acceder"; ViewData["Publica"] = true; }
 <div class="card login">
     <p class="rotulo">@Icono.Barras Control de asistencia</p>
     <h1>Iniciar sesión</h1>
@@ -13,9 +13,13 @@
         <button type="submit">Ingresar@(Icono.De("arrow-right"))</button>
     </form>
 </div>
-    @if (Model.Demostracion)
+    @if (Model.EsEstaComputadora)
     {
-        <details class="demo">
+        <div class="demo">
+        <a href="/Acceso/Celular">Abrir en el celular</a>
+        @if (Model.Demostracion)
+        {
+        <details>
             <summary>Cuentas de prueba</summary>
             <p>La contraseña de todas es <b>@DatosIniciales.ClaveDemo</b></p>
             @foreach (var c in new[] { "gerente@rbg.com", "logistica@rbg.com", "contable@rbg.com", "supervisor@rbg.com", "carlos.andrade@rbg.com", "luis.perez@rbg.com" })
@@ -23,4 +27,6 @@
                 <button type="button" class="sec mini" onclick="document.getElementById('correo').value='@c';document.getElementById('clave').value='@DatosIniciales.ClaveDemo'">@c</button>
             }
         </details>
+        }
+        </div>
     }

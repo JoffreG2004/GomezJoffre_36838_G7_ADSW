@@ -1,6 +1,6 @@
 @page "/CrearClave"
 @model SCA.Presentacion.Pages.Acceso.CrearClaveModel
-@{ ViewData["Title"] = "Crear contraseña"; }
+@{ ViewData["Title"] = "Crear contraseña"; ViewData["Publica"] = true; }
 <div class="card login">
     <p class="rotulo">@Icono.Barras Control de asistencia</p>
     @if (Model.Correo == null)

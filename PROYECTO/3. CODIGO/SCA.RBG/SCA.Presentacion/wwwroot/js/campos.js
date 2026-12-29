@@ -45,6 +45,23 @@ document.querySelectorAll("form [data-campo=documento],form [data-campo=telefono
     tapar();
 });
 
+// ---------------- Contraseña: el botón del ojo la muestra o la oculta. Al enviar el formulario vuelve a ocultarse ----------------
+document.querySelectorAll("input[type=password]").forEach(c => {
+    const boton = document.createElement("button");
+    boton.type = "button"; boton.className = "ver-clave"; boton.title = "Mostrar u ocultar la contraseña";
+    boton.setAttribute("aria-label", "Mostrar " + (c.labels[0]?.textContent.toLowerCase() ?? "contraseña"));
+    const poner = visible => {
+        c.type = visible ? "text" : "password";
+        boton.setAttribute("aria-pressed", visible);
+        boton.innerHTML = `<svg class="ico" aria-hidden="true"><use href="/img/iconos.svg#${visible ? "eye-off" : "eye"}"></use></svg>`;
+    };
+    boton.addEventListener("click", () => poner(c.type === "password"));
+    c.form.addEventListener("submit", () => poner(false));
+    c.spellcheck = false; c.setAttribute("autocapitalize", "none");
+    c.after(boton);
+    poner(false);
+});
+
 // ---------------- Cargo: lista de los que ya se usan; «Otro cargo» permite escribir uno nuevo ----------------
 document.querySelectorAll("select.cargo").forEach(lista => lista.addEventListener("change", () => {
     if (!lista.selectedOptions[0].hasAttribute("data-otro")) return;

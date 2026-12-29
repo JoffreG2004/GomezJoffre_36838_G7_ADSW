@@ -28,7 +28,9 @@ El diseño de cada patrón está en [`PROYECTO/2. DISEÑO/1.0 Patron de diseño/
 
 Con `dotnet run` el sistema arranca en modo de desarrollo y activa `ModoDemostracion`: muestra las cuentas de prueba, permite marcar sin cámara y simular que se está en la obra. En el modo normal (`ModoDemostracion: false` en `appsettings.json`) esas ayudas no aparecen.
 
-**Desde el celular:** debe estar en la misma red wifi. Se entra a `https://IP-DE-LA-COMPUTADORA:5443`, porque el navegador solo entrega la cámara y la ubicación con HTTPS. El certificado lo crea la propia aplicación, por eso el celular muestra una advertencia que hay que aceptar. Si Windows pregunta por el firewall, se permite el acceso en redes privadas.
+**Desde el celular:** debe estar en el mismo wifi que la computadora. En la pantalla de ingreso, **Abrir en el celular** muestra un QR con la dirección (`https://IP-DE-LA-COMPUTADORA:5443`). La IP se busca sola en cada red, así que no hay nada que configurar al cambiar de wifi. Se usa HTTPS porque el navegador solo entrega la cámara y la ubicación con conexión cifrada. El certificado lo crea la propia aplicación, por eso el celular muestra una advertencia que hay que aceptar. Si Windows pregunta por el firewall, se permite el acceso. Algunas redes públicas no dejan que un equipo vea a otro: en ese caso se conecta la computadora a la zona wifi de un celular.
+
+Las cuentas de prueba y su contraseña solo aparecen en la computadora donde corre el sistema, no en los demás equipos de la red.
 
 ## Dónde van las conexiones y las claves
 
@@ -65,7 +67,7 @@ public IRepositorio<T> Crear<T>() where T : IEntidad, new() => Tipo switch
 
 **Correo:** con los campos vacíos, cada correo se guarda en `CorreosEnviados` como `.txt`, de donde se copia el enlace, y como `.html`, para ver su diseño (`PlantillaCorreo.cs`). Para enviarlos por Gmail se necesita una contraseña de aplicación de 16 letras (<https://myaccount.google.com/apppasswords>).
 
-El enlace de activación vence en 24 horas y el de recuperación en 30 minutos; cada uno sirve una sola vez. En modo de desarrollo se aceptan cuentas `rbg.com` y `gmail.com` (`DominiosCorreo` en `appsettings.Development.json`); en el modo normal, solo `rbg.com`. El enlace usa la dirección con la que se abrió el sistema: para abrirlo desde un celular, la cuenta se crea entrando por `https://IP-DE-LA-COMPUTADORA:5443`. Las cuentas de prueba `@rbg.com` no son buzones del equipo, así que el correo se prueba con una cuenta propia.
+El enlace de activación vence en 24 horas y el de recuperación en 30 minutos; cada uno sirve una sola vez. En modo de desarrollo se aceptan cuentas `rbg.com` y `gmail.com` (`DominiosCorreo` en `appsettings.Development.json`); en el modo normal, solo `rbg.com`. El enlace lleva la dirección de la computadora en la red, para que también abra en un celular del mismo wifi; si la computadora cambia de red, se envía otro con **Reenviar enlace**. Las cuentas de prueba `@rbg.com` no son buzones del equipo, así que el correo se prueba con una cuenta propia.
 
 ## Qué hace el sistema
 

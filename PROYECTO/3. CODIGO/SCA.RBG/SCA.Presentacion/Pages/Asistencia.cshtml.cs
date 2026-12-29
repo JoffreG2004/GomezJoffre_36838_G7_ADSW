@@ -26,7 +26,7 @@ public class AsistenciaModel : PaginaBase
     {
         Obras = fachada.Situacion(Actor);
         CheckIns = fachada.UltimosCheckIn(Actor);
-        if (Request.Host.Host is "localhost" or "127.0.0.1" && RedLocal.Ip() is { } ip) DireccionCelular = $"https://{ip}:{config.GetValue("PuertoHttps", 5443)}";
+        if (RedLocal.EsEstaComputadora(HttpContext)) DireccionCelular = RedLocal.Direccion();
         // Solo para la exposición, cuando no hay una cámara a mano (ModoDemostracion en appsettings)
         if (config.GetValue<bool>("ModoDemostracion")) Demo = fachada.QRParaDemostracion(Actor);
     }

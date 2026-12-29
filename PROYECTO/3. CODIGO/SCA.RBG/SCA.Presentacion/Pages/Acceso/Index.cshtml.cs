@@ -7,9 +7,12 @@ namespace SCA.Presentacion.Pages.Acceso;
 /// <summary>RF-06.01 Iniciar sesión.</summary>
 public class IndexModel : PaginaBase
 {
-    public IndexModel(FachadaSCA fachada, IConfiguration config) : base(fachada) => Demostracion = config.GetValue<bool>("ModoDemostracion");
+    private readonly IConfiguration config;
+    public IndexModel(FachadaSCA fachada, IConfiguration config) : base(fachada) => this.config = config;
 
-    public bool Demostracion { get; }
+    /// <summary>Las cuentas de prueba y su contraseña solo se muestran en la computadora del sistema, nunca a otro equipo de la red.</summary>
+    public bool Demostracion => EsEstaComputadora && config.GetValue<bool>("ModoDemostracion");
+    public bool EsEstaComputadora => RedLocal.EsEstaComputadora(HttpContext);
     public string? Correo { get; private set; }
     [FromQuery] public string? Volver { get; set; }
 

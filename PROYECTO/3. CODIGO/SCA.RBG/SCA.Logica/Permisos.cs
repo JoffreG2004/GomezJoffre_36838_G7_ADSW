@@ -48,6 +48,17 @@ public static class Permisos
         (ConsultarBitacora, "Consultar la bitácora"),
     };
 
+    /// <summary>Nombre de cada módulo, en el orden en que se muestra. El módulo es la primera parte de la clave.</summary>
+    private static readonly (string Clave, string Nombre)[] modulos =
+    {
+        ("Asistencia", "Asistencia"), ("Reportes", "Reportes de horas"), ("QR", "Códigos QR"), ("Personal", "Personal de obra"), ("Obras", "Obras y asignaciones"),
+        ("Novedades", "Novedades y correcciones"), ("Usuarios", "Usuarios"), ("Roles", "Roles y permisos"), ("Bitacora", "Bitácora")
+    };
+
+    /// <summary>El catálogo agrupado por módulo (RF-08.04): cada módulo con sus acciones.</summary>
+    public static readonly (string Clave, string Nombre, (string Clave, string Nombre)[] Acciones)[] PorModulo =
+        modulos.Select(m => (m.Clave, m.Nombre, Catalogo.Where(p => p.Clave.StartsWith(m.Clave + ".")).ToArray())).ToArray();
+
     // Lo que puede tener cada tipo de titular. Un Colaborador nunca registra a terceros (RF-08.02).
     private static readonly string[] deColaborador = { MarcarEnlace, ConsultarPropia, VerQRPropio, ReportarNovedad, SolicitarCorreccion };
     private static readonly string[] deSupervisor = { ProcesarQR, MarcarSupervisor, ConsultarPropia, ConsultarObra, ReportarNovedad, SolicitarCorreccion };

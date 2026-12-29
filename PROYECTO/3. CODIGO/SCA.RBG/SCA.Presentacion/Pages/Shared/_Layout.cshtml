@@ -1,7 +1,8 @@
 @inject SCA.Logica.Fachada.FachadaSCA FachadaDatos
 @{
     var ruta = Context.Request.Path.Value ?? "/";
-    var actor = Context.Items["Actor"] as Actor;
+    // Ingresar, recuperar y crear la contraseña no llevan el menú, aunque haya una sesión abierta en este navegador
+    var actor = ViewData["Publica"] is true ? null : Context.Items["Actor"] as Actor;
     var rol = actor == null ? "" : FachadaDatos.RolDe(actor.IdCuenta);
     var titular = actor == null ? "" : FachadaDatos.TitularDe(actor.IdCuenta);
     var opciones = actor == null ? new() : Menu.De(actor).ToList();
