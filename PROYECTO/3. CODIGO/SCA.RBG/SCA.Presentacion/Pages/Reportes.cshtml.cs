@@ -22,17 +22,25 @@ public class ReportesModel : PaginaBase
     public string? IdObra { get; set; }
     [BindNever] public Reporte? Reporte { get; private set; }
 
-    // Al abrir la pantalla propone el mes en curso
+    // Al abrir la pantalla se muestra el mes en curso
     protected override void Cargar()
     {
         Desde ??= new DateTime(Reloj.Hoy.Year, Reloj.Hoy.Month, 1);
         Hasta ??= Reloj.Hoy;
+        if (Error == null) OnGetGenerar();
     }
 
     public void OnGetGenerar()
     {
         var r = fachada.GenerarReporte(Actor, Desde, Hasta, IdPersonal, Tipo, IdObra);
         if (r.Exito) Reporte = r.Dato; else Error = r.Mensaje;
+    }
+
+    /// <summary>Periodos que se eligen con un clic.</summary>
+    public (string Nombre, DateTime Desde, DateTime Hasta)[] Atajos()
+    {
+        var mes = new DateTime(Reloj.Hoy.Year, Reloj.Hoy.Month, 1);
+        return new[] { ("Este mes", mes, Reloj.Hoy), ("Mes pasado", mes.AddMonths(-1), mes.AddDays(-1)), ("Últimos 7 días", Reloj.Hoy.AddDays(-6), Reloj.Hoy) };
     }
 
     public IActionResult OnGetExportar(string? idReporte, string? formato) => Descargar(fachada.ExportarReporte(Actor, idReporte, formato));

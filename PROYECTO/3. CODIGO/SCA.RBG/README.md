@@ -74,15 +74,15 @@ El enlace de activación vence en 24 horas y el de recuperación en 30 minutos; 
 | Requisitos | Pantalla | Control | Reglas principales |
 |---|---|---|---|
 | RF-01 Marcar asistencia | Escanear QR, Marcar asistencia | `ControlAsistencia` | El Supervisor escanea con la cámara o una foto a los colaboradores de su obra. El Colaborador con enlace y el Supervisor marcan su propia asistencia dentro del perímetro de la obra. Orden: entrada, salida al descanso, regreso del descanso y salida final. Rechaza duplicados. Sin conexión, la marcación queda pendiente en el dispositivo y se envía al volver. |
-| RF-02 Reportes de horas | Reportes | `ControlReportes` | Solo jornadas con horas definitivas. Filtros por persona, tipo y obra. Exporta XLSX y PDF. |
-| RF-03 Códigos QR | Códigos QR, Mi código QR | `ControlQR` | Un QR activo por colaborador, con un token al azar. Se reemplaza, se desactiva con motivo y se descarga en PNG o PDF. |
+| RF-02 Reportes de horas | Reportes | `ControlReportes` | Solo jornadas con horas definitivas. Abre con el mes en curso y muestra horas por día, por obra y por persona, y la puntualidad. Filtros por persona, tipo y obra. Exporta XLSX y PDF. |
+| RF-03 Códigos QR | Códigos QR, Mi código QR | `ControlQR` | Un QR activo por colaborador, con un token al azar. Se busca a la persona y se abre solo su QR. Se reemplaza, se desactiva con motivo y se descarga en PNG o PDF. |
 | RF-04 Personal | Personal | `ControlPersonal` | Documento validado y sin repetir. Se inactiva y se reactiva con motivo; no se elimina. |
 | RF-05 Obras y asignaciones | Obras, Asignaciones | `ControlObras` | Perímetro y horarios por versiones: un cambio no altera los días anteriores. Asignar, reasignar, retirar y finalizar. |
 | RF-06 Acceso | Ingreso, Recuperar, Crear clave, Cambiar clave | `ControlAcceso` | Contraseñas con Argon2id. Bloqueo temporal por intentos fallidos. Enlaces de un solo uso. |
 | RF-07 Novedades | Novedades | `ControlNovedades` | Novedades con evidencias, correcciones y horas adicionales. Al aprobar una corrección, la marcación original se conserva. |
-| RF-08 Usuarios y roles | Usuarios, Roles | `ControlUsuarios`, `ControlRoles` | Matriz de 27 permisos. Cambiar el rol o los permisos cierra las sesiones afectadas. Siempre queda un administrador. |
+| RF-08 Usuarios y roles | Usuarios, Roles | `ControlUsuarios`, `ControlRoles` | Las cuentas se listan al buscar, de 10 en 10, y se abre una ficha. Matriz de 27 permisos. Cambiar el rol o los permisos cierra las sesiones afectadas. Siempre queda un administrador. |
 | RF-09 Consultar asistencia | Historial | `ControlHistorial` | Historial propio y del personal, con filtros. Las coordenadas exactas solo se ven con el permiso de auditoría. |
-| RNF-20 Bitácora | Bitácora | `ControlBitacora` | Registra quién hizo cada operación, su resultado y los valores que cambiaron. |
+| RNF-20 Bitácora | Bitácora | `ControlBitacora` | Registra quién hizo cada operación, su resultado y los valores que cambiaron. Cada evento se abre y muestra el dato antes y después. |
 
 ## Validación de los datos
 

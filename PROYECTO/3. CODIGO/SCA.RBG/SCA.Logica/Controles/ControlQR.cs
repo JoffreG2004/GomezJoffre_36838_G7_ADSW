@@ -17,7 +17,7 @@ public record ArchivoGenerado(string Nombre, string TipoMime, byte[] Contenido);
 public class ControlQR
 {
     public const string PendienteGeneracion = "Pendiente de generación";
-    public static readonly string[] Formatos = { "PDF", "PNG" };
+    public static readonly string[] Formatos = { "PDF", "PNG" }, Estados = { "Activo", PendienteGeneracion, "Inactivo" };
 
     private readonly Almacen datos;
     private readonly ControlBitacora bitacora;
@@ -96,13 +96,35 @@ public class ControlQR
     }
 
     // ---------------- RF-03.05 Consultar estado ----------------
-    public Resultado<List<EstadoQR>> Consultar(Actor actor, string? nombre)
+    /// <summary>Colaboradores que cumplen la búsqueda, sin la imagen del QR: esa solo se dibuja para la persona elegida.</summary>
+    public Resultado<List<EstadoQR>> Consultar(Actor actor, string? nombre, string? estado)
     {
         if (bitacora.SinPermiso<List<EstadoQR>>(actor, Permisos.ConsultarQR) is { } error) return error;
         if (Validar.FiltroNombre(nombre) is { } falta) return Resultado<List<EstadoQR>>.Error(falta);
-        var lista = datos.Personal.Filtrar(p => p.TipoPersonal == Catalogos.Colaborador && Validar.Contiene(p.NombreCompleto, nombre)).OrderBy(p => p.NombreCompleto).Select(EstadoDe).ToList();
-        bitacora.Registrar(actor, Permisos.ConsultarQR, "Códigos QR", $"Consulta de estado: {lista.Count} colaboradores.");
+        if (!string.IsNullOrEmpty(estado) && Validar.Catalogo("Estado", estado, Estados) is { } otro) return Resultado<List<EstadoQR>>.Error(otro);
+        var lista = Todos().Where(q => Validar.Contiene(q.Persona.NombreCompleto, nombre) && (string.IsNullOrEmpty(estado) || q.Estado == estado)).OrderBy(q => q.Persona.NombreCompleto).ToList();
+        bitacora.Registrar(actor, Permisos.ConsultarQR, "Códigos QR", $"Consulta de estado: {lista.Count} {(lista.Count == 1 ? "colaborador" : "colaboradores")}.");
         return Resultado<List<EstadoQR>>.Ok("", lista);
+    }
+
+    /// <summary>El QR de un Colaborador, con su imagen y su historial.</summary>
+    public Resultado<EstadoQR> ConsultarUno(Actor actor, string? idPersonal)
+    {
+        if (bitacora.SinPermiso<EstadoQR>(actor, Permisos.ConsultarQR) is { } error) return error;
+        return datos.Personal.Buscar(idPersonal ?? "") is { TipoPersonal: Catalogos.Colaborador } p ? Resultado<EstadoQR>.Ok("", EstadoDe(p)) : Resultado<EstadoQR>.Error("Colaborador: no existe.");
+    }
+
+    /// <summary>Cuántos Colaboradores hay en cada estado del QR.</summary>
+    public Dictionary<string, int> Contar(Actor actor)
+    {
+        var todos = actor.Puede(Permisos.ConsultarQR) ? Todos() : new();
+        return Estados.ToDictionary(e => e, e => todos.Count(q => q.Estado == e));
+    }
+
+    private List<EstadoQR> Todos()
+    {
+        var codigos = datos.CodigosQR.Listar().ToLookup(c => c.IdPersonal);
+        return datos.Personal.Filtrar(p => p.TipoPersonal == Catalogos.Colaborador).Select(p => Armar(p, codigos[p.Id])).ToList();
     }
 
     public Resultado<EstadoQR> ConsultarPropio(Actor actor)
@@ -115,8 +137,14 @@ public class ControlQR
 
     private EstadoQR EstadoDe(PersonalObra p)
     {
-        var historial = datos.CodigosQR.Filtrar(c => c.IdPersonal == p.Id).OrderByDescending(c => c.FechaGeneracion).ToList();
+        var q = Armar(p, datos.CodigosQR.Filtrar(c => c.IdPersonal == p.Id));
+        return q.Estado == "Activo" ? q with { Imagen = ImagenQR.Png(q.Codigo!.Token) } : q;
+    }
+
+    private static EstadoQR Armar(PersonalObra p, IEnumerable<CodigoQR> codigos)
+    {
+        var historial = codigos.OrderByDescending(c => c.FechaGeneracion).ToList();
         var vigente = historial.FirstOrDefault(c => c.Estado == "Activo") ?? historial.FirstOrDefault();
-        return new EstadoQR(p, vigente?.Estado ?? PendienteGeneracion, vigente, historial, vigente?.Estado == "Activo" ? ImagenQR.Png(vigente.Token) : null);
+        return new EstadoQR(p, vigente?.Estado ?? PendienteGeneracion, vigente, historial, null);
     }
 }

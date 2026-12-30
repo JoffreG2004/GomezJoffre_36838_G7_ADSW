@@ -1,0 +1,14 @@
+@model (int Pagina, int Total, int PorPagina)
+@* Botones para pasar de página. La búsqueda se conserva y el servidor envía solo las filas de la página pedida. *@
+@{
+    int paginas = (Model.Total + Model.PorPagina - 1) / Model.PorPagina, desde = (Model.Pagina - 1) * Model.PorPagina + 1;
+    string Ir(int n) => Context.Request.Path + QueryString.Create(Context.Request.Query.Where(q => q.Key is not ("pagina" or "persona")).Append(new("pagina", n.ToString())));
+}
+@if (paginas > 1)
+{
+    <nav class="paginas" aria-label="Páginas de resultados">
+        @if (Model.Pagina > 1) { <a class="boton sec mini" href="@Ir(Model.Pagina - 1)">Anterior</a> }
+        <span>@desde a @Math.Min(desde + Model.PorPagina - 1, Model.Total) de @Model.Total</span>
+        @if (Model.Pagina < paginas) { <a class="boton sec mini" href="@Ir(Model.Pagina + 1)">Siguiente</a> }
+    </nav>
+}

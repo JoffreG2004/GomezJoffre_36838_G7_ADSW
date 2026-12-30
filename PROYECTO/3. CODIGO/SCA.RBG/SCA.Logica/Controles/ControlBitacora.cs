@@ -33,6 +33,29 @@ public class ControlBitacora
         });
     }
 
+    /// <summary>Los cambios de un evento, dato por dato. Solo quedan los datos que de verdad cambiaron.</summary>
+    public static List<Cambio> CambiosDe(EventoBitacora e)
+    {
+        var antes = Separar(e.ValorAnterior);
+        var despues = Separar(e.ValorNuevo);
+        if (!antes.Select(a => a.Campo).SequenceEqual(despues.Select(d => d.Campo))) return new() { new Cambio("Datos", e.ValorAnterior, e.ValorNuevo) };
+        return antes.Zip(despues, (a, d) => new Cambio(a.Campo, a.Valor, d.Valor)).Where(c => c.Anterior != c.Nuevo).ToList();
+    }
+
+    // "Nombres: Ana; Cargo: Albañil" → (Nombres, Ana), (Cargo, Albañil)
+    private static List<(string Campo, string Valor)> Separar(string texto)
+    {
+        var partes = new List<(string Campo, string Valor)>();
+        foreach (string parte in texto.Split("; ", StringSplitOptions.RemoveEmptyEntries))
+        {
+            int corte = parte.IndexOf(": ", StringComparison.Ordinal);
+            if (corte < 0 && parte.EndsWith(':')) partes.Add((parte[..^1], ""));
+            else if (corte > 0) partes.Add((parte[..corte], parte[(corte + 2)..]));
+            else if (partes.Count > 0) partes[^1] = (partes[^1].Campo, partes[^1].Valor + "; " + parte);      // el valor tenía un punto y coma
+        }
+        return partes;
+    }
+
     // El intento rechazado puede traer cualquier cosa: se quitan los caracteres que no se pueden guardar
     private static string Recortar(string texto, int maximo)
     {
@@ -63,7 +86,7 @@ public class ControlBitacora
                 && Validar.Contiene(e.Accion, accion)
                 && (string.IsNullOrEmpty(resultado) || e.Resultado == resultado)
                 && (Validar.Contiene(e.Responsable, texto) || Validar.Contiene(e.Titular, texto) || Validar.Contiene(e.Detalle, texto)))
-            .OrderByDescending(e => e.FechaHora).ToList();
+            .AsEnumerable().Reverse().OrderByDescending(e => e.FechaHora).ToList();
         return Resultado<List<EventoBitacora>>.Ok("", eventos);
     }
 }

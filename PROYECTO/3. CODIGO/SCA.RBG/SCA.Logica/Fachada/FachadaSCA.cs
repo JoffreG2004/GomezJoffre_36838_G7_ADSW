@@ -81,7 +81,9 @@ public class FachadaSCA
     public Resultado<ArchivoGenerado> ExportarReporte(Actor actor, string? idReporte, string? formato) => reportes.Exportar(actor, idReporte, formato);
 
     // CU-03 Códigos QR
-    public Resultado<List<EstadoQR>> ConsultarQR(Actor actor, string? nombre) => qr.Consultar(actor, nombre);
+    public Resultado<List<EstadoQR>> ConsultarQR(Actor actor, string? nombre, string? estado = null) => qr.Consultar(actor, nombre, estado);
+    public Resultado<EstadoQR> ConsultarQRDe(Actor actor, string? idPersonal) => qr.ConsultarUno(actor, idPersonal);
+    public Dictionary<string, int> ContarQR(Actor actor) => qr.Contar(actor);
     public Resultado<EstadoQR> ConsultarQRPropio(Actor actor) => qr.ConsultarPropio(actor);
     public Resultado<CodigoQR> GenerarQR(Actor actor, string idPersonal) => qr.Generar(actor, idPersonal);
     public Resultado<CodigoQR> DesactivarQR(Actor actor, string idPersonal, string? motivo) => qr.Desactivar(actor, idPersonal, motivo);

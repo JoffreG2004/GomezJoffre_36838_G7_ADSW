@@ -1,31 +1,60 @@
 @page
 @model SCA.Presentacion.Pages.BitacoraModel
-@{ ViewData["Title"] = "Bitácora"; }
+@{
+    ViewData["Title"] = "Bitácora";
+    var es = new System.Globalization.CultureInfo("es-EC");
+    var modulos = Permisos.PorModulo.Select(m => (Valor: m.Clave + ".", m.Nombre)).Prepend((Valor: "Acceso.", Nombre: "Acceso y contraseñas"));
+    string Grupo(string? resultado, bool cambios) => Url.Page("/Bitacora", null, new { desde = Model.Desde?.ToString("yyyy-MM-dd"), hasta = Model.Hasta?.ToString("yyyy-MM-dd"), accion = Model.Accion, texto = Model.Texto, resultado, cambios = cambios ? "true" : null })!;
+    string Titulo(EventoBitacora e) => e.Detalle.StartsWith("Permisos: ") && e.ValorNuevo.StartsWith("Rol: ") ? "Asignación de rol" : e.Detalle != "" ? BitacoraModel.Legible(e.Detalle) : Permisos.Catalogo.FirstOrDefault(p => p.Clave == e.Accion).Nombre ?? e.Accion;
+}
 <form method="get" class="card filtros">
-    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <div class="campos">
+        <div><label for="texto">Persona o detalle</label><div class="con-icono">@Icono.De("search")<input id="texto" name="texto" data-solo="texto" value="@Model.Texto" maxlength="120" placeholder="Nombre, correo o motivo" /></div></div>
+        <div><label for="accion">Módulo</label>
+            <select id="accion" name="accion"><option value="">Todos</option>@foreach (var m in modulos) { <option value="@m.Valor" selected="@(m.Valor == Model.Accion)">@m.Nombre</option> }</select></div>
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
         <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
-        <div><label for="accion">Módulo o acción</label><input id="accion" name="accion" data-solo="texto" value="@Model.Accion" maxlength="60" /></div>
-        <div><label for="texto">Persona o detalle</label><input id="texto" name="texto" data-solo="texto" value="@Model.Texto" maxlength="120" /></div>
-        <div><label for="resultado">Resultado</label>
-            <select id="resultado" name="resultado"><option value="">Todos</option>
-                @foreach (var x in new[] { ControlBitacora.Correcto, ControlBitacora.Rechazado }) { <option selected="@(x == Model.Resultado)">@x</option> }
-            </select></div>
-        <div><button type="submit">@Icono.De("search")Consultar</button></div>
+        <div>
+            @if (Model.Resultado != null) { <input type="hidden" name="resultado" value="@Model.Resultado" /> }
+            @if (Model.Cambios) { <input type="hidden" name="cambios" value="true" /> }
+            <button type="submit">@Icono.De("search")Consultar</button>
+        </div>
+    </div>
+    <div class="fichas-filtro">
+        <a class="@(string.IsNullOrEmpty(Model.Resultado) && !Model.Cambios ? "on" : "")" href="@Grupo(null, false)">Todo</a>
+        <a class="@(Model.Cambios ? "on" : "")" href="@Grupo(null, true)">Solo cambios de datos</a>
+        <a class="@(Model.Resultado == ControlBitacora.Rechazado ? "on" : "")" href="@Grupo(ControlBitacora.Rechazado, false)">Solo rechazados</a>
     </div>
 </form>
-<p class="meta">@Model.Eventos.Count eventos@(Model.Eventos.Count > BitacoraModel.Maximo ? $". Se muestran los {BitacoraModel.Maximo} más recientes: usa los filtros para ver otros." : ".") La bitácora no se puede modificar.</p>
-@if (Model.Eventos.Count > 0)
+<p class="meta">@Model.Total.ToString("N0", es) @(Model.Total == 1 ? "evento" : "eventos"). La bitácora no se puede modificar.</p>
+@foreach (var dia in Model.Eventos.GroupBy(e => e.FechaHora[..10]))
 {
-    <table class="bitacora">
-        <thead><tr><th>Fecha y hora</th><th>Acción</th><th>Resultado</th><th>Responsable</th><th>Titular</th><th>Cambio</th><th>Detalle</th></tr></thead>
-        <tbody data-paginas="15">
-            @foreach (var e in Model.Eventos.Take(BitacoraModel.Maximo))
-            {
-                <tr><td>@e.FechaHora[..19].Replace('T', ' ')</td><td>@e.Accion</td><td><span class="estado @e.Resultado">@e.Resultado</span></td><td>@(e.Responsable == "" ? "Sistema" : e.Responsable)</td><td>@e.Titular</td>
-                    <td>@if (e.ValorNuevo != "") { <text>@e.ValorAnterior → <b>@e.ValorNuevo</b></text> }</td><td>@e.Detalle</td></tr>
-            }
-        </tbody>
-    </table>
+    string fecha = DateTime.Parse(dia.Key).ToString("dddd, d 'de' MMMM 'de' yyyy", es);
+    <section class="card eventos">
+        <h2>@(char.ToUpper(fecha[0]) + fecha[1..])</h2>
+        @foreach (var e in dia)
+        {
+            var (modulo, icono) = BitacoraModel.Modulo(e.Accion);
+            var cambios = ControlBitacora.CambiosDe(e);
+            <details class="evento">
+                <summary>
+                    <span class="cuadro">@Icono.De(icono)</span>
+                    <span class="que"><b>@Titulo(e)</b><small>@modulo@(e.Titular == "" || e.Titular == modulo ? "" : " · " + e.Titular)</small></span>
+                    @if (cambios.Count > 0) { <span class="cuantos">@cambios.Count @(cambios.Count == 1 ? "cambio" : "cambios")</span> }
+                    @if (e.Resultado == ControlBitacora.Rechazado) { <span class="estado Rechazado">Rechazado</span> }
+                    <span class="quien-hora"><b>@e.FechaHora[11..19]</b><small>@(e.Responsable == "" ? "Sistema" : e.Responsable)</small></span>
+                </summary>
+                @if (cambios.Count > 0)
+                {
+                    <table class="cambios">
+                        <thead><tr><th>Dato</th><th>Antes</th><th>Después</th></tr></thead>
+                        <tbody>@foreach (var c in cambios) { <tr><td>@c.Campo</td><td class="@(BitacoraModel.Vacio(c.Anterior) ? "" : "antes")">@BitacoraModel.Legible(c.Anterior)</td><td class="despues">@BitacoraModel.Legible(c.Nuevo)</td></tr> }</tbody>
+                    </table>
+                }
+                <p class="meta">Operación: @e.Accion · Resultado: @e.Resultado@(e.Titular == "" ? "" : " · Sobre: " + e.Titular)@if (e.Detalle != "" && Titulo(e) != e.Detalle) { <br />@("Detalle guardado: " + e.Detalle) }</p>
+            </details>
+        }
+    </section>
 }
+@if (Model.Total == 0 && Model.Error == null) { <div class="vacio">@Icono.De("book-open-text")<h2>No hay eventos</h2><p>Cambia los filtros para ver otros.</p></div> }
+<partial name="_Paginas" model="(Model.Pagina, Model.Total, BitacoraModel.PorPagina)" />

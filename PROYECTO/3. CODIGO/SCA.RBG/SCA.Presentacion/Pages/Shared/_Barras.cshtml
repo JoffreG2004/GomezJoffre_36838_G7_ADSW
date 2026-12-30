@@ -1,0 +1,16 @@
+@model (string Titulo, string Icono, List<HorasDe> Datos, int Maximo)
+@* Barras horizontales: horas para nómina de cada obra o persona, de mayor a menor. *@
+@{ decimal mayor = Math.Max(1, Model.Datos.Select(d => d.Nomina).DefaultIfEmpty().Max()); }
+<section class="card grafico">
+    <h2>@Icono.De(Model.Icono)@Model.Titulo</h2>
+    <ul class="barras-h">
+        @foreach (var d in Model.Datos.Take(Model.Maximo))
+        {
+            <li data-dato="@d.Nombre" data-nomina="@d.Nomina.ToString("0.00", Reporte.Formato)" data-adicionales="@d.Adicionales.ToString("0.00", Reporte.Formato)">
+                <span>@d.Nombre</span><b>@d.Nomina.ToString("0.00", Reporte.Formato) h</b>
+                <i><i style="width:@((d.Nomina * 100 / mayor).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i></i>
+            </li>
+        }
+    </ul>
+    @if (Model.Datos.Count > Model.Maximo) { <p class="meta">Se muestran @Model.Maximo de @Model.Datos.Count. Los demás están en la tabla.</p> }
+</section>

@@ -20,6 +20,9 @@ public class RolesModel : PaginaBase
     [FromQuery] public string? Estado { get; set; }
     [FromQuery(Name = "rol")] public string? IdElegido { get; set; }
 
+    /// <summary>Nombre que se busca entre las personas que pueden recibir el rol.</summary>
+    [FromQuery] public string? Persona { get; set; }
+
     public List<DetalleRol> Lista { get; private set; } = new();
     public DetalleRol? Elegido { get; private set; }
 
@@ -50,7 +53,7 @@ public class RolesModel : PaginaBase
         Personas = cuentas.Where(u => u.Cuenta.IdRol == Elegido.Rol.Id).ToList();
         var otras = cuentas.Where(u => u.Cuenta.IdRol != Elegido.Rol.Id && u.Cuenta.Estado != Catalogos.CuentaInactiva)
             .OrderBy(u => u.Cuenta.IdRol != "").ToLookup(u => Permisos.Incompatibles(Elegido.Rol.Permisos, u.TipoTitular).Count == 0);
-        Elegibles = otras[true].ToList();                    // primero las que todavía no tienen rol
+        Elegibles = otras[true].Where(u => Validar.Contiene(u.Titular, Persona)).ToList();                    // primero las que todavía no tienen rol
         NoCompatibles = otras[false].ToList();
     }
 

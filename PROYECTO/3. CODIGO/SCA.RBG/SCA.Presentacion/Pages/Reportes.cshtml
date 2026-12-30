@@ -1,66 +1,112 @@
 @page
 @model SCA.Presentacion.Pages.ReportesModel
-@{ ViewData["Title"] = "Reportes de horas"; var r = Model.Reporte; }
+@{
+    ViewData["Title"] = "Reportes de horas";
+    var r = Model.Reporte;
+    var es = Reporte.Formato;
+    string H(decimal h) => h.ToString("0.00", es);
+    string Css(decimal n) => n.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
 <form method="get" class="card filtros">
-    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
     <input type="hidden" name="handler" value="Generar" />
     <div class="campos">
         <div><label for="desde">Desde</label><input id="desde" name="desde" type="date" required value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
         <div><label for="hasta">Hasta (máximo 31 días)</label><input id="hasta" name="hasta" type="date" required value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
-        <div><label for="idPersonal">Persona</label>
-            <select id="idPersonal" name="idPersonal"><option value="">Todas</option>
-                @foreach (var p in Model.Fachada.PersonasFiltro(Model.Actor)) { <option value="@p.Id" selected="@(p.Id == Model.IdPersonal)">@p.NombreCompleto</option> }
+        <div><label for="idObra">Obra</label>
+            <select id="idObra" name="idObra"><option value="">Todas</option>
+                @foreach (var o in Model.Fachada.ObrasFiltro(Model.Actor)) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }
             </select></div>
         <div><label for="tipo">Tipo de personal</label>
             <select id="tipo" name="tipo"><option value="">Todos</option>
                 @foreach (var t in Catalogos.TiposPersonal) { <option selected="@(t == Model.Tipo)">@t</option> }
             </select></div>
-        <div><label for="idObra">Obra</label>
-            <select id="idObra" name="idObra"><option value="">Todas</option>
-                @foreach (var o in Model.Fachada.ObrasFiltro(Model.Actor)) { <option value="@o.Id" selected="@(o.Id == Model.IdObra)">@o.Nombre</option> }
+        <div><label for="idPersonal">Persona</label>
+            <select id="idPersonal" name="idPersonal"><option value="">Todas</option>
+                @foreach (var p in Model.Fachada.PersonasFiltro(Model.Actor)) { <option value="@p.Id" selected="@(p.Id == Model.IdPersonal)">@p.NombreCompleto</option> }
             </select></div>
+        <div><button type="submit">@Icono.De("chart-column")Generar</button></div>
     </div>
-    <div class="acciones"><button type="submit">@Icono.De("chart-column")Generar reporte</button></div>
-</form>
-@if (r != null)
-{
-    @if (r.Filas.Count > 0)
-    {
-        <div class="cifras">
-            <div class="card kpi"><div>Horas para nómina<b>@r.TotalNomina.ToString("0.00", Reporte.Formato)</b></div>@Icono.De("kpi-jornadas")</div>
-            <div class="card kpi"><div>Horas adicionales<b>@r.TotalAdicionales.ToString("0.00", Reporte.Formato)</b></div>@Icono.De("kpi-solicitudes")</div>
-        </div>
-    }
-    <div class="card">
-        <div class="encabezado">
-            <div>
-                <h2>Detalle</h2>
-                <p class="meta">Periodo: @r.Periodo</p>
-                <p class="meta">Filtros: @r.Filtros</p>
-                <p class="meta">Responsable: @r.Responsable. Generado: @r.Generado.ToString("yyyy-MM-dd HH:mm")</p>
-            </div>
-            @if (r.Filas.Count > 0 && Model.Actor.Puede(Permisos.ExportarReporte))
-            {
-                <div class="acciones" style="margin:0">
-                    <a class="boton" href="?handler=Exportar&idReporte=@r.Id&formato=XLSX">@Icono.De("download")Exportar a Excel</a>
-                    <a class="boton sec" href="?handler=Exportar&idReporte=@r.Id&formato=PDF">@Icono.De("download")Exportar a PDF</a>
-                </div>
-            }
-        </div>
-        @if (r.Filas.Count == 0) { <p>No hay jornadas definitivas con esos filtros. Las jornadas incompletas o con solicitudes pendientes no se incluyen.</p> }
-        else
+    <div class="fichas-filtro">
+        @foreach (var (nombre, desde, hasta) in Model.Atajos())
         {
-            <table>
-                <thead><tr>@foreach (var c in SCA.Logica.Archivos.ExportadorReporte.Columnas) { <th>@c</th> }</tr></thead>
-                <tbody>
-                    @foreach (var x in r.Filas)
-                    {
-                        <tr><td>@x.Identificacion</td><td>@x.Persona</td><td>@x.TipoPersonal</td><td>@x.Cargo</td><td>@x.Obra</td>
-                            <td class="num">@x.HorasNomina.ToString("0.00", Reporte.Formato)</td><td class="num">@x.HorasAdicionales.ToString("0.00", Reporte.Formato)</td></tr>
-                    }
-                    <tr><td colspan="5"><b>Total</b></td><td class="num"><b>@r.TotalNomina.ToString("0.00", Reporte.Formato)</b></td><td class="num"><b>@r.TotalAdicionales.ToString("0.00", Reporte.Formato)</b></td></tr>
-                </tbody>
-            </table>
+            <a class="@(desde == Model.Desde && hasta == Model.Hasta ? "on" : "")" href="@Url.Page("/Reportes", "Generar", new { desde = desde.ToString("yyyy-MM-dd"), hasta = hasta.ToString("yyyy-MM-dd"), idObra = Model.IdObra, tipo = Model.Tipo, idPersonal = Model.IdPersonal })">@nombre</a>
         }
     </div>
+</form>
+@if (r != null && r.Filas.Count == 0)
+{
+    <div class="vacio">@Icono.De("chart-column")<h2>No hay jornadas definitivas en este periodo</h2><p>Prueba con otras fechas. Las jornadas incompletas o con solicitudes pendientes no se incluyen.</p></div>
 }
+else if (r != null)
+{
+    int puntuales = r.Jornadas - r.ConAtraso, porcentaje = (int)Math.Round(puntuales * 100.0 / r.Jornadas);
+    // Escala del gráfico por día: cuatro divisiones con números redondos
+    decimal mayor = r.PorDia.Max(d => d.Nomina + d.Adicionales), paso = new[] { 1m, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000, 250000, 500000 }.First(p => p * 4 >= mayor), tope = paso * 4;
+    int cada = r.PorDia.Count > 16 ? 5 : 1;
+    <div class="reporte-cabeza">
+        <p class="meta">Periodo: @r.Periodo · @r.Filtros<br />Responsable: @r.Responsable · Generado: @r.Generado.ToString("yyyy-MM-dd HH:mm")</p>
+        @if (Model.Actor.Puede(Permisos.ExportarReporte))
+        {
+            <div class="acciones">
+                <a class="boton" href="?handler=Exportar&idReporte=@r.Id&formato=XLSX">@Icono.De("download")Exportar a Excel</a>
+                <a class="boton sec" href="?handler=Exportar&idReporte=@r.Id&formato=PDF">@Icono.De("download")Exportar a PDF</a>
+            </div>
+        }
+    </div>
+    <div class="cifras dos">
+        <div class="card kpi"><div>Horas para nómina<b>@H(r.TotalNomina)</b></div>@Icono.De("kpi-horas")</div>
+        <div class="card kpi"><div>Horas adicionales<b>@H(r.TotalAdicionales)</b></div>@Icono.De("kpi-solicitudes")</div>
+        <div class="card kpi"><div>Jornadas completas<b>@r.Jornadas</b></div>@Icono.De("kpi-jornadas")</div>
+        <div class="card kpi"><div>@(r.Personas == 1 ? "Persona" : "Personas")<b>@r.Personas</b></div>@Icono.De("kpi-obra")</div>
+    </div>
+    <div class="tablero">
+        <section class="card grafico">
+            <div class="encabezado"><h2>@Icono.De("chart-column")Horas por día</h2>
+                <p class="leyenda-linea"><i class="nomina"></i>Para nómina <i class="adicional"></i>Adicionales</p></div>
+            <div class="columnas" role="img" aria-label="Horas trabajadas en cada día del periodo. Los valores están en la tabla de abajo.">
+                @for (int i = 4; i >= 0; i--) { <span class="guia" style="bottom:@(i * 25)%"><small>@((paso * i).ToString("#,0", es))</small></span> }
+                @foreach (var d in r.PorDia)
+                {
+                    <div class="columna" data-dato="@d.Nombre" data-nomina="@H(d.Nomina)" data-adicionales="@H(d.Adicionales)">
+                        @if (d.Adicionales > 0) { <i class="adicional" style="height:@Css(d.Adicionales * 100 / tope)%"></i> }
+                        @if (d.Nomina > 0) { <i class="nomina" style="height:@Css(d.Nomina * 100 / tope)%"></i> }
+                    </div>
+                }
+            </div>
+            <div class="dias-eje" aria-hidden="true">@for (int i = 0; i < r.PorDia.Count; i++) { <span>@(i % cada == 0 ? r.PorDia[i].Nombre[8..].TrimStart('0') : "")</span> }</div>
+            <details class="plano"><summary>Ver las horas de cada día en tabla</summary>
+                <table><thead><tr><th>Día</th><th class="num">Para nómina</th><th class="num">Adicionales</th></tr></thead>
+                    <tbody>@foreach (var d in r.PorDia.Where(d => d.Nomina + d.Adicionales > 0)) { <tr><td>@d.Nombre</td><td class="num">@H(d.Nomina)</td><td class="num">@H(d.Adicionales)</td></tr> }</tbody></table></details>
+        </section>
+        <section class="card grafico">
+            <h2>@Icono.De("clock")Puntualidad</h2>
+            <div class="dona">
+                <svg viewBox="0 0 220 220" aria-hidden="true">
+                    <circle cx="110" cy="110" r="96" class="vacia" />
+                    <circle cx="110" cy="110" r="96" pathLength="100" class="obra0" stroke-dasharray="@porcentaje 100" />
+                </svg>
+                <p><b>@porcentaje%</b>a tiempo</p>
+            </div>
+            <p class="centro">@puntuales de @r.Jornadas jornadas empezaron sin atraso.</p>
+        </section>
+    </div>
+    <div class="grid2">
+        <partial name="_Barras" model="@(("Horas por obra", "building-2", r.PorObra, 8))" />
+        <partial name="_Barras" model="@(("Horas por persona", "users", r.PorPersona, 8))" />
+    </div>
+    <section class="card">
+        <h2>@Icono.De("clipboard-list")Detalle para nómina</h2>
+        <table class="compacta">
+            <thead><tr>@foreach (var c in SCA.Logica.Archivos.ExportadorReporte.Columnas) { <th class="@(c.StartsWith("Horas") ? "num" : "")">@c</th> }</tr></thead>
+            <tbody data-paginas="10">
+                @foreach (var x in r.Filas)
+                {
+                    <tr><td>@x.Identificacion</td><td><b>@x.Persona</b></td><td>@x.TipoPersonal</td><td>@x.Cargo</td><td>@x.Obra</td>
+                        <td class="num">@H(x.HorasNomina)</td><td class="num">@H(x.HorasAdicionales)</td></tr>
+                }
+            </tbody>
+            <tfoot><tr><td colspan="5">Total</td><td class="num" data-titulo="Horas para nómina">@H(r.TotalNomina)</td><td class="num" data-titulo="Horas adicionales">@H(r.TotalAdicionales)</td></tr></tfoot>
+        </table>
+    </section>
+}
+@section Scripts { <script src="~/js/graficos.js" asp-append-version="true"></script> }

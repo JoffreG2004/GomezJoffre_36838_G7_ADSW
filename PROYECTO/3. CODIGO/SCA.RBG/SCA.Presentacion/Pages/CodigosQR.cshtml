@@ -1,59 +1,103 @@
 @page
 @model SCA.Presentacion.Pages.CodigosQRModel
-@{ ViewData["Title"] = "Códigos QR"; bool gestiona = Model.Actor.Puede(Permisos.GestionarQR), exporta = Model.Actor.Puede(Permisos.ExportarQR); }
-<form method="get" class="card filtros">
-    <h2>@Icono.De("sliders-horizontal")Filtros</h2>
-    <div class="campos">
-        <div><label for="nombre">Nombre del Colaborador</label><input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" /></div>
-        <div><button type="submit">@Icono.De("search")Buscar</button></div>
+@{
+    ViewData["Title"] = "Códigos QR";
+    bool gestiona = Model.Actor.Puede(Permisos.GestionarQR), exporta = Model.Actor.Puede(Permisos.ExportarQR);
+    string Corto(string estado) => estado == ControlQR.PendienteGeneracion ? "Sin QR" : estado;
+    string Clase(string estado) => estado == ControlQR.PendienteGeneracion ? "Pendiente" : estado;
+}
+<form method="get" class="card buscador">
+    <label for="nombre">Buscar a un Colaborador</label>
+    <div class="buscador-fila">
+        <div class="con-icono">@Icono.De("search")<input id="nombre" name="nombre" data-solo="nombre" value="@Model.Nombre" maxlength="60" placeholder="Escribe su nombre o apellido" autocomplete="off" /></div>
+        <button type="submit">Buscar</button>
+    </div>
+    <div class="fichas-filtro">
+        @foreach (var (estado, n) in Model.Cuantos)
+        {
+            <a class="@(estado == Model.Estado ? "on" : "")" href="@Url.Page("/CodigosQR", null, new { estado = estado == Model.Estado ? null : estado, nombre = Model.Nombre })"><b>@n</b> @(estado == "Activo" ? "con QR activo" : estado == "Inactivo" ? "con QR inactivo" : "sin QR")</a>
+        }
     </div>
 </form>
-@if (Model.Lista.Count == 0) { <div class="card">No hay colaboradores con ese nombre.</div> }
-<div class="grid2">
-    @foreach (var q in Model.Lista)
-    {
-        <section class="card ficha">
-            <div class="encabezado"><partial name="_Foto" model="@(q.Persona.NombreCompleto)" /><div><h2>@q.Persona.NombreCompleto</h2><p class="meta">@q.Persona.Cargo · Personal @q.Persona.Estado</p></div><span class="estado @q.Estado">@q.Estado</span></div>
-            @if (q.Imagen != null) { <img class="imagen-qr" src="data:image/png;base64,@Convert.ToBase64String(q.Imagen)" alt="Código QR de @q.Persona.NombreCompleto" /> }
-            @if (q.Codigo != null)
+@if (!Model.Buscando && Model.Elegido == null)
+{
+    <div class="vacio">@Icono.De("qr-code")<h2>Busca a la persona para ver su QR</h2><p>Escribe su nombre, o elige arriba un grupo para ver la lista.</p></div>
+}
+else
+{
+    <div class="@(Model.Lista.Count > 0 ? "lista-y-ficha" : "")">
+        @if (Model.Lista.Count > 0)
+        {
+            <div>
+                <p class="meta">@Model.Total @(Model.Total == 1 ? "colaborador" : "colaboradores")</p>
+                <nav class="card resultados" aria-label="Resultados">
+                    @foreach (var q in Model.Lista)
+                    {
+                        bool on = q.Persona.Id == Model.Elegido?.Persona.Id;
+                        <a class="resultado @(on ? "on" : "")" aria-current="@(on ? "true" : null)" href="@Model.Ver(q.Persona.Id)#ficha">
+                            <partial name="_Foto" model="@(q.Persona.NombreCompleto)" />
+                            <span><b>@q.Persona.NombreCompleto</b><small>@q.Persona.Cargo</small></span>
+                            <span class="estado @Clase(q.Estado)">@Corto(q.Estado)</span>
+                        </a>
+                    }
+                </nav>
+                <partial name="_Paginas" model="(Model.Pagina, Model.Total, CodigosQRModel.PorPagina)" />
+            </div>
+        }
+        else if (Model.Buscando && Model.Error == null) { <div class="vacio">@Icono.De("search")<h2>No hay resultados</h2><p>Revisa el nombre o quita el filtro.</p></div> }
+        <div id="ficha">
+            @if (Model.Elegido is { } e)
             {
-                <p class="meta">Generado: @ReglasObra.Fecha(q.Codigo.FechaGeneracion) por @Model.Fachada.TitularDe(q.Codigo.IdResponsable)</p>
-                @if (q.Codigo.FechaDesactivacion is { } f) { <p class="meta">Desactivado: @ReglasObra.Fecha(f) por @Model.Fachada.TitularDe(q.Codigo.IdResponsableDesactivacion). Motivo: @q.Codigo.MotivoDesactivacion</p> }
+                <section class="card ficha-qr">
+                    <div class="ficha-qr-imagen">
+                        @if (e.Imagen != null) { <img class="imagen-qr" src="data:image/png;base64,@Convert.ToBase64String(e.Imagen)" alt="Código QR de @e.Persona.NombreCompleto" /> }
+                        else { <div class="sin-qr">@Icono.De("qr-code")<span>@(e.Codigo == null ? "Todavía no tiene QR" : "Su QR está inactivo")</span></div> }
+                    </div>
+                    <div>
+                        <div class="encabezado"><partial name="_Foto" model="@(e.Persona.NombreCompleto)" /><div><h2>@e.Persona.NombreCompleto</h2><p class="meta">@e.Persona.Cargo · Personal @e.Persona.Estado</p></div><span class="estado @Clase(e.Estado)">@Corto(e.Estado)</span></div>
+                        @if (e.Codigo != null)
+                        {
+                            <dl class="datos-lista">
+                                <div><dt>Generado</dt><dd>@ReglasObra.Fecha(e.Codigo.FechaGeneracion)</dd></div>
+                                <div><dt>Responsable</dt><dd>@Model.Fachada.TitularDe(e.Codigo.IdResponsable)</dd></div>
+                                @if (e.Codigo.FechaDesactivacion is { } f) { <div><dt>Desactivado</dt><dd>@ReglasObra.Fecha(f) por @Model.Fachada.TitularDe(e.Codigo.IdResponsableDesactivacion)</dd></div><div><dt>Motivo</dt><dd>@e.Codigo.MotivoDesactivacion</dd></div> }
+                            </dl>
+                        }
+                        <div class="acciones">
+                            @if (exporta && e.Imagen != null)
+                            {
+                                <a class="boton" href="?handler=Descargar&idPersonal=@e.Persona.Id&formato=PDF">@Icono.De("download")Descargar PDF</a>
+                                <a class="boton sec" href="?handler=Descargar&idPersonal=@e.Persona.Id&formato=PNG">@Icono.De("download")PNG</a>
+                            }
+                            @if (gestiona && e.Persona.Estado == "Activo")
+                            {
+                                <form method="post" asp-page-handler="Generar"><input type="hidden" name="idPersonal" value="@e.Persona.Id" /><button type="submit" class="@(e.Imagen != null ? "sec" : "")">@(e.Imagen != null ? "Reemplazar QR" : "Generar QR")</button></form>
+                            }
+                        </div>
+                        @if (gestiona && e.Imagen != null) { <p class="meta">Si lo reemplazas, el QR actual dejará de servir.</p> }
+                        @if (gestiona && e.Imagen != null)
+                        {
+                            <details class="plano" open="@(Model.Error != null)">
+                                <summary>Desactivar QR</summary>
+                                <form method="post" asp-page-handler="Desactivar" asp-route-persona="@e.Persona.Id">
+                                    <input type="hidden" name="idPersonal" value="@e.Persona.Id" />
+                                    <label for="motivoQR">Motivo</label>
+                                    <input id="motivoQR" name="motivo" data-campo="texto" required minlength="5" maxlength="250" value="@Model.Campo("Desactivar", "motivo")" />
+                                    <button type="submit" class="sec">Desactivar</button>
+                                </form>
+                            </details>
+                        }
+                        @if (e.Historial.Count > 1)
+                        {
+                            <details class="plano">
+                                <summary>Códigos anteriores (@(e.Historial.Count - 1))</summary>
+                                <ul>@foreach (var h in e.Historial.Skip(1)) { <li>@ReglasObra.Fecha(h.FechaGeneracion): @h.Estado@(h.FechaDesactivacion is { } d ? $" desde {ReglasObra.Fecha(d)}. {h.MotivoDesactivacion}" : "")</li> }</ul>
+                            </details>
+                        }
+                    </div>
+                </section>
             }
-            @if (exporta && q.Imagen != null)
-            {
-                <div class="acciones">
-                    <a class="boton sec mini" href="?handler=Descargar&idPersonal=@q.Persona.Id&formato=PDF">@Icono.De("download")PDF</a>
-                    <a class="boton sec mini" href="?handler=Descargar&idPersonal=@q.Persona.Id&formato=PNG">@Icono.De("download")PNG</a>
-                </div>
-            }
-            @if (gestiona)
-            {
-                <form method="post" asp-page-handler="Generar" class="acciones">
-                    <input type="hidden" name="idPersonal" value="@q.Persona.Id" />
-                    <button type="submit" class="mini">@(q.Imagen != null ? "Reemplazar QR" : "Generar QR")</button>
-                    @if (q.Imagen != null) { <span class="meta">El QR actual dejará de servir.</span> }
-                </form>
-                @if (q.Imagen != null)
-                {
-                    <details class="plano">
-                        <summary>Desactivar QR</summary>
-                        <form method="post" asp-page-handler="Desactivar">
-                            <input type="hidden" name="idPersonal" value="@q.Persona.Id" />
-                            <label for="motivo-@q.Persona.Id">Motivo</label>
-                            <input id="motivo-@q.Persona.Id" name="motivo" data-campo="texto" required minlength="5" maxlength="250" />
-                            <button type="submit" class="sec">Desactivar</button>
-                        </form>
-                    </details>
-                }
-            }
-            @if (q.Historial.Count > 1)
-            {
-                <details class="plano">
-                    <summary>Historial (@q.Historial.Count)</summary>
-                    <ul>@foreach (var h in q.Historial) { <li>@ReglasObra.Fecha(h.FechaGeneracion): @h.Estado@(h.FechaDesactivacion is { } d ? $" desde {ReglasObra.Fecha(d)}. {h.MotivoDesactivacion}" : "")</li> }</ul>
-                </details>
-            }
-        </section>
-    }
-</div>
+            else if (Model.Lista.Count > 0) { <div class="vacio">@Icono.De("qr-code")<h2>Elige a una persona</h2><p>Aquí verás su código QR.</p></div> }
+        </div>
+    </div>
+}

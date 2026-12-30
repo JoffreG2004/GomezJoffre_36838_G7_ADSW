@@ -43,7 +43,7 @@
         var r = e.Rol;
         bool edita = gestiona && r.Estado == "Activo";
         <div class="roles-detalle">
-            <section class="card ficha">
+            <section class="card ficha roles-encabezado">
                 <div class="encabezado"><span class="cuadro">@Icono.De("shield-check")</span><div><h2>@r.Nombre</h2><p class="meta">@r.Descripcion</p></div><span class="estado @r.Estado">@r.Estado</span></div>
                 @if (r.MotivoDesactivacion != "") { <p class="meta">Motivo de desactivación: @r.MotivoDesactivacion</p> }
                 @if (edita)
@@ -75,7 +75,8 @@
                     <form method="post" asp-page-handler="Permisos" asp-route-rol="@r.Id" class="permisos">
                         <input type="hidden" name="idRol" value="@r.Id" />
                         <div class="roles-cabeza"><h2>@Icono.De("key-round")Qué puede hacer</h2>@if (edita) { <button type="submit" class="mini">Guardar permisos</button> }</div>
-                        @{ var abierto = Permisos.PorModulo.FirstOrDefault(m => m.Acciones.Any(a => Model.Marcados.Contains(a.Clave))); }
+                        @{ var abierto = Permisos.PorModulo.FirstOrDefault(m => m.Acciones.Any(a => Model.Marcados.Contains(a.Clave)));
+                           if (abierto.Clave == null) { abierto = Permisos.PorModulo[0]; } }
                         <ul class="arbol">
                             @foreach (var m in Permisos.PorModulo)
                             {
@@ -101,25 +102,38 @@
                     @if (Model.Personas.Count > 0)
                     {
                         <ul class="personas">
-                            @foreach (var u in Model.Personas) { <li><partial name="_Foto" model="@(u.Titular)" /><span><b>@u.Titular</b><small>@u.TipoTitular</small></span><span class="estado @u.Cuenta.Estado">@u.Cuenta.Estado</span></li> }
+                            @foreach (var u in Model.Personas.Take(5)) { <li><partial name="_Foto" model="@(u.Titular)" /><span><b>@u.Titular</b><small>@u.TipoTitular</small></span><span class="estado @u.Cuenta.Estado">@u.Cuenta.Estado</span></li> }
                         </ul>
+                        @if (Model.Personas.Count > 5) { <p><a class="roles-todas" href="/Usuarios?idRol=@r.Id">Ver las @Model.Personas.Count en Usuarios</a></p> }
                     }
                     @if (edita && Model.Actor.Puede(Permisos.GestionarUsuarios))
                     {
-                        <details class="plano" open="@(Fallo("Personas") || Model.Personas.Count == 0 || Model.Elegibles.Any(u => u.Cuenta.IdRol == ""))">
+                        <details class="plano" open="@(Fallo("Personas") || Model.Persona != null || Model.Personas.Count == 0 || Model.Elegibles.Any(u => u.Cuenta.IdRol == ""))">
                             <summary>Asignar este rol a personas</summary>
                             @if (e.Permisos.Count == 0) { <p class="meta">Primero guarda los permisos del rol. Un rol sin permisos no se puede asignar.</p> }
-                            else if (Model.Elegibles.Count == 0) { <p class="meta">No hay más cuentas que puedan recibir este rol.</p> }
                             else
                             {
+                                @if (Model.Elegibles.Count > 5 || Model.Persona != null)
+                                {
+                                    <form method="get" class="roles-persona">
+                                        <input type="hidden" name="rol" value="@r.Id" />
+                                        <input name="persona" type="search" data-solo="nombre" value="@Model.Persona" maxlength="60" placeholder="Buscar persona" aria-label="Buscar persona" />
+                                        <button type="submit" class="mini sec">Buscar</button>
+                                    </form>
+                                }
+                                @if (Model.Elegibles.Count == 0) { <p class="meta">@(Model.Persona != null ? "Nadie con ese nombre puede recibir este rol." : "No hay más cuentas que puedan recibir este rol.")</p> }
+                                else
+                                {
                                 <form method="post" asp-page-handler="Personas" asp-route-rol="@r.Id" class="permisos">
                                     <input type="hidden" name="idRol" value="@r.Id" />
                                     <p class="meta">Cada persona tiene un solo rol: el nuevo reemplaza al anterior.</p>
-                                    @foreach (var u in Model.Elegibles) { <label><input type="checkbox" name="cuentas" value="@u.Cuenta.Id" /> <span>@u.Titular <small>@u.TipoTitular · @(u.Cuenta.IdRol == "" ? "Sin rol" : "Hoy: " + u.Rol)@(u.Cuenta.Estado == Catalogos.CuentaPendiente ? " · Pendiente de activación" : "")</small></span></label> }
+                                    @foreach (var u in Model.Elegibles.Take(5)) { <label><input type="checkbox" name="cuentas" value="@u.Cuenta.Id" /> <span>@u.Titular <small>@u.TipoTitular · @(u.Cuenta.IdRol == "" ? "Sin rol" : "Hoy: " + u.Rol)@(u.Cuenta.Estado == Catalogos.CuentaPendiente ? " · Pendiente de activación" : "")</small></span></label> }
+                                    @if (Model.Elegibles.Count > 5) { <p class="meta">Se muestran 5 de @Model.Elegibles.Count. Busca por nombre para ver a los demás.</p> }
                                     <button type="submit">Asignar rol</button>
                                 </form>
+                                }
                             }
-                            @if (Model.NoCompatibles.Count > 0) { <p class="meta">No pueden tenerlo, porque sus permisos no corresponden a su tipo de cuenta: @string.Join(", ", Model.NoCompatibles.Select(u => $"{u.Titular} ({u.TipoTitular})")).</p> }
+                            @if (Model.NoCompatibles.Count > 0) { <p class="meta">Hay @Cuantos(Model.NoCompatibles.Count, "cuenta") que no @(Model.NoCompatibles.Count == 1 ? "puede" : "pueden") tenerlo, porque sus permisos no corresponden a su tipo: @string.Join(", ", Model.NoCompatibles.Select(u => u.TipoTitular).Distinct()).</p> }
                         </details>
                     }
                 </section>
