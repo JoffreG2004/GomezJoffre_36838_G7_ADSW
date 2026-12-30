@@ -67,5 +67,9 @@ public class ObrasModel : PaginaBase
         return Terminar(fachada.ActualizarObra(Actor, Editar ?? "", d, confirmado), "/Obras?obra=" + Editar);
     }
 
-    public IActionResult OnPostFinalizar(string idObra, bool confirmado) => Terminar(fachada.FinalizarObra(Actor, idObra, confirmado), "/Obras?obra=" + idObra);
+    public IActionResult OnPostFinalizar(string idObra, bool confirmado)
+    {
+        Obra = idObra;     // si no se puede finalizar, la ficha sigue en la misma obra
+        return Terminar(fachada.FinalizarObra(Actor, idObra, confirmado), "/Obras?obra=" + idObra);
+    }
 }

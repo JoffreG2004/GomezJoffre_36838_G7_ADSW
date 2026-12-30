@@ -2,7 +2,6 @@
 @model SCA.Presentacion.Pages.ObrasModel
 @{
     ViewData["Title"] = "Obras";
-    ViewData["Fondo"] = "vidrio";
     bool gestiona = Model.Actor.Puede(Permisos.GestionarObras);
     bool masFiltros = Model.Desde != null || Model.Hasta != null || Model.ConSupervisor != null;
 }
