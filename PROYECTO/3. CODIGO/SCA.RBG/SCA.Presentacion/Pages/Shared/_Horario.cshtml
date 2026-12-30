@@ -5,10 +5,11 @@
 <div class="dias" role="group" aria-label="Días">
     @foreach (var dia in Catalogos.Dias) { <label><input type="checkbox" name="@(n).Dias" value="@dia" checked="@h.Dias.Contains(dia)" /> @dia</label> }
 </div>
-<div class="campos">
+<div class="campos cuatro">
     <div><label for="@id-ini">Inicio</label><input id="@id-ini" name="@(n).Inicio" type="time" required value="@h.Inicio" /></div>
     <div><label for="@id-sal">Salida al descanso</label><input id="@id-sal" name="@(n).SalidaDescanso" type="time" required value="@h.SalidaDescanso" /></div>
     <div><label for="@id-reg">Regreso del descanso</label><input id="@id-reg" name="@(n).RegresoDescanso" type="time" required value="@h.RegresoDescanso" /></div>
     <div><label for="@id-fin">Fin</label><input id="@id-fin" name="@(n).Fin" type="time" required value="@h.Fin" /></div>
 </div>
 <label class="marca-check"><input type="checkbox" name="@(n).FinalizaDiaSiguiente" value="true" checked="@h.FinalizaDiaSiguiente" /> Termina al día siguiente (turno nocturno)</label>
+<div class="turno" data-horas="@h.Inicio,@h.SalidaDescanso,@h.RegresoDescanso,@h.Fin"></div>

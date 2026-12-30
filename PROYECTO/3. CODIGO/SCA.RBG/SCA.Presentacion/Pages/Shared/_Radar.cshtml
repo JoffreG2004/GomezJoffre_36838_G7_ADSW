@@ -1,0 +1,6 @@
+@model string
+@* Dibujo del perímetro: el punto es el centro de la obra y el círculo, el radio permitido. *@
+<div class="radar" aria-hidden="true">
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" /><circle cx="60" cy="60" r="37" /><circle cx="60" cy="60" r="18" /><path d="M60 0v120M0 60h120" /><path class="medida" d="M60 60h56" /><circle class="centro-obra" cx="60" cy="60" r="5" /></svg>
+    <b><span data-radio>@Model</span> m</b>
+</div>

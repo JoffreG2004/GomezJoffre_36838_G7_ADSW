@@ -7,9 +7,12 @@ namespace SCA.Presentacion.Utilidades;
 /// <summary>Íconos y recuadros de la interfaz. Los dibujos están en wwwroot/img/iconos.svg.</summary>
 public static class Icono
 {
+    // Cambia cuando cambia el archivo, para que el navegador no use los dibujos anteriores
+    private static readonly long version = File.GetLastWriteTimeUtc(Path.Combine("wwwroot", "img", "iconos.svg")).Ticks;
+
     /// <summary>Ícono decorativo: el texto que lo acompaña dice lo mismo, por eso el lector de pantalla no lo lee.</summary>
     public static IHtmlContent De(string nombre) =>
-        new HtmlString($"<svg class=\"ico\" aria-hidden=\"true\"><use href=\"/img/iconos.svg#{nombre}\"></use></svg>");
+        new HtmlString($"<svg class=\"ico\" aria-hidden=\"true\"><use href=\"/img/iconos.svg?v={version}#{nombre}\"></use></svg>");
 
     /// <summary>Ícono de cada opción del menú.</summary>
     public static IHtmlContent DeRuta(string ruta) => De(ruta switch

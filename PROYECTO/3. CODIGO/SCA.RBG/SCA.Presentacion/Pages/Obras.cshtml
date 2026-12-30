@@ -2,62 +2,69 @@
 @model SCA.Presentacion.Pages.ObrasModel
 @{
     ViewData["Title"] = "Obras";
+    ViewData["Fondo"] = "vidrio";
     bool gestiona = Model.Actor.Puede(Permisos.GestionarObras);
-    var e = Model.EnEdicion;
+    bool masFiltros = Model.Desde != null || Model.Hasta != null || Model.ConSupervisor != null;
 }
-@if (e != null)
+@if (Model.EnEdicion is { } e)
 {
     var c = e.Actual;
-    <form method="post" asp-page-handler="Actualizar" asp-route-editar="@e.Obra.Id" class="card" id="formObra">
-        <h2>Actualizar @c.Nombre</h2>
-        <p class="meta">Se crea una versión nueva desde la fecha que indiques. Las jornadas anteriores conservan la versión con la que se registraron.</p>
-        <partial name="_DatosObra" model="@(new FormObra(Model, "Actualizar", new DatosObra { Nombre = c.Nombre, Direccion = c.Direccion, FechaFin = c.FechaFin, Latitud = c.Latitud, Longitud = c.Longitud, Radio = c.Radio }))" />
-        <h3 style="margin-top:18px">Horarios</h3>
-        @{ int i = 0; }
-        @foreach (var h in e.Vigentes)
-        {
-            var escrito = Model.Datos?.Horarios.FirstOrDefault(x => x.IdHorario == h.IdHorario);
-            string n = $"d.Horarios[{i}]";
-            <fieldset>
-                <legend>@h.Dias.Replace(",", ", ") · @ReglasObra.Texto(h)</legend>
-                <input type="hidden" name="@(n).IdHorario" value="@h.IdHorario" />
-                <label for="op-@i">Qué hacer con este horario</label>
-                <select id="op-@i" name="@(n).Operacion">
-                    <option value="">Sin cambios</option>
-                    <option selected="@(escrito?.Operacion == DatosHorario.Versionar)" value="@DatosHorario.Versionar">Cambiar desde la fecha de vigencia</option>
-                    <option selected="@(escrito?.Operacion == DatosHorario.Terminar)" value="@DatosHorario.Terminar">Finalizar su vigencia</option>
-                </select>
-                <div data-ver="@(n).Operacion=@DatosHorario.Versionar">
-                    <partial name="_Horario" model="@(new FormHorario(i.ToString(), escrito?.Operacion == DatosHorario.Versionar ? escrito : new DatosHorario { Dias = h.Dias.Split(',').ToList(), Inicio = h.HoraInicio, SalidaDescanso = h.HoraSalidaDescanso, RegresoDescanso = h.HoraRegresoDescanso, Fin = h.HoraFin, FinalizaDiaSiguiente = h.FinalizaDiaSiguiente }, ""))" />
-                </div>
-                <div data-ver="@(n).Operacion=@DatosHorario.Terminar">
-                    <label for="hasta-@i">Último día vigente</label><input id="hasta-@i" name="@(n).VigenteHasta" type="date" required min="@Reloj.Hoy.ToString("yyyy-MM-dd")" value="@escrito?.VigenteHasta?.ToString("yyyy-MM-dd")" />
-                </div>
-            </fieldset>
-            i++;
-        }
-        @foreach (var h in Model.Datos?.Horarios.Where(x => x.Operacion == DatosHorario.Agregar) ?? new List<DatosHorario>())
-        {
-            <fieldset><legend>Horario nuevo</legend><partial name="_Horario" model="@(new FormHorario(i.ToString(), h, DatosHorario.Agregar))" /></fieldset>
-            i++;
-        }
-        <div id="nuevos" data-siguiente="@i"></div>
-        <button type="button" class="sec" id="agregarHorario">Agregar otro horario</button>
-        <div class="campos">
-            <div><label for="vigenteDesde">Vigente desde</label><input id="vigenteDesde" name="d.VigenteDesde" type="date" min="@Reloj.Hoy.AddDays(1).ToString("yyyy-MM-dd")" value="@Model.Campo("Actualizar", "d.VigenteDesde", Reloj.Hoy.AddDays(1).ToString("yyyy-MM-dd"))" required /></div>
-            <div><label for="motivoObra">Motivo</label><input id="motivoObra" name="d.Motivo" data-campo="texto" value="@Model.Campo("Actualizar", "d.Motivo")" required minlength="5" maxlength="250" /></div>
+    <form method="post" asp-page-handler="Actualizar" asp-route-editar="@e.Obra.Id" class="obra-form" id="formObra">
+        <div class="obra-partes">
+            <partial name="_DatosObra" model="@(new FormObra(Model, "Actualizar", new DatosObra { Nombre = c.Nombre, Direccion = c.Direccion, FechaFin = c.FechaFin, Latitud = c.Latitud, Longitud = c.Longitud, Radio = c.Radio }))" />
+            <section class="card horarios">
+                <h2>@Icono.De("clock")Horarios</h2>
+                @{ int i = 0; }
+                @foreach (var h in e.Vigentes)
+                {
+                    var escrito = Model.Datos?.Horarios.FirstOrDefault(x => x.IdHorario == h.IdHorario);
+                    string n = $"d.Horarios[{i}]", operacion = escrito?.Operacion ?? "";
+                    <fieldset>
+                        <legend class="oculto">@h.Dias.Replace(",", ", ") · @ReglasObra.Texto(h)</legend>
+                        <input type="hidden" name="@(n).IdHorario" value="@h.IdHorario" />
+                        <div class="horario-actual">
+                            <div><partial name="_Turno" model="h" /></div>
+                            <div class="segmentos" role="radiogroup" aria-label="Qué hacer con este horario">
+                                @foreach (var (valor, texto) in new[] { ("", "Dejar igual"), (DatosHorario.Versionar, "Cambiar"), (DatosHorario.Terminar, "Finalizar") })
+                                {
+                                    <label><input type="radio" name="@(n).Operacion" value="@valor" checked="@(operacion == valor)" /><span>@texto</span></label>
+                                }
+                            </div>
+                        </div>
+                        <div data-ver="@(n).Operacion=@DatosHorario.Versionar">
+                            <partial name="_Horario" model="@(new FormHorario(i.ToString(), operacion == DatosHorario.Versionar ? escrito! : new DatosHorario { Dias = h.Dias.Split(',').ToList(), Inicio = h.HoraInicio, SalidaDescanso = h.HoraSalidaDescanso, RegresoDescanso = h.HoraRegresoDescanso, Fin = h.HoraFin, FinalizaDiaSiguiente = h.FinalizaDiaSiguiente }, ""))" />
+                        </div>
+                        <div data-ver="@(n).Operacion=@DatosHorario.Terminar" class="hasta">
+                            <label for="hasta-@i">Último día vigente</label><input id="hasta-@i" name="@(n).VigenteHasta" type="date" required min="@Reloj.Hoy.ToString("yyyy-MM-dd")" value="@escrito?.VigenteHasta?.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </fieldset>
+                    i++;
+                }
+                @foreach (var h in Model.Datos?.Horarios.Where(x => x.Operacion == DatosHorario.Agregar) ?? new List<DatosHorario>())
+                {
+                    <fieldset><legend>Horario nuevo</legend><partial name="_Horario" model="@(new FormHorario(i.ToString(), h, DatosHorario.Agregar))" /></fieldset>
+                    i++;
+                }
+                <div id="nuevos" data-siguiente="@i"></div>
+                <button type="button" class="sec" id="agregarHorario">@Icono.De("clock")Agregar otro horario</button>
+            </section>
         </div>
-        <div class="acciones"><button type="submit">Revisar cambios</button><a class="boton sec" href="/Obras">Cancelar</a></div>
+        <aside class="card obra-lado">
+            <h2>Actualizar @c.Nombre</h2>
+            <label for="vigenteDesde">Vigente desde</label><input id="vigenteDesde" name="d.VigenteDesde" type="date" min="@Reloj.Hoy.AddDays(1).ToString("yyyy-MM-dd")" value="@Model.Campo("Actualizar", "d.VigenteDesde", Reloj.Hoy.AddDays(1).ToString("yyyy-MM-dd"))" required />
+            <label for="motivoObra">Motivo</label><textarea id="motivoObra" name="d.Motivo" data-campo="texto" required minlength="5" maxlength="250" rows="3">@Model.Campo("Actualizar", "d.Motivo")</textarea>
+            <div class="acciones"><button type="submit">Revisar cambios</button><a class="boton sec" href="/Obras?obra=@e.Obra.Id">Cancelar</a></div>
+            <p class="meta">Las jornadas anteriores conservan la configuración con la que se registraron.</p>
+        </aside>
     </form>
 }
-else
+else if (gestiona && Model.Crear)
 {
-    @if (gestiona)
-    {
-        <details class="card" open="@(Model.Error != null && Request.Query["handler"] == "Registrar")">
-            <summary>@Icono.De("building-2")Registrar obra</summary>
-            <form method="post" asp-page-handler="Registrar" id="formObra">
-                <partial name="_DatosObra" model="@(new FormObra(Model, "Registrar", new DatosObra { FechaInicio = Reloj.Hoy, Radio = 200 }))" />
+    <form method="post" asp-page-handler="Registrar" asp-route-crear="true" class="obra-form" id="formObra">
+        <div class="obra-partes">
+            <partial name="_DatosObra" model="@(new FormObra(Model, "Registrar", new DatosObra { FechaInicio = Reloj.Hoy, Radio = 200 }))" />
+            <section class="card horarios">
+                <h2>@Icono.De("clock")Horarios</h2>
                 @{ int i = 0; }
                 @foreach (var h in Model.Datos?.Horarios ?? new List<DatosHorario> { new() { Dias = Catalogos.Dias.Take(5).ToList(), Inicio = "08:00", SalidaDescanso = "12:00", RegresoDescanso = "13:00", Fin = "17:00" } })
                 {
@@ -65,73 +72,87 @@ else
                     i++;
                 }
                 <div id="nuevos" data-siguiente="@i"></div>
-                <button type="button" class="sec" id="agregarHorario">Agregar otro horario</button>
-                <label for="idSupervisor">Supervisor inicial (opcional)</label>
-                <select id="idSupervisor" name="d.IdSupervisor">
-                    <option value="">Sin Supervisor: los Colaboradores marcan con su enlace personal</option>
-                    @foreach (var p in Model.Fachada.PersonalAsignable(Model.Actor).Where(p => p.TipoPersonal == Catalogos.Supervisor)) { <option value="@p.Id" selected="@(p.Id == Model.Datos?.IdSupervisor)">@p.NombreCompleto</option> }
-                </select>
-                <button type="submit">Registrar obra</button>
-            </form>
-        </details>
-    }
-    <form method="get" class="card filtros">
-        <h2>@Icono.De("sliders-horizontal")Filtros</h2>
-        <div class="campos">
-            <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" data-solo="obra" value="@Model.Nombre" maxlength="120" /></div>
-            <div><label for="desde">Activa desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
-            <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
-            <div><label for="estado">Estado</label><select id="estado" name="estado"><option value="">Todos</option>@foreach (var x in new[] { "Activa", "Finalizada" }) { <option selected="@(x == Model.Estado)">@x</option> }</select></div>
-            <div><label for="conSupervisor">Supervisor</label><select id="conSupervisor" name="conSupervisor"><option value="">Todas</option><option value="true" selected="@(Model.ConSupervisor == true)">Con Supervisor</option><option value="false" selected="@(Model.ConSupervisor == false)">Sin Supervisor</option></select></div>
-            <div><button type="submit">@Icono.De("search")Buscar</button></div>
+                <button type="button" class="sec" id="agregarHorario">@Icono.De("clock")Agregar otro horario</button>
+            </section>
         </div>
+        <aside class="card obra-lado">
+            <h2>Registrar obra</h2>
+            <label for="idSupervisor">Supervisor inicial (opcional)</label>
+            <select id="idSupervisor" name="d.IdSupervisor">
+                <option value="">Sin Supervisor</option>
+                @foreach (var p in Model.Fachada.PersonalAsignable(Model.Actor).Where(p => p.TipoPersonal == Catalogos.Supervisor)) { <option value="@p.Id" selected="@(p.Id == Model.Datos?.IdSupervisor)">@p.NombreCompleto</option> }
+            </select>
+            <p class="meta">Sin Supervisor, los Colaboradores marcan con su enlace personal.</p>
+            <div class="acciones"><button type="submit">Registrar obra</button><a class="boton sec" href="/Obras">Cancelar</a></div>
+        </aside>
     </form>
-    @if (Model.Lista.Count == 0) { <div class="card">No hay obras con esos filtros.</div> }
-    @foreach (var o in Model.Lista)
-    {
-        <section class="card ficha">
-            <div class="encabezado"><span class="cuadro">@Icono.De("building-2")</span><div><h2>@o.Actual.Nombre</h2><p class="meta">@o.Actual.Direccion</p></div><span class="estado @o.Obra.Estado">@o.Obra.Estado</span></div>
-            <dl class="datos-lista">
-                <div><dt>Periodo</dt><dd>@ReglasObra.Fecha(o.Obra.FechaInicio) a @ReglasObra.Fecha(o.Actual.FechaFin)</dd></div>
-                <div><dt>Perímetro</dt><dd>@o.Actual.Latitud, @o.Actual.Longitud · radio @o.Actual.Radio m</dd></div>
-                <div><dt>Supervisor vigente</dt><dd>@(o.Supervisores.Count == 0 ? "Ninguno" : string.Join(", ", o.Supervisores))</dd></div>
-                <div><dt>Modalidad de los Colaboradores</dt><dd>@o.Modalidad</dd></div>
-            </dl>
-            <h3>Horarios vigentes</h3>
-            <ul>@foreach (var h in o.Vigentes) { <li>@h.Dias.Replace(",", ", "): @ReglasObra.Texto(h). Versión @h.Version, desde @ReglasObra.Fecha(h.VigenteDesde)@(h.VigenteHasta is { } v ? $" hasta {ReglasObra.Fecha(v)}" : "")</li> }</ul>
-            <details class="plano">
-                <summary>Versiones de la configuración (@o.Versiones.Count) y horarios anteriores (@o.Historicos.Count)</summary>
-                <ul>
-                    @foreach (var v in o.Versiones) { <li>Configuración versión @v.Version, desde @ReglasObra.Fecha(v.VigenteDesde)@(v.VigenteHasta is { } x ? $" hasta {ReglasObra.Fecha(x)}" : ""): radio @v.Radio m. @v.Motivo (@Model.Fachada.TitularDe(v.IdResponsable))</li> }
-                    @foreach (var h in o.Historicos) { <li>Horario @ReglasObra.Texto(h), versión @h.Version, desde @ReglasObra.Fecha(h.VigenteDesde)@(h.VigenteHasta is { } x ? $" hasta {ReglasObra.Fecha(x)}" : "")</li> }
-                </ul>
-            </details>
-            @if (gestiona && o.Obra.Estado == "Activa")
-            {
-                <form method="post" asp-page-handler="Finalizar" class="acciones">
-                    <a class="boton sec mini" href="/Obras?editar=@o.Obra.Id">Actualizar</a>
-                    <input type="hidden" name="idObra" value="@o.Obra.Id" /><button class="mini sec">Finalizar obra</button>
-                </form>
-            }
-        </section>
-    }
+}
+else
+{
+    <div class="obras">
+        <div class="card obras-busca">
+            <form method="get" role="search">
+                <div class="con-icono">@Icono.De("search")<input id="nombre" name="nombre" type="search" data-solo="obra" value="@Model.Nombre" maxlength="120" placeholder="Nombre de la obra" aria-label="Buscar obra por nombre" /></div>
+                @if (Model.Estado != null) { <input type="hidden" name="estado" value="@Model.Estado" /> }
+                <details class="plano" open="@masFiltros">
+                    <summary>Más filtros</summary>
+                    <div class="campos pares">
+                        <div><label for="desde">Activa desde</label><input id="desde" name="desde" type="date" value="@Model.Desde?.ToString("yyyy-MM-dd")" /></div>
+                        <div><label for="hasta">Hasta</label><input id="hasta" name="hasta" type="date" value="@Model.Hasta?.ToString("yyyy-MM-dd")" /></div>
+                        <div class="ancho"><label for="conSupervisor">Supervisor</label><select id="conSupervisor" name="conSupervisor"><option value="">Todas</option><option value="true" selected="@(Model.ConSupervisor == true)">Con Supervisor</option><option value="false" selected="@(Model.ConSupervisor == false)">Sin Supervisor</option></select></div>
+                    </div>
+                </details>
+                <button type="submit">Buscar</button>
+            </form>
+            <nav class="fichas-filtro" aria-label="Estado de la obra">
+                @foreach (var (valor, texto) in new[] { ((string?)null, "Todas"), ("Activa", "Activas"), ("Finalizada", "Finalizadas") }) { <a class="@(string.IsNullOrEmpty(Model.Estado) ? valor == null ? "on" : "" : valor == Model.Estado ? "on" : "")" href="@Model.Enlace(estado: valor ?? "")">@texto</a> }
+            </nav>
+            <p class="meta" role="status">@(Model.Total == 0 ? "No hay obras con esos filtros." : Model.Total == 1 ? "1 obra" : $"{Model.Total} obras")</p>
+            <ul class="usuarios-lista">
+                @foreach (var o in Model.Pagina10)
+                {
+                    bool on = o.Obra.Id == Model.Elegida?.Obra.Id;
+                    <li><a class="@(on ? "on" : "")" aria-current="@(on ? "true" : null)" href="@Model.Enlace(o.Obra.Id)"><span class="cuadro">@Icono.De("building-2")</span><span><b>@o.Actual.Nombre</b><small>@o.Actual.Direccion</small></span></a></li>
+                }
+            </ul>
+            @if (Model.Total > ObrasModel.PorPagina) { <partial name="_Paginas" model="(Model.Pagina, Model.Total, ObrasModel.PorPagina)" /> }
+            @if (gestiona) { <a class="boton sec obras-crear" href="/Obras?crear=true">@Icono.De("building-2")Registrar obra</a> }
+        </div>
+        @if (Model.Elegida is { } o1)
+        {
+            var a = o1.Actual;
+            <section class="card obra-ficha">
+                <div class="obra-cabeza">
+                    <div><span class="estado @o1.Obra.Estado">@o1.Obra.Estado</span><h2>@a.Nombre</h2><p>@Icono.De("map-pin")@a.Direccion</p></div>
+                    <partial name="_Radar" model="@a.Radio.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                </div>
+                <dl class="datos-lista">
+                    <div><dt>Periodo</dt><dd>@ReglasObra.Fecha(o1.Obra.FechaInicio) a @ReglasObra.Fecha(a.FechaFin)</dd></div>
+                    <div><dt>Centro</dt><dd>@a.Latitud, @a.Longitud</dd></div>
+                    <div><dt>Supervisor vigente</dt><dd>@(o1.Supervisores.Count == 0 ? "Ninguno" : string.Join(", ", o1.Supervisores))</dd></div>
+                    <div><dt>Los Colaboradores marcan con</dt><dd>@o1.Modalidad</dd></div>
+                </dl>
+                <h3>Horarios vigentes</h3>
+                @if (o1.Vigentes.Count == 0) { <p class="meta">Ninguno.</p> }
+                <div class="turnos">@foreach (var h in o1.Vigentes) { <article><partial name="_Turno" model="h" /><p class="meta">Versión @h.Version, desde @ReglasObra.Fecha(h.VigenteDesde)@(h.VigenteHasta is { } v ? $" hasta {ReglasObra.Fecha(v)}" : "")</p></article> }</div>
+                <details class="plano">
+                    <summary>Historial de cambios (@(o1.Versiones.Count + o1.Historicos.Count))</summary>
+                    <ul>
+                        @foreach (var v in o1.Versiones) { <li>Configuración versión @v.Version, desde @ReglasObra.Fecha(v.VigenteDesde)@(v.VigenteHasta is { } x ? $" hasta {ReglasObra.Fecha(x)}" : ""): radio @v.Radio m. @v.Motivo (@Model.Fachada.TitularDe(v.IdResponsable))</li> }
+                        @foreach (var h in o1.Historicos) { <li>Horario @ReglasObra.Texto(h), versión @h.Version, desde @ReglasObra.Fecha(h.VigenteDesde)@(h.VigenteHasta is { } x ? $" hasta {ReglasObra.Fecha(x)}" : "")</li> }
+                    </ul>
+                </details>
+                @if (gestiona && o1.Obra.Estado == "Activa")
+                {
+                    <form method="post" asp-page-handler="Finalizar" class="acciones">
+                        <a class="boton" href="/Obras?editar=@o1.Obra.Id">Actualizar obra</a>
+                        <input type="hidden" name="idObra" value="@o1.Obra.Id" /><button class="sec">Finalizar obra</button>
+                    </form>
+                }
+            </section>
+        }
+        else { <section class="card vacio">@Icono.De("building-2")<h2>No hay obras para mostrar</h2><p>Prueba con otro nombre o quita los filtros.</p></section> }
+    </div>
 }
 <template id="plantillaHorario"><fieldset><legend>Horario nuevo</legend><partial name="_Horario" model="@(new FormHorario("__i__", new DatosHorario(), DatosHorario.Agregar))" /><button type="button" class="sec mini quitar">Quitar</button></fieldset></template>
-@section Scripts {
-    <script>
-        const zona = document.getElementById("nuevos");
-        // Cada horario va en la siguiente posición de la lista; al quitar uno, los que siguen se recorren
-        document.getElementById("agregarHorario")?.addEventListener("click", () => {
-            const i = +zona.dataset.siguiente;
-            zona.insertAdjacentHTML("beforeend", document.getElementById("plantillaHorario").innerHTML.replaceAll("__i__", i));
-            zona.dataset.siguiente = i + 1;
-        });
-        zona?.addEventListener("click", e => {
-            if (!e.target.classList.contains("quitar")) return;
-            const bloques = [...zona.children], quitado = e.target.closest("fieldset"), posicion = bloques.indexOf(quitado);
-            bloques.slice(posicion + 1).forEach(b => b.querySelectorAll("[name]").forEach(c => c.name = c.name.replace(/\[(\d+)\]/, (_, n) => `[${n - 1}]`)));
-            quitado.remove();
-            zona.dataset.siguiente--;
-        });
-    </script>
-}
+@section Scripts { <script src="~/js/obras.js" asp-append-version="true"></script> }

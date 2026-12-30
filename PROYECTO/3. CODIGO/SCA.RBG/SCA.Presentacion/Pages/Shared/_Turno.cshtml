@@ -1,0 +1,6 @@
+@model HorarioObra
+@* Un horario para leer: sus días, sus horas y dónde cae la jornada en las 24 horas. *@
+@{ var dias = Model.Dias.Split(','); }
+<p class="semana"><span class="oculto">@string.Join(", ", dias)</span>@foreach (var d in Catalogos.Dias) { <i class="@(dias.Contains(d) ? "on" : "")" aria-hidden="true">@d[..2]</i> }</p>
+<p class="horas"><b>@Model.HoraInicio a @Model.HoraFin</b>@(Model.FinalizaDiaSiguiente ? " (día siguiente)" : "")<span>Descanso @Model.HoraSalidaDescanso a @Model.HoraRegresoDescanso</span></p>
+<div class="turno" data-horas="@Model.HoraInicio,@Model.HoraSalidaDescanso,@Model.HoraRegresoDescanso,@Model.HoraFin"></div>

@@ -78,12 +78,12 @@ else if (r != null)
                 <table><thead><tr><th>Día</th><th class="num">Para nómina</th><th class="num">Adicionales</th></tr></thead>
                     <tbody>@foreach (var d in r.PorDia.Where(d => d.Nomina + d.Adicionales > 0)) { <tr><td>@d.Nombre</td><td class="num">@H(d.Nomina)</td><td class="num">@H(d.Adicionales)</td></tr> }</tbody></table></details>
         </section>
-        <section class="card grafico">
+        <section class="card grafico puntualidad">
             <h2>@Icono.De("clock")Puntualidad</h2>
             <div class="dona">
                 <svg viewBox="0 0 220 220" aria-hidden="true">
-                    <circle cx="110" cy="110" r="96" class="vacia" />
-                    <circle cx="110" cy="110" r="96" pathLength="100" class="obra0" stroke-dasharray="@porcentaje 100" />
+                    <circle cx="110" cy="110" r="96" class="@(porcentaje < 100 ? "atrasos" : "vacia")" />
+                    <circle cx="110" cy="110" r="96" pathLength="100" class="a-tiempo" stroke-dasharray="@porcentaje 100" />
                 </svg>
                 <p><b>@porcentaje%</b>a tiempo</p>
             </div>
