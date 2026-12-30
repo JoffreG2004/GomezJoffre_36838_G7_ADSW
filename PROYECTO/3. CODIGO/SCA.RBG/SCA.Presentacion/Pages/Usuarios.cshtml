@@ -31,7 +31,7 @@
                 @foreach (var u in Model.Lista)
                 {
                     bool elegida = u.Cuenta.Id == Model.Ficha?.Cuenta.Id;
-                    <li><a class="@(elegida ? "on" : "")" aria-current="@(elegida ? "true" : null)" href="@Model.Enlace(u.Cuenta.Id)"><partial name="_Foto" model="@(u.Titular)" /><span><b>@u.Titular</b><small>@u.Rol@(u.Cuenta.Estado == Catalogos.CuentaActiva ? "" : " · " + u.Cuenta.Estado)</small></span></a></li>
+                    <li><a class="@(elegida ? "on" : "")" aria-current="@(elegida ? "true" : null)" href="@Model.Enlace(u.Cuenta.Id)"><partial name="_FotoDe" model="@((u.Titular, u.Cuenta.Id))" /><span><b>@u.Titular</b><small>@u.Rol@(u.Cuenta.Estado == Catalogos.CuentaActiva ? "" : " · " + u.Cuenta.Estado)</small></span></a></li>
                 }
             </ul>
             @if (Model.Paginas > 1)
@@ -75,7 +75,19 @@
         string documento = !administrativo ? p?.Documento ?? "" : Model.Actor.Puede(Permisos.VerDocumento) ? c.Documento : "";
         string tipoDocumento = administrativo ? c.TipoDocumento : p?.Persona.TipoDocumento ?? "";
         <section class="card usuario">
-            <div class="retrato"><partial name="_Foto" model="@(f.Titular)" /></div>
+            <div class="retrato">
+                <partial name="_FotoDe" model="@((f.Titular, c.Id))" />
+                @if (gestiona && !edita)
+                {
+                    bool tieneFoto = Model.Fachada.TieneFoto(c.Id);
+                    <form method="post" action="@Model.Accion("Foto")" enctype="multipart/form-data" data-foto>
+                        @Html.AntiForgeryToken()
+                        <label class="boton sec mini">@(tieneFoto ? "Cambiar" : "Subir foto")<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" /></label>
+                        <p class="error-campo" role="alert" hidden></p>
+                    </form>
+                    @if (tieneFoto) { <form method="post" action="@Model.Accion("QuitarFoto")">@Html.AntiForgeryToken()<button class="mini sec">Quitar</button></form> }
+                }
+            </div>
             <div class="usuario-datos">
                 <div class="usuario-nombre"><h2>@f.Titular</h2><span class="estado @c.Estado">@c.Estado</span></div>
                 @if (edita)
@@ -164,3 +176,4 @@
         <section class="card usuario-vacio">@Icono.De("users")<h2>Busca a una persona</h2><p class="meta">Escribe su nombre o su correo. Aquí verás su foto, sus datos y su rol.</p></section>
     }
 </div>
+@section Scripts { <script src="~/js/foto.js" asp-append-version="true"></script> }

@@ -98,6 +98,7 @@ Cada dato se revisa dos veces. En la pantalla, `wwwroot/js/validar.js` impide es
 | Textos y motivos | Con palabras; no se aceptan solo números o signos, ni etiquetas de código |
 | Fechas y horas | Deben existir (no 31 de febrero ni 25:00), en orden y dentro del periodo permitido |
 | Latitud, longitud y radio | Números dentro de su rango; hasta 6 decimales, y 2 en el radio |
+| Fotos | Una por persona, que sube quien gestiona usuarios. Se recorta y se guarda en JPG junto a las evidencias, fuera de la carpeta pública. No la pide ningún RF |
 | Evidencias | Hasta 3 archivos PDF, JPG o PNG de 10 MB; se revisa el contenido, no solo el nombre |
 
 La fórmula de horas está en `CalculoHoras.cs` y sigue el anexo de cálculo del SRS.

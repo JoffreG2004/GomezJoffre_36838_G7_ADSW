@@ -43,7 +43,7 @@
                 <a class="marca" href="/"><img src="~/img/logo-claro.png" alt="RBG, ir al inicio" width="560" height="284" /></a>
                 <span class="sistema">@Icono.De("panels-top-left")Sistema de Control de Asistencia</span>
                 <details class="cuenta">
-                    <summary aria-label="Mi cuenta: @titular, @rol"><partial name="_Foto" model="titular" /><span>@rol</span></summary>
+                    <summary aria-label="Mi cuenta: @titular, @rol"><partial name="_FotoDe" model="(titular, actor.IdCuenta)" /><span>@rol</span></summary>
                     <div class="cuenta-menu">
                         <p><b>@titular</b><br />@actor.Correo</p>
                         <nav class="solo-movil" aria-label="Menú">

@@ -42,7 +42,7 @@ public class FachadaSCA
         obras = new ControlObras(datos, reglas, bitacora);
         acceso = new ControlAcceso(datos, bitacora, buzon);
         novedades = new ControlNovedades(datos, reglas, bitacora, archivos);
-        usuarios = new ControlUsuarios(datos, reglas, bitacora, acceso, buzon);
+        usuarios = new ControlUsuarios(datos, reglas, bitacora, acceso, buzon, archivos);
         roles = new ControlRoles(datos, bitacora, usuarios);
         historial = new ControlHistorial(datos, reglas, bitacora);
 
@@ -145,6 +145,10 @@ public class FachadaSCA
     public Resultado<CuentaUsuario> ActualizarUsuario(Actor actor, string idCuenta, DatosUsuario d, bool confirmado) => usuarios.Actualizar(actor, idCuenta, d, confirmado);
     public Resultado<CuentaUsuario> DesactivarUsuario(Actor actor, string idCuenta, string? motivo) => usuarios.Desactivar(actor, idCuenta, motivo);
     public Resultado<CuentaUsuario> ReactivarUsuario(Actor actor, string idCuenta, string? motivo) => usuarios.Reactivar(actor, idCuenta, motivo);
+    public Resultado<CuentaUsuario> GuardarFoto(Actor actor, string idCuenta, byte[]? contenido) => usuarios.GuardarFoto(actor, idCuenta, contenido);
+    public Resultado<CuentaUsuario> QuitarFoto(Actor actor, string idCuenta) => usuarios.QuitarFoto(actor, idCuenta);
+    public bool TieneFoto(string? id) => usuarios.TieneFoto(id);
+    public byte[]? LeerFoto(Actor actor, string? id) => usuarios.LeerFoto(actor, id);
     public Resultado<CuentaUsuario> DesbloquearUsuario(Actor actor, string idCuenta) => usuarios.Desbloquear(actor, idCuenta);
     public Resultado<List<DetalleRol>> ConsultarRoles(Actor actor, string? nombre = null, string? estado = null) => roles.Consultar(actor, nombre, estado);
     public Resultado<Rol> CrearRol(Actor actor, string? nombre, string? descripcion) => roles.Crear(actor, nombre, descripcion);

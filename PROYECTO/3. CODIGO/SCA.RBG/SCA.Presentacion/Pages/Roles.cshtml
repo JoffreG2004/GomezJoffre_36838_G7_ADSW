@@ -102,7 +102,7 @@
                     @if (Model.Personas.Count > 0)
                     {
                         <ul class="personas">
-                            @foreach (var u in Model.Personas.Take(5)) { <li><partial name="_Foto" model="@(u.Titular)" /><span><b>@u.Titular</b><small>@u.TipoTitular</small></span><span class="estado @u.Cuenta.Estado">@u.Cuenta.Estado</span></li> }
+                            @foreach (var u in Model.Personas.Take(5)) { <li><partial name="_FotoDe" model="@((u.Titular, u.Cuenta.Id))" /><span><b>@u.Titular</b><small>@u.TipoTitular</small></span><span class="estado @u.Cuenta.Estado">@u.Cuenta.Estado</span></li> }
                         </ul>
                         @if (Model.Personas.Count > 5) { <p><a class="roles-todas" href="/Usuarios?idRol=@r.Id">Ver las @Model.Personas.Count en Usuarios</a></p> }
                     }

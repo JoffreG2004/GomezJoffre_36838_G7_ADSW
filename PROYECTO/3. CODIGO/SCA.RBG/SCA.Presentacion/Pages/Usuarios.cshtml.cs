@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using SCA.Logica;
+using SCA.Logica.Archivos;
 using SCA.Logica.Controles;
 using SCA.Logica.Fachada;
 using SCA.Presentacion.Utilidades;
@@ -100,6 +101,14 @@ public class UsuariosModel : PaginaBase
     }
     public IActionResult OnPostRol(string? idRol, List<string>? cuentas, bool confirmado) => EnFicha(fachada.AsignarRol(Actor, idRol ?? "", cuentas ?? new(), confirmado));
     public IActionResult OnPostActualizar(DatosUsuario d, bool confirmado) => EnFicha(fachada.ActualizarUsuario(Actor, Cuenta ?? "", d, confirmado));
+    public IActionResult OnPostFoto(IFormFile? foto)
+    {
+        if (foto?.Length > ArchivoEvidencias.MaximoFoto) return EnFicha(Resultado<object>.Error("Foto: supera el máximo de 2 MB."));
+        using var memoria = new MemoryStream();
+        foto?.CopyTo(memoria);
+        return EnFicha(fachada.GuardarFoto(Actor, Cuenta ?? "", memoria.ToArray()));
+    }
+    public IActionResult OnPostQuitarFoto() => EnFicha(fachada.QuitarFoto(Actor, Cuenta ?? ""));
     public IActionResult OnPostReenviar() => EnFicha(fachada.ReenviarActivacion(Actor, Cuenta ?? "", UrlBase));
     public IActionResult OnPostDesactivar(string? motivo) => EnFicha(fachada.DesactivarUsuario(Actor, Cuenta ?? "", motivo));
     public IActionResult OnPostReactivar(string? motivo) => EnFicha(fachada.ReactivarUsuario(Actor, Cuenta ?? "", motivo));

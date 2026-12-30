@@ -2,6 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.DataProtection;
 using SCA.Datos;
 using SCA.Datos.Entidades;
+using SCA.Logica;
 using SCA.Logica.Archivos;
 using SCA.Logica.Fachada;
 using SCA.Logica.Servicios;
@@ -100,6 +101,9 @@ app.UseStaticFiles();
 app.UseSession();
 app.UseMiddleware<SesionActiva>();
 app.MapGet("/salud", () => Results.Text("OK"));      // para el monitoreo de disponibilidad (RNF-19)
+// Foto de una persona: /Foto?id=… La lógica revisa quién puede verla
+app.MapGet("/Foto", (HttpContext contexto, FachadaSCA fachada, string? id) =>
+    fachada.LeerFoto((Actor)contexto.Items["Actor"]!, id) is { } foto ? Results.File(foto, "image/jpeg") : Results.NotFound());
 app.MapMarcacion();
 app.MapRazorPages();
 app.Run();

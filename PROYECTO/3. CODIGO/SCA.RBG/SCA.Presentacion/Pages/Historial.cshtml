@@ -40,7 +40,7 @@
     var j = d.Jornada;
     <details class="card ficha jornada" open="@(Model.Lista!.Count == 1)">
         <summary class="encabezado">
-            <partial name="_Foto" model="@(d.Persona.NombreCompleto)" />
+            <partial name="_FotoDe" model="@((d.Persona.NombreCompleto, d.Persona.Id))" />
             <div><h2>@(Model.Propia ? ReglasObra.Fecha(j.Fecha) : $"{d.Persona.NombreCompleto} · {ReglasObra.Fecha(j.Fecha)}")</h2>
                 <p class="meta">@d.Persona.TipoPersonal · @d.Obra · @ReglasObra.Texto(d.Horario)</p></div>
             <span class="estado @j.Estado">@j.Estado</span>

@@ -39,7 +39,7 @@
 {
     var a = d.Asignacion;
     <section class="card ficha">
-        <div class="encabezado"><partial name="_Foto" model="@(d.Persona.NombreCompleto)" /><div><h2>@d.Persona.NombreCompleto</h2><p class="meta">@d.Persona.TipoPersonal · @a.Funcion</p></div><span class="estado @d.Estado">@d.Estado</span></div>
+        <div class="encabezado"><partial name="_FotoDe" model="@((d.Persona.NombreCompleto, d.Persona.Id))" /><div><h2>@d.Persona.NombreCompleto</h2><p class="meta">@d.Persona.TipoPersonal · @a.Funcion</p></div><span class="estado @d.Estado">@d.Estado</span></div>
         <dl class="datos-lista">
             <div><dt>Obra</dt><dd>@d.Obra</dd></div>
             <div><dt>Periodo</dt><dd>@ReglasObra.Fecha(a.FechaInicio) a @(a.FechaFin is { } f ? ReglasObra.Fecha(f) : "sin fecha final")</dd></div>

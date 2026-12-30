@@ -29,6 +29,21 @@ public class ArchivoEvidencias
         return contenido.Length == e.Bytes ? contenido : null;
     }
 
+    // ---------------- Fotos de los titulares: un JPG por persona, en la misma carpeta (así también entran en el respaldo) ----------------
+    public const int MaximoFoto = 2 * 1024 * 1024;
+    private string RutaFoto(string idTitular) => Path.Combine(carpeta, $"foto-{idTitular}.jpg");
+
+    public bool TieneFoto(string idTitular) => File.Exists(RutaFoto(idTitular));
+    public byte[]? LeerFoto(string idTitular) => TieneFoto(idTitular) ? File.ReadAllBytes(RutaFoto(idTitular)) : null;
+    public void GuardarFoto(string idTitular, byte[] contenido) => File.WriteAllBytes(RutaFoto(idTitular), contenido);
+    public void QuitarFoto(string idTitular) => File.Delete(RutaFoto(idTitular));
+
+    /// <summary>La pantalla recorta la imagen y la convierte a JPG antes de enviarla; aquí se vuelve a revisar.</summary>
+    public static string? RevisarFoto(byte[]? contenido) =>
+        contenido is not { Length: > 0 } ? "Foto: elige una imagen."
+        : contenido.Length > MaximoFoto ? "Foto: supera el máximo de 2 MB."
+        : contenido.Take(3).SequenceEqual(new byte[] { 0xFF, 0xD8, 0xFF }) ? null : "Foto: la imagen no es un JPG válido.";
+
     /// <summary>Revisa nombre, tamaño y tipo. La extensión, el tipo declarado y el contenido deben coincidir.</summary>
     public static string? Revisar(ArchivoSubido a)
     {

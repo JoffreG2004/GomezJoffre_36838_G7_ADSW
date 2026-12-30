@@ -1,0 +1,5 @@
+@model (string Nombre, string Id)
+@inject SCA.Logica.Fachada.FachadaSCA FachadaFotos
+@* Foto guardada de una persona, con el Id de su cuenta o de Personal. Si no tiene, _Foto pone la de ejemplo o sus iniciales. *@
+@if (FachadaFotos.TieneFoto(Model.Id)) { <img class="foto" src="/Foto?id=@Model.Id" alt="" width="480" height="480" /> }
+else { <partial name="_Foto" model="Model.Nombre" /> }

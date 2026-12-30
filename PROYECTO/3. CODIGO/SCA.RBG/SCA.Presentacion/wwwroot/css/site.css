@@ -682,3 +682,10 @@ h2+.puntos{padding-top:.75rem}
   .usuario .retrato .foto{width:12rem;height:12rem}
   .usuario-nombre h2{font-size:1.5rem}
 }
+
+/* ---------- Usuarios: subir, cambiar y quitar la foto ---------- */
+.usuario .retrato{display:flex;flex-wrap:wrap;gap:.625rem;max-width:17rem}
+.usuario .retrato form{flex:1;margin:0}
+.usuario .retrato :is(.boton,button){width:100%;margin:0;position:relative}
+.usuario .retrato .foto{flex:none}
+@media(max-width:899px){.usuario .retrato{max-width:12rem}}

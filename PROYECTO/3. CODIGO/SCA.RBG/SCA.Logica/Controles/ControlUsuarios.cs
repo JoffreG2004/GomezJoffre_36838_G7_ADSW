@@ -1,5 +1,6 @@
 using SCA.Datos;
 using SCA.Datos.Entidades;
+using SCA.Logica.Archivos;
 using SCA.Logica.Servicios;
 
 namespace SCA.Logica.Controles;
@@ -25,14 +26,16 @@ public class ControlUsuarios
     private readonly ControlBitacora bitacora;
     private readonly ControlAcceso acceso;
     private readonly BuzonCorreo buzon;
+    private readonly ArchivoEvidencias archivos;
 
-    public ControlUsuarios(Almacen datos, ReglasObra reglas, ControlBitacora bitacora, ControlAcceso acceso, BuzonCorreo buzon)
+    public ControlUsuarios(Almacen datos, ReglasObra reglas, ControlBitacora bitacora, ControlAcceso acceso, BuzonCorreo buzon, ArchivoEvidencias archivos)
     {
         this.datos = datos;
         this.reglas = reglas;
         this.bitacora = bitacora;
         this.acceso = acceso;
         this.buzon = buzon;
+        this.archivos = archivos;
     }
 
     /// <summary>Cierra las sesiones abiertas e invalida los enlaces pendientes de la cuenta.</summary>
@@ -268,6 +271,43 @@ public class ControlUsuarios
             .OrderBy(x => x.Titular).ToList();
         return Resultado<List<DetalleUsuario>>.Ok("", lista);
     }
+
+    // ---------------- Foto del titular ----------------
+    // Se guarda por persona: con el identificador de Personal o, si es administrativo, con el de su cuenta.
+    private static string TitularFoto(CuentaUsuario c) => c.IdPersonal != "" ? c.IdPersonal : c.Id;
+
+    /// <summary>Acepta el identificador de una cuenta o de una persona de obra.</summary>
+    private string? TitularFoto(string? id) => datos.Usuarios.Buscar(id) is { } c ? TitularFoto(c) : datos.Personal.Buscar(id)?.Id;
+
+    public Resultado<CuentaUsuario> GuardarFoto(Actor actor, string idCuenta, byte[]? contenido)
+    {
+        if (bitacora.SinPermiso<CuentaUsuario>(actor, Accion) is { } error) return error;
+        if (datos.Usuarios.Buscar(idCuenta) is not { } cuenta) return Resultado<CuentaUsuario>.Error("La cuenta no existe.");
+        if (ArchivoEvidencias.RevisarFoto(contenido) is { } falla) return Resultado<CuentaUsuario>.Error(falla);
+        lock (datos.Candado) archivos.GuardarFoto(TitularFoto(cuenta), contenido!);
+        bitacora.Registrar(actor, Accion, datos.TitularDe(cuenta), "Foto guardada.", null);
+        return Resultado<CuentaUsuario>.Ok($"Foto de {datos.TitularDe(cuenta)} guardada.", cuenta);
+    }
+
+    public Resultado<CuentaUsuario> QuitarFoto(Actor actor, string idCuenta)
+    {
+        if (bitacora.SinPermiso<CuentaUsuario>(actor, Accion) is { } error) return error;
+        if (datos.Usuarios.Buscar(idCuenta) is not { } cuenta || !archivos.TieneFoto(TitularFoto(cuenta))) return Resultado<CuentaUsuario>.Error("Esta persona no tiene una foto guardada.");
+        lock (datos.Candado) archivos.QuitarFoto(TitularFoto(cuenta));
+        bitacora.Registrar(actor, Accion, datos.TitularDe(cuenta), "Foto quitada.", null);
+        return Resultado<CuentaUsuario>.Ok($"Se quitó la foto de {datos.TitularDe(cuenta)}.", cuenta);
+    }
+
+    public bool TieneFoto(string? id) => TitularFoto(id) is { } titular && archivos.TieneFoto(titular);
+
+    /// <summary>La foto, si es la propia o si el rol permite consultar a otras personas.</summary>
+    public byte[]? LeerFoto(Actor actor, string? id)
+    {
+        if (TitularFoto(id) is not { } titular) return null;
+        bool propia = titular == actor.IdCuenta || titular == actor.IdPersonal;
+        return propia || vePersonas.Any(actor.Puede) ? archivos.LeerFoto(titular) : null;
+    }
+    private static readonly string[] vePersonas = { Permisos.ConsultarUsuarios, Permisos.VerPersonal, Permisos.ConsultarQR, Permisos.ConsultarPersonal, Permisos.ConsultarObra, Permisos.ConsultarObras };
 
     /// <summary>Personal Activo que todavía no tiene cuenta.</summary>
     public List<PersonalObra> PersonalSinCuenta() => datos.Personal.Filtrar(p => p.Estado == "Activo" && datos.CuentaDe(p.Id) == null).OrderBy(p => p.NombreCompleto).ToList();

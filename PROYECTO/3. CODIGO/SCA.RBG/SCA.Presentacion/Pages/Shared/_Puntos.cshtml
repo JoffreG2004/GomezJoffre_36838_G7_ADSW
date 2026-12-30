@@ -1,6 +1,6 @@
 @model (Puntaje Persona, int Maximo)
 @* La barra compara con quien tiene más puntos. Los puntos no afectan la nómina. *@
 <div class="puntos" title="Nivel @Model.Persona.Nivel. Los puntos no afectan la nómina.">
-    <partial name="_Foto" model="Model.Persona.Nombres" />
+    <partial name="_FotoDe" model="(Model.Persona.Nombres, Model.Persona.IdPersonal)" />
     <div><b>@Model.Persona.Nombres</b><span>@Model.Persona.Puntos pts</span><div class="bar"><i style="width:@(Model.Persona.Puntos * 100 / Model.Maximo)%"></i></div></div>
 </div>

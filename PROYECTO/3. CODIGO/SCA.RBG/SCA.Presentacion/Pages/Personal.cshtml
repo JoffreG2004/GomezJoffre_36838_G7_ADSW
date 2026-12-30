@@ -39,7 +39,7 @@
     <section class="card">
         <details class="persona">
             <summary>
-                <partial name="_Foto" model="p.NombreCompleto" />
+                <partial name="_FotoDe" model="(p.NombreCompleto, p.Id)" />
                 <span class="quien"><b>@p.NombreCompleto</b><span>@p.TipoPersonal</span><span>@Icono.De("building-2")@d.ObraActual</span></span>
                 <span class="estado @p.Estado">@p.Estado</span>
             </summary>
