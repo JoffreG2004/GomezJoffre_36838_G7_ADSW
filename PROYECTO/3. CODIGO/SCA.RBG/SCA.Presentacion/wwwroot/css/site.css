@@ -698,53 +698,26 @@ h2+.puntos{padding-top:.75rem}
 .usuario .retrato .foto{flex:none}
 @media(max-width:899px){.usuario .retrato{max-width:12rem}}
 
-/* ---------- Vidrio líquido: fondo blanco y paneles translúcidos con un tono rojo. La clase «vidrio» se pone una sola vez, en _Layout.cshtml ---------- */
-.vidrio{--mute:#444A52;--line:rgba(110,30,26,.16);--line2:rgba(60,30,30,.5);--gris:rgba(184,23,18,.07);
-  --filo:rgba(184,23,18,.16);
-  --vidrio:linear-gradient(115deg,rgba(255,255,255,.95),rgba(255,255,255,.25) 32%,rgba(255,255,255,.75) 50%,rgba(255,255,255,.15) 78%),rgba(226,20,15,.085);
-  --relieve:0 .1875rem .625rem rgba(120,20,16,.09),inset 0 1.5px 0 #fff,inset 1.5px 0 0 rgba(255,255,255,.9),inset 0 -.5rem .875rem rgba(226,20,15,.045)}
-.vidrio,.vidrio .contenido{background:#fff}
-.vidrio .barra{z-index:15}
-@media(min-width:900px){.vidrio .barra{border-bottom:1px solid var(--filo);box-shadow:0 .375rem 1.125rem rgba(120,20,16,.06)}}
-.vidrio .titulo-pagina .fecha{padding:.5rem 1.25rem;border:1px solid var(--filo);border-radius:99px;background:var(--vidrio);box-shadow:var(--relieve)}
-.vidrio :is(.card,.res,.vacio){position:relative;border:1px solid var(--filo);border-radius:1.625rem;
-  background:radial-gradient(60% 70% at 100% 100%,rgba(226,20,15,.13),transparent 72%),radial-gradient(45% 55% at 0 0,rgba(226,20,15,.09),transparent 70%),linear-gradient(118deg,rgba(255,255,255,.9),rgba(255,255,255,.2) 30%,rgba(255,255,255,.75) 52%,rgba(255,255,255,.3)),rgba(226,20,15,.035);
-  box-shadow:0 1.25rem 2.75rem rgba(120,20,16,.12),0 .1875rem .5rem rgba(120,20,16,.07),inset 0 2px 1px #fff,inset 2px 0 1px rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.9),inset 0 -.875rem 1.875rem rgba(226,20,15,.05),inset 0 0 0 .1875rem rgba(255,255,255,.4)}
-.vidrio :is(input:not([type=checkbox],[type=radio]),select,textarea){background-color:rgba(255,255,255,.8);border-radius:.75rem;box-shadow:inset 0 .125rem .3125rem rgba(120,20,16,.07)}
-.vidrio .telefono .codigo:not([hidden]){border-radius:.75rem 0 0 .75rem}
-.vidrio .telefono .codigo:not([hidden])+input{border-radius:0 .75rem .75rem 0}
-.vidrio .contenido [aria-invalid=true]{background-color:#FDF0EF}
-.vidrio .contenido :is(button,.boton):not(.sec,.ver-clave,.cuenta-menu button){border-radius:.875rem;background-image:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.03) 48%,rgba(0,0,0,.07));box-shadow:0 .375rem 1rem rgba(184,23,18,.24),inset 0 1.5px 0 rgba(255,255,255,.5)}
-.vidrio .contenido :is(button,.boton).ok{box-shadow:0 .375rem 1rem rgba(10,107,59,.24),inset 0 1.5px 0 rgba(255,255,255,.5)}
-.vidrio .contenido :is(button,.boton).sec{border-radius:.875rem;background:var(--vidrio);border-color:var(--line2);box-shadow:var(--relieve)}
-.vidrio .contenido :is(button,.boton).sec:hover{background:var(--rojo-cl)}
-.vidrio .fichas-filtro a:not(.on),.vidrio .atajos a:not(.on,:hover){background:var(--vidrio);box-shadow:var(--relieve)}
-.vidrio .aviso{border-radius:1rem;box-shadow:var(--relieve)}
-.vidrio .cuadro{background:linear-gradient(135deg,#fff,rgba(226,20,15,.16));box-shadow:var(--relieve)}
-/* Listas y tablas: cada fila es una lámina de vidrio, sin cuadrícula */
-.vidrio :is(.rol,.cu,.ficha-qr-imagen){background:var(--vidrio);border-color:var(--filo);border-radius:1rem;box-shadow:var(--relieve)}
-.vidrio .usuarios-lista li+li{margin-top:.4375rem}
-.vidrio :is(.usuarios-lista a,.resultado){background:var(--vidrio);border-radius:1rem;box-shadow:inset 0 0 0 1px var(--filo),var(--relieve)}
-.vidrio .resultado+.resultado{margin-top:.4375rem}
-.vidrio :is(.usuarios-lista a,.resultado,.rol,.cu):hover{background:rgba(226,20,15,.08)}
-.vidrio :is(.usuarios-lista a,.resultado,.rol).on{background:linear-gradient(115deg,rgba(255,255,255,.7),rgba(255,255,255,.05)),rgba(226,20,15,.17);box-shadow:inset .3125rem 0 0 var(--rojo),inset 0 0 0 1px rgba(184,23,18,.35),0 .25rem .75rem rgba(120,20,16,.12)}
-.vidrio .evento{border:1px solid var(--filo);border-radius:1rem;margin-bottom:.5rem;background:var(--vidrio);box-shadow:var(--relieve)}
-.vidrio .evento>summary{border-radius:1rem;padding:.5625rem 1rem}
-.vidrio .evento>summary:hover,.vidrio .evento[open]>summary{background:rgba(226,20,15,.06)}
-.vidrio .barras-h li:hover{background:rgba(226,20,15,.05)}
-.vidrio table{background:none;border-collapse:separate;border-spacing:0 .4375rem;border:0}
-.vidrio th{background:none;border:0;padding-top:.25rem;padding-bottom:0}
-.vidrio td{border:solid var(--filo);border-width:1px 0;background:rgba(226,20,15,.045);box-shadow:inset 0 1.5px 0 #fff}
-.vidrio tbody tr:last-child td{border-bottom:1px solid var(--filo)}
-.vidrio td:first-child{border-left-width:1px;border-radius:.875rem 0 0 .875rem}
-.vidrio td:last-child{border-right-width:1px;border-radius:0 .875rem .875rem 0}
-.vidrio tbody tr:hover td{background:rgba(226,20,15,.09)}
-.vidrio tfoot td{background:rgba(226,20,15,.12);border-top:1px solid var(--filo)}
-.vidrio .bar,.vidrio .barras-h>li>i{background:rgba(110,30,26,.1)}
-.vidrio .vacia{stroke:rgba(110,30,26,.1)}
-.vidrio .vacio{max-width:47.5rem;margin:0 auto var(--entre)}
-.vidrio .lista-y-ficha .vacio{max-width:none}
-
+/* ---------- Vidrio líquido: paneles blancos translúcidos sobre la obra, en todas las pantallas con menú ---------- */
+.app .contenido{--mute:#3F454D;--line:rgba(16,18,21,.14);--line2:#7F8691;--gris:rgba(16,18,21,.06);position:relative;background:#fff}
+.app .contenido::before{content:"";position:fixed;inset:0 0 0 17.6875rem;z-index:0;pointer-events:none;opacity:.8;
+  background:linear-gradient(90deg,#fff 22%,rgba(255,255,255,0) 55%),#fff url(/img/obra-clara.webp) no-repeat right -2.5rem bottom -1.875rem/auto 104%}
+.app .contenido::after{content:"";position:fixed;inset:0 0 0 17.6875rem;z-index:0;pointer-events:none;
+  background:radial-gradient(55% 65% at 100% 0,rgba(226,20,15,.1),transparent 70%),radial-gradient(55% 60% at 0 100%,rgba(165,153,141,.26),transparent 70%)}
+.app .contenido>*{position:relative;z-index:1}
+.app .contenido>.barra{z-index:15;background:rgba(255,255,255,.7);backdrop-filter:blur(18px) saturate(1.5)}
+.app .titulo-pagina .fecha{padding:.5rem 1.25rem;border:1px solid #fff;border-radius:99px;background:rgba(255,255,255,.66);backdrop-filter:blur(18px);box-shadow:0 .25rem 1rem rgba(35,50,80,.12)}
+.app :is(.card,.res){border-color:rgba(255,255,255,.95);border-radius:1.375rem;background:linear-gradient(140deg,rgba(255,255,255,.85),rgba(255,255,255,.62) 45%,rgba(255,255,255,.76));
+  backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 1rem 2.75rem rgba(35,50,80,.15),0 0 0 1px rgba(35,50,80,.07),inset 0 1px 0 #fff,inset 0 0 1.625rem rgba(255,255,255,.6)}
+.app .res.ok{border-color:var(--ok)}.app .res.bad{border-color:var(--bad)}
+.app .kpi.atender{border-left-color:var(--rojo)}
+.app main :is(input:not([type=checkbox],[type=radio]),select,textarea):not([aria-invalid=true]){background-color:rgba(255,255,255,.75)}
+.app main :is(button,.boton).sec:not(:hover){background:rgba(255,255,255,.9)}
+/* Textos que van fuera de una tarjeta: llevan su propio fondo para leerse sobre el dibujo */
+.app main :is(.notas,.en-linea,.vacio:not(.card)){border-radius:.75rem;background:rgba(255,255,255,.9)}
+.app .notas{padding:.5rem .75rem}.app .en-linea{padding-left:.75rem}
+.app table{background:none}.app th{background:rgba(16,18,21,.05)}.app tbody tr:hover td{background:rgba(16,18,21,.03)}
+.app .usuarios-lista a.on{background:rgba(255,255,255,.85);box-shadow:inset .3125rem 0 0 var(--vivo),0 .125rem .625rem rgba(35,50,80,.13)}
 /* ---------- Obras ---------- */
 .obras{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:0 var(--entre);align-items:start}
 .obras-busca form button{width:100%;margin-top:.875rem}
@@ -755,23 +728,23 @@ h2+.puntos{padding-top:.75rem}
 .obra-cabeza h2{font-size:2.625rem;margin:.375rem 0 .5rem;overflow-wrap:anywhere}
 .obra-cabeza p{display:flex;align-items:center;gap:.625rem;margin:0;color:var(--mute)}
 .radar{position:relative;flex:none;width:9.375rem;height:9.375rem}
-.radar svg{display:block;width:100%;height:100%;fill:rgba(255,255,255,.4);stroke:rgba(16,18,21,.28);stroke-width:1}
+.radar svg{display:block;width:100%;height:100%;fill:rgba(255,255,255,.4);stroke:rgba(16,18,21,.35);stroke-width:1}
 .radar circle:first-child{stroke:var(--rojo);stroke-width:2;fill:rgba(226,20,15,.1)}
-.radar .medida{stroke:var(--rojo);stroke-width:3}
+.radar .medida{stroke:var(--vivo);stroke-width:3}
 .radar .centro-obra{fill:#fff;stroke:var(--vivo);stroke-width:3}
-.radar b{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:.0625rem .625rem;border-radius:99px;background:var(--negro);color:#fff;font-size:var(--chica);white-space:nowrap}
+.radar b{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:.0625rem .625rem;border-radius:99px;background:rgba(16,18,21,.88);color:#fff;font-size:var(--chica);white-space:nowrap}
 .radar-campo{display:flex;justify-content:center;padding-top:.875rem}
 .radar-campo .radar{width:7rem;height:7rem}
 .turnos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20.625rem,100%),1fr));gap:1rem;margin-bottom:.75rem}
-.turnos article,.horarios fieldset{border:1px solid var(--filo);border-radius:1.125rem;background:var(--vidrio);box-shadow:var(--relieve);padding:1rem 1.125rem;margin:0 0 .875rem}
+.turnos article,.horarios fieldset{border:1px solid rgba(255,255,255,.95);border-radius:1rem;background:rgba(255,255,255,.6);box-shadow:0 .125rem .625rem rgba(35,50,80,.1);padding:1rem 1.125rem;margin:0 0 .875rem}
 .turnos article{margin:0}
 .semana{display:flex;flex-wrap:wrap;gap:.375rem;margin:0 0 .625rem}
-.semana i{display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:50%;font-style:normal;font-size:14px;font-weight:600;color:#50565F;border:1px solid rgba(16,18,21,.25)}
+.semana i{display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:50%;font-style:normal;font-size:14px;font-weight:600;color:var(--mute);border:1px solid rgba(16,18,21,.25)}
 .semana i.on{background:var(--negro);border-color:var(--negro);color:#fff}
 .horas{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin:0}
 .horas b{font-size:1.5625rem;font-variant-numeric:tabular-nums}
 .horas span{color:var(--mute);margin-left:auto;font-size:var(--chica)}
-.turno{position:relative;height:.875rem;margin:.75rem 0 2.125rem;border-radius:99px;background:rgba(16,18,21,.13)}
+.turno{position:relative;height:.875rem;margin:.75rem 0 2.125rem;border-radius:99px;background:rgba(16,18,21,.12)}
 .turno i{position:absolute;top:0;bottom:0;background:var(--rojo);border-radius:3px}
 .turno i.descanso{background:#857869;top:.25rem;bottom:.25rem}
 .turno span{position:absolute;top:1.125rem;transform:translateX(-50%);font-size:14px;color:var(--mute);white-space:nowrap}
@@ -784,19 +757,19 @@ h2+.puntos{padding-top:.75rem}
 .horarios>h2{margin-bottom:.875rem!important}
 .horarios legend:not(.oculto){float:left;width:100%;padding:0;margin-bottom:.25rem}
 .horarios .dias{clear:both}
-.vidrio .obra-lado{position:sticky;top:1.25rem}
+.app .obra-lado{position:sticky;top:1.25rem}
 .obra-lado textarea{min-height:5.375rem}
 .obra-lado .acciones>*{flex:1 1 auto;white-space:nowrap}
 .horario-actual{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1.75rem;align-items:center}
 .horario-actual .turno{margin-bottom:1.625rem}
-.segmentos{display:flex;padding:.25rem;border-radius:99px;border:1px solid rgba(16,18,21,.16);background:rgba(16,18,21,.07)}
+.segmentos{display:flex;padding:.25rem;border-radius:99px;border:1px solid rgba(16,18,21,.2);background:rgba(16,18,21,.1)}
 .segmentos label{position:relative;margin:0!important;cursor:pointer}
 .segmentos input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
 .segmentos span{display:grid;place-items:center;min-height:44px;padding:0 1.125rem;border-radius:99px;font-weight:600}
 .segmentos input:checked+span{background:var(--negro);color:#fff}
 .segmentos input:focus-visible+span{outline:3px solid var(--rojo);outline-offset:2px}
 .horarios .dias{gap:.5rem;margin-top:.25rem}
-.horarios .dias label{position:relative;margin:0;cursor:pointer;min-height:44px;padding:0 1rem;border-radius:99px;border:1px solid var(--line2);background:rgba(255,255,255,.6);font-weight:500}
+.horarios .dias label{position:relative;margin:0;cursor:pointer;min-height:44px;padding:0 1rem;border-radius:99px;border:1px solid var(--line2);background:rgba(255,255,255,.7);font-weight:500}
 .horarios .dias label:has(:checked){background:var(--negro);border-color:var(--negro);color:#fff;font-weight:600}
 .horarios .dias label:has(:focus-visible){outline:3px solid var(--rojo);outline-offset:2px}
 .horarios .dias input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -806,13 +779,12 @@ h2+.puntos{padding-top:.75rem}
 #agregarHorario{margin-top:.25rem}
 @media(max-width:1250px){.obra-form{grid-template-columns:minmax(0,1fr) 20rem}.horario-actual{grid-template-columns:minmax(0,1fr)}.segmentos{justify-self:start}}
 @media(max-width:899px){
+  .app .contenido::before{left:0;opacity:.4;background-size:auto,auto 62%}.app .contenido::after{left:0}
+  .app .contenido>.barra{background:var(--negro);backdrop-filter:none}
   .obras,.obra-form,.obra-partes{grid-template-columns:minmax(0,1fr)}
-  .vidrio .obra-lado{position:relative;top:0}
+  .app .obra-lado{position:relative;top:0}
   .obra-cabeza{gap:.75rem}.obra-cabeza h2{font-size:1.75rem}.radar{width:6.5rem;height:6.5rem}
   .cuatro{grid-template-columns:1fr 1fr;gap:0 .6875rem}
   .horas span{margin-left:0;flex-basis:100%}
   .segmentos{justify-self:stretch}.segmentos label{flex:1}.segmentos span{padding:0 .375rem;text-align:center}
-  .vidrio tbody tr{background:var(--vidrio);border-color:var(--filo);border-radius:1rem;box-shadow:var(--relieve)}
-  .vidrio :is(td,tbody tr:hover td){background:none!important;border:0!important;box-shadow:none!important}
-  .vidrio .cambios tbody tr{padding:.5rem .875rem}
 }
