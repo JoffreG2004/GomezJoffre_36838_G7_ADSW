@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Códigos QR";
     bool gestiona = Model.Actor.Puede(Permisos.GestionarQR), exporta = Model.Actor.Puede(Permisos.ExportarQR);
-    string Corto(string estado) => estado == ControlQR.PendienteGeneracion ? "Sin QR" : estado;
     string Clase(string estado) => estado == ControlQR.PendienteGeneracion ? "Pendiente" : estado;
 }
 <form method="get" class="card buscador">
@@ -37,7 +36,7 @@ else
                         <a class="resultado @(on ? "on" : "")" aria-current="@(on ? "true" : null)" href="@Model.Ver(q.Persona.Id)#ficha">
                             <partial name="_FotoDe" model="@((q.Persona.NombreCompleto, q.Persona.Id))" />
                             <span><b>@q.Persona.NombreCompleto</b><small>@q.Persona.Cargo</small></span>
-                            <span class="estado @Clase(q.Estado)">@Corto(q.Estado)</span>
+                            <span class="estado @Clase(q.Estado)">@q.Estado</span>
                         </a>
                     }
                 </nav>
@@ -54,7 +53,7 @@ else
                         else { <div class="sin-qr">@Icono.De("qr-code")<span>@(e.Codigo == null ? "Todavía no tiene QR" : "Su QR está inactivo")</span></div> }
                     </div>
                     <div>
-                        <div class="encabezado"><partial name="_FotoDe" model="@((e.Persona.NombreCompleto, e.Persona.Id))" /><div><h2>@e.Persona.NombreCompleto</h2><p class="meta">@e.Persona.Cargo · Personal @e.Persona.Estado</p></div><span class="estado @Clase(e.Estado)">@Corto(e.Estado)</span></div>
+                        <div class="encabezado"><partial name="_FotoDe" model="@((e.Persona.NombreCompleto, e.Persona.Id))" /><div><h2>@e.Persona.NombreCompleto</h2><p class="meta">@e.Persona.Cargo · Personal @e.Persona.Estado</p></div><span class="estado @Clase(e.Estado)">@e.Estado</span></div>
                         @if (e.Codigo != null)
                         {
                             <dl class="datos-lista">

@@ -153,18 +153,20 @@ Cada capa es un proyecto aparte. Las pantallas solo llaman a `FachadaSCA` y la l
 
 ## Capturas
 
-La carpeta `capturas` tiene una imagen por requisito funcional (`RF-01.01.png` a `RF-09.02.png`), las mismas que están en Confluence. Se tomaron con SQL Server, con datos y hora de prueba.
+La carpeta `capturas` tiene una imagen por requisito funcional (`RF-01.01.png` a `RF-09.02.png`), las mismas que están en Confluence, en un tamaño menor. Se tomaron con SQL Server, con datos y hora de prueba.
 
-## Pruebas realizadas (27 de diciembre de 2026)
+## Pruebas realizadas
+
+Las cuatro primeras pruebas se repitieron el 29 de diciembre de 2026 con el diseño final. Las demás son del 27, salvo donde se indica otra fecha.
 
 | Prueba | Resultado |
 |---|---|
 | Reglas de los requisitos funcionales, llamando a la fachada | 413 comprobaciones correctas en Memoria, 414 en Excel y 414 en SQL Server; ninguna fallida |
-| Recorrido en Chromium con cámara y ubicación simuladas, y sin conexión | 57 de 57 en cada uno de los tres repositorios |
-| Escribir, pegar y enviar datos incorrectos en los campos de las pantallas | 139 de 139 |
+| Recorrido en Chromium con cámara y ubicación simuladas, y sin conexión | 65 de 65 en cada uno de los tres repositorios |
+| Escribir, pegar y enviar datos incorrectos en los campos de las pantallas | 144 de 144 |
+| Accesibilidad WCAG 2.1 AA (axe) y ancho de 1280 y 360 px | Sin problemas, también con los mensajes de error a la vista |
 | Enviar datos incorrectos o extraños sin pasar por la pantalla | Casi 5 000 envíos en cada repositorio: ningún dato incorrecto aceptado y ningún error interno |
 | Activación y recuperación por correo, con un servidor local que imita a Gmail | 16 de 16 |
-| Accesibilidad WCAG 2.1 AA (axe) y ancho de 1280 y 360 px | Sin observaciones, también con los mensajes de error a la vista |
 | Lectura de 100 credenciales QR (22 de diciembre) | 100 de 100 leídas |
 | Respaldo y restauración | Se restauró en un repositorio vacío y se rechazó en uno con datos |
 
@@ -183,7 +185,7 @@ El inicio de sesión se midió con la aplicación ya encendida y desde que se en
 ## Limitaciones
 
 - Excel sirve para demostrar el Bridge con pocos datos. Con unas 2 000 marcaciones no cumple los tiempos, porque escribe el libro completo en cada cambio. Para el uso real se elige SQL Server.
-- El envío por Gmail se probó con un servidor local que imita al de Google, no con una cuenta real.
+- El envío por Gmail se probó con un servidor local que imita al de Google. Con una cuenta real solo se comprobó que llega el correo de activación.
 - Las credenciales cifradas protegen el archivo guardado. Mientras el sistema está encendido, los datos están en la memoria del programa.
 - No se probó en iPhone, Safari, Firefox ni Edge, ni con credenciales impresas en papel. Tampoco se midió la disponibilidad del 99 %, que requiere semanas de uso.
 - La marcación sin conexión funciona en `localhost` o con un certificado de confianza. Con el certificado que crea la aplicación, el celular marca con conexión, pero el navegador puede impedir abrir la página sin conexión.

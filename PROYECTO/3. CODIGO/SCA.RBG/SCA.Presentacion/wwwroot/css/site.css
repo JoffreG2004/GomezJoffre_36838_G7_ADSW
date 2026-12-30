@@ -168,6 +168,9 @@ tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
 .ficha-qr .imagen-qr{width:100%;margin:0}
 .ficha-qr .encabezado{flex-wrap:nowrap;align-items:center}
 .ficha-qr .encabezado>div{flex:1;min-width:0}
+.resultado .estado{flex:none;max-width:max(8.75rem,136px);white-space:normal;line-height:1.3}
+.resultado .estado::before{flex:none}
+.ficha-qr .encabezado:has(.Pendiente){flex-wrap:wrap}.ficha-qr .encabezado .Pendiente{flex-basis:100%}
 .sin-qr{display:grid;place-items:center;align-content:center;gap:.75rem;aspect-ratio:1;color:var(--mute);text-align:center}
 .sin-qr .ico{width:5.625rem;height:5.625rem;stroke-width:1.1;opacity:.45}
 
