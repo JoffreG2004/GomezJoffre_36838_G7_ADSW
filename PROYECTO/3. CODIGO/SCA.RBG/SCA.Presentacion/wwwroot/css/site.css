@@ -278,11 +278,11 @@ button:focus-visible,a:focus-visible,summary:focus-visible,label.boton:focus-wit
 label.boton input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
 
 /* ---------- Inicio ---------- */
-.franja{position:relative;height:18.6875rem;border-radius:1.125rem;background:var(--negro) url(/img/obra-inicio.webp) no-repeat right .25rem top .25rem/auto 18.25rem;background-blend-mode:lighten;color:#fff;padding:3.3125rem 3rem;margin-bottom:1.625rem}
+.franja{height:14.375rem;padding:2.125rem .875rem;margin-bottom:.625rem}
 .franja .rotulo{font-size:1.5625rem;font-weight:500;letter-spacing:0;line-height:1.875rem}
 .franja .barras{margin:0 .9375rem 0 .25rem;font-size:2rem;vertical-align:-.06em}
 .franja h1{font-size:3.7812rem;margin:.375rem 0 .5rem;line-height:1.08;letter-spacing:-.004em}
-.franja .fecha{color:#fff;font-size:1.4875rem}
+.franja .fecha{font-size:1.4875rem}
 .cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16.25rem,100%),1fr));gap:1.5rem;margin-bottom:1.5rem}
 .kpi{display:flex;align-items:center;justify-content:space-between;gap:.625rem;min-height:7.5rem;margin:0;padding:.5rem 2.25rem .5rem 1.75rem;line-height:1.2;font-size:1.3125rem;font-weight:500;letter-spacing:-.005em}
 .kpi b{display:block;font-size:3.625rem;font-weight:800;letter-spacing:-.02em;line-height:1;margin-top:.1875rem}
@@ -348,9 +348,9 @@ h2+.puntos{padding-top:.75rem}
 
 /* ---------- Marcar asistencia ---------- */
 .marcacion{max-width:40rem;margin:0 auto}
-.cabecera-obra{position:relative;background:var(--negro) url(/img/obra-marcar.webp) no-repeat right bottom/auto 100%;background-blend-mode:lighten;color:#fff;border-radius:1.125rem;padding:1.625rem 1.75rem;min-height:15rem;margin-bottom:var(--entre)}
+.cabecera-obra{position:relative;background:linear-gradient(90deg,rgba(255,255,255,.95) 35%,rgba(255,255,255,.15) 75%),#fff url(/img/obra-clara.webp) no-repeat right -1.25rem bottom -.375rem/auto 118%;border:1px solid #fff;box-shadow:0 1.125rem 2.75rem rgba(35,45,70,.2);border-radius:1.375rem;padding:1.625rem 1.75rem;min-height:15rem;margin-bottom:var(--entre)}
 .cabecera-obra .rotulo{font-size:1.375rem}
-.cabecera-obra h2{font-size:2.1875rem;max-width:58%;margin:1rem 0 1.125rem;overflow-wrap:anywhere;text-shadow:0 0 12px var(--negro)}
+.cabecera-obra h2{font-size:2.1875rem;max-width:58%;margin:1rem 0 1.125rem;overflow-wrap:anywhere;text-shadow:0 0 12px #fff}
 .hora{display:flex;align-items:center;gap:.75rem;margin:0;font-size:1.4375rem;font-weight:600;letter-spacing:.02em}
 .marcacion .rotulo+*{margin-top:1rem}
 .grande{width:100%;min-height:4.625rem;font-size:1.75rem;font-weight:700;letter-spacing:-.01em;border-radius:.8125rem;gap:1.125rem}
@@ -368,8 +368,8 @@ h2+.puntos{padding-top:.75rem}
 .notas{color:var(--mute);font-size:var(--chica);padding:0 .25rem}
 .lector{margin:1rem 0}
 .lector video{display:block;width:100%;max-height:60vh;border-radius:.875rem;background:var(--negro);object-fit:cover}
-.visor{display:grid;place-items:center;height:18.125rem;margin:1.125rem 0;border-radius:.875rem;background:var(--negro) url(/img/obra-ingreso.webp) center/cover;background-blend-mode:lighten;color:#fff}
-.visor .ico{box-sizing:content-box;width:7.5rem;height:7.5rem;padding:1.625rem;stroke-width:1.2;border-radius:1.125rem;background:var(--negro);box-shadow:0 0 0 .25rem var(--vivo)}
+.visor{display:grid;place-items:center;height:18.125rem;margin:1.125rem 0;border:1px solid var(--line);border-radius:.875rem;background:#fff url(/img/obra-clara.webp) center/cover}
+.visor .ico{box-sizing:content-box;width:7.5rem;height:7.5rem;padding:1.625rem;stroke-width:1.2;border-radius:1.125rem;background:rgba(255,255,255,.88);box-shadow:0 0 0 .25rem var(--vivo)}
 .lector:not([hidden])+.visor{display:none}
 .res{background:#fff;border:1px solid var(--line);border-radius:.875rem;padding:1.375rem;margin:0 0 var(--entre);display:flex;flex-direction:column;align-items:center;text-align:center;gap:.3125rem}
 .res.ok{border-color:var(--ok)}.res.bad{border-color:var(--bad)}
@@ -439,7 +439,7 @@ h2+.puntos{padding-top:.75rem}
 @media(min-width:900px) and (max-height:800px){
   :root{--dentro:1.25rem;--entre:1rem}
   .titulo-pagina{min-height:4.75rem}.titulo-pagina h1{font-size:2.625rem}
-  .franja{height:12.5rem;padding:1.75rem 2.5rem;margin-bottom:1rem;background-size:auto 12.25rem}
+  .franja{height:auto;padding:1.375rem .875rem 1.625rem;margin-bottom:0}
   .franja h1{font-size:2.875rem}
   .cifras{gap:1rem;margin-bottom:1rem}.kpi{min-height:6.25rem}
   .resumen .card{min-height:0}
@@ -455,6 +455,8 @@ h2+.puntos{padding-top:.75rem}
   .publico .login{padding:2rem 2.75rem 2.25rem}
   .visor{height:13.75rem}.visor .ico{width:5.625rem;height:5.625rem}
 }
+
+@media(min-width:900px){.cabecera-obra{background:linear-gradient(140deg,rgba(255,255,255,.8),rgba(255,255,255,.45));backdrop-filter:blur(18px) saturate(1.7);min-height:0}.cabecera-obra h2{max-width:none}}
 
 /* ---------- Pantallas medianas ---------- */
 @media(max-width:1250px){.ficha-qr{grid-template-columns:13.75rem minmax(0,1fr);gap:1.25rem}}
@@ -486,7 +488,7 @@ h2+.puntos{padding-top:.75rem}
   button.mini,.boton.mini{font-size:.9375rem}
   .foto,.cuadro{width:3.25rem;height:3.25rem}
   span.foto{font-size:1.125rem}
-  .franja{height:auto;min-height:10.625rem;padding:1.25rem 1.125rem 6.5rem;margin-bottom:.9375rem;background-size:auto 7.375rem;background-position:right -2.875rem bottom}
+  .franja{height:auto;padding:1rem .375rem 1.125rem;margin-bottom:0}
   .franja .rotulo{font-size:1rem;line-height:1.4}.franja .barras{font-size:1.25rem;margin-right:.5rem}
   .franja h1{font-size:2.125rem;margin:.25rem 0 .5rem}
   .franja .fecha{font-size:.9688rem}
@@ -518,7 +520,7 @@ h2+.puntos{padding-top:.75rem}
   .alta button[type=submit]{min-height:3.375rem;font-size:1.125rem;margin-top:1.5rem}
   .tapa{font-size:1rem}
   .marcacion{max-width:32.5rem}
-  .cabecera-obra{margin:-.9375rem -.7812rem 1.1875rem;border-radius:0;min-height:12.0625rem;padding:1.375rem 1.25rem .625rem;background-size:auto 11.7812rem;background-position:right bottom .0625rem}
+  .cabecera-obra{margin:-.9375rem -.7812rem 1.1875rem;border-radius:0;min-height:12.0625rem;padding:1.375rem 1.25rem .625rem;border:0}
   .cabecera-obra .rotulo{font-size:1.0188rem}
   .cabecera-obra .barras{font-size:1.25rem;margin:0 .4375rem 0 .125rem;vertical-align:-.1em}
   .cabecera-obra h2{font-size:1.7688rem;line-height:1.9062rem;margin:.25rem 0 .5625rem;max-width:60%;letter-spacing:-.004em}
@@ -698,26 +700,42 @@ h2+.puntos{padding-top:.75rem}
 .usuario .retrato .foto{flex:none}
 @media(max-width:899px){.usuario .retrato{max-width:12rem}}
 
-/* ---------- Vidrio líquido: paneles blancos translúcidos sobre la obra, en todas las pantallas con menú ---------- */
-.app .contenido{--mute:#3F454D;--line:rgba(16,18,21,.14);--line2:#7F8691;--gris:rgba(16,18,21,.06);position:relative;background:#fff}
-.app .contenido::before{content:"";position:fixed;inset:0 0 0 17.6875rem;z-index:0;pointer-events:none;opacity:.8;
-  background:linear-gradient(90deg,#fff 22%,rgba(255,255,255,0) 55%),#fff url(/img/obra-clara.webp) no-repeat right -2.5rem bottom -1.875rem/auto 104%}
-.app .contenido::after{content:"";position:fixed;inset:0 0 0 17.6875rem;z-index:0;pointer-events:none;
-  background:radial-gradient(55% 65% at 100% 0,rgba(226,20,15,.1),transparent 70%),radial-gradient(55% 60% at 0 100%,rgba(165,153,141,.26),transparent 70%)}
+/* ---------- Vidrio líquido: paneles translúcidos sobre la obra. La clase «app» solo existe con la sesión iniciada: el ingreso no cambia ---------- */
+.app{--mute:#3E444C;--line:rgba(16,18,21,.14);--line2:rgba(16,18,21,.5);--gris:rgba(16,18,21,.06)}
+.app .contenido{position:relative;background:#F4F5F8}
+.app .contenido::before{content:"";position:fixed;inset:0 0 0 17.6875rem;z-index:0;background:
+  radial-gradient(50% 60% at 100% 0,rgba(226,20,15,.13),transparent 70%),radial-gradient(60% 65% at 0 100%,rgba(165,153,141,.34),transparent 70%),
+  linear-gradient(90deg,#fff 28%,rgba(255,255,255,.42) 55%),#fff url(/img/obra-clara.webp) no-repeat right -2.5rem bottom -1.875rem/auto 104%}
 .app .contenido>*{position:relative;z-index:1}
-.app .contenido>.barra{z-index:15;background:rgba(255,255,255,.7);backdrop-filter:blur(18px) saturate(1.5)}
-.app .titulo-pagina .fecha{padding:.5rem 1.25rem;border:1px solid #fff;border-radius:99px;background:rgba(255,255,255,.66);backdrop-filter:blur(18px);box-shadow:0 .25rem 1rem rgba(35,50,80,.12)}
-.app :is(.card,.res){border-color:rgba(255,255,255,.95);border-radius:1.375rem;background:linear-gradient(140deg,rgba(255,255,255,.85),rgba(255,255,255,.62) 45%,rgba(255,255,255,.76));
-  backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 1rem 2.75rem rgba(35,50,80,.15),0 0 0 1px rgba(35,50,80,.07),inset 0 1px 0 #fff,inset 0 0 1.625rem rgba(255,255,255,.6)}
+.app .barra{z-index:15}
+@media(min-width:900px){.app .barra{background:rgba(255,255,255,.66);backdrop-filter:blur(18px) saturate(1.6);border-bottom:1px solid rgba(255,255,255,.9)}}
+.app .titulo-pagina .fecha{padding:.5rem 1.25rem;border:1px solid rgba(255,255,255,.95);border-radius:99px;background:rgba(255,255,255,.7);backdrop-filter:blur(18px);box-shadow:0 .375rem 1.125rem rgba(35,50,80,.14)}
+.app :is(.card,.res,.vacio){position:relative;border:1px solid rgba(255,255,255,.95);border-radius:1.375rem;
+  background:linear-gradient(140deg,rgba(255,255,255,.75),rgba(255,255,255,.28) 48%,rgba(255,255,255,.55)),rgba(248,249,252,.42);
+  backdrop-filter:blur(18px) saturate(1.7);box-shadow:0 1.125rem 2.75rem rgba(35,45,70,.2),0 .125rem .375rem rgba(35,45,70,.1),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.7),inset 0 0 1.625rem rgba(255,255,255,.45)}
+.app :is(input:not([type=checkbox],[type=radio]),select,textarea){background-color:rgba(255,255,255,.72)}
+.app .contenido [aria-invalid=true]{background-color:rgba(253,237,236,.9)}
+.app :is(button,.boton).sec{background:rgba(255,255,255,.72)}
+.app :is(button,.boton).sec:hover{background:var(--rojo-cl)}
+.app .fichas-filtro a:not(.on){background:rgba(255,255,255,.55)}
+.app .usuarios-lista a.on{background:rgba(255,255,255,.8);box-shadow:inset .3125rem 0 0 var(--rojo),0 .25rem .875rem rgba(35,45,70,.12)}
+.app .aviso{backdrop-filter:blur(18px)}
+.app table{background:none}.app th{background:rgba(255,255,255,.6)}
+.app tbody tr:hover td,.app :is(.evento>summary:hover,.evento[open]>summary,.resultado:hover,.barras-h li:hover,.usuarios-lista a:not(.on):hover){background:rgba(255,255,255,.55)}
+/* Los textos que van fuera de un panel llevan su propio vidrio, para que se lean sobre la obra */
+.app :is(main,main>div>div:not(.card))>.meta,.app main>.encabezado,.app .reporte-cabeza,.app main>.paginas,.app .notas:has(>:not([hidden])){border:1px solid rgba(255,255,255,.95);border-radius:.875rem;background:rgba(255,255,255,.72);backdrop-filter:blur(18px);padding:.5rem 1rem}
+.app main>.meta{width:fit-content;margin-bottom:.75rem}
+.app main>.encabezado{align-items:center}
+.app main>.paginas{width:fit-content;margin-left:auto;margin-right:auto}
+.app .vacio{max-width:47.5rem;margin:0 auto var(--entre)}
+.app .lista-y-ficha .vacio{max-width:none}
+.app .evento .cambios{background:rgba(255,255,255,.5)}
 .app .res.ok{border-color:var(--ok)}.app .res.bad{border-color:var(--bad)}
-.app .kpi.atender{border-left-color:var(--rojo)}
-.app main :is(input:not([type=checkbox],[type=radio]),select,textarea):not([aria-invalid=true]){background-color:rgba(255,255,255,.75)}
-.app main :is(button,.boton).sec:not(:hover){background:rgba(255,255,255,.9)}
-/* Textos que van fuera de una tarjeta: llevan su propio fondo para leerse sobre el dibujo */
-.app main :is(.notas,.en-linea,.vacio:not(.card)){border-radius:.75rem;background:rgba(255,255,255,.9)}
-.app .notas{padding:.5rem .75rem}.app .en-linea{padding-left:.75rem}
-.app table{background:none}.app th{background:rgba(16,18,21,.05)}.app tbody tr:hover td{background:rgba(16,18,21,.03)}
-.app .usuarios-lista a.on{background:rgba(255,255,255,.85);box-shadow:inset .3125rem 0 0 var(--vivo),0 .125rem .625rem rgba(35,50,80,.13)}
+.app :is(.rol,.atajos a,.cu,.ficha-qr-imagen):not(.on,:hover){background:rgba(255,255,255,.55);border-color:rgba(16,18,21,.16)}
+.app .bar,.app .barras-h>li>i{background:rgba(16,18,21,.1)}
+.app .vacia{stroke:rgba(16,18,21,.1)}
+.app .guia:not(:nth-child(5)){border-color:rgba(16,18,21,.12)}
+
 /* ---------- Obras ---------- */
 .obras{display:grid;grid-template-columns:minmax(0,26rem) minmax(0,1fr);gap:0 var(--entre);align-items:start}
 .obras-busca form button{width:100%;margin-top:.875rem}
@@ -728,23 +746,23 @@ h2+.puntos{padding-top:.75rem}
 .obra-cabeza h2{font-size:2.625rem;margin:.375rem 0 .5rem;overflow-wrap:anywhere}
 .obra-cabeza p{display:flex;align-items:center;gap:.625rem;margin:0;color:var(--mute)}
 .radar{position:relative;flex:none;width:9.375rem;height:9.375rem}
-.radar svg{display:block;width:100%;height:100%;fill:rgba(255,255,255,.4);stroke:rgba(16,18,21,.35);stroke-width:1}
+.radar svg{display:block;width:100%;height:100%;fill:rgba(255,255,255,.4);stroke:rgba(16,18,21,.28);stroke-width:1}
 .radar circle:first-child{stroke:var(--rojo);stroke-width:2;fill:rgba(226,20,15,.1)}
-.radar .medida{stroke:var(--vivo);stroke-width:3}
+.radar .medida{stroke:var(--rojo);stroke-width:3}
 .radar .centro-obra{fill:#fff;stroke:var(--vivo);stroke-width:3}
-.radar b{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:.0625rem .625rem;border-radius:99px;background:rgba(16,18,21,.88);color:#fff;font-size:var(--chica);white-space:nowrap}
+.radar b{position:absolute;left:50%;top:60%;transform:translateX(-50%);padding:.0625rem .625rem;border-radius:99px;background:var(--negro);color:#fff;font-size:var(--chica);white-space:nowrap}
 .radar-campo{display:flex;justify-content:center;padding-top:.875rem}
 .radar-campo .radar{width:7rem;height:7rem}
 .turnos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(20.625rem,100%),1fr));gap:1rem;margin-bottom:.75rem}
-.turnos article,.horarios fieldset{border:1px solid rgba(255,255,255,.95);border-radius:1rem;background:rgba(255,255,255,.6);box-shadow:0 .125rem .625rem rgba(35,50,80,.1);padding:1rem 1.125rem;margin:0 0 .875rem}
+.turnos article,.horarios fieldset{border:1px solid rgba(255,255,255,.95);border-radius:1rem;background:rgba(255,255,255,.5);box-shadow:0 .125rem .5rem rgba(35,45,70,.1);padding:1rem 1.125rem;margin:0 0 .875rem}
 .turnos article{margin:0}
 .semana{display:flex;flex-wrap:wrap;gap:.375rem;margin:0 0 .625rem}
-.semana i{display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:50%;font-style:normal;font-size:14px;font-weight:600;color:var(--mute);border:1px solid rgba(16,18,21,.25)}
+.semana i{display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:50%;font-style:normal;font-size:14px;font-weight:600;color:#50565F;border:1px solid rgba(16,18,21,.25)}
 .semana i.on{background:var(--negro);border-color:var(--negro);color:#fff}
 .horas{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .5rem;margin:0}
 .horas b{font-size:1.5625rem;font-variant-numeric:tabular-nums}
 .horas span{color:var(--mute);margin-left:auto;font-size:var(--chica)}
-.turno{position:relative;height:.875rem;margin:.75rem 0 2.125rem;border-radius:99px;background:rgba(16,18,21,.12)}
+.turno{position:relative;height:.875rem;margin:.75rem 0 2.125rem;border-radius:99px;background:rgba(16,18,21,.13)}
 .turno i{position:absolute;top:0;bottom:0;background:var(--rojo);border-radius:3px}
 .turno i.descanso{background:#857869;top:.25rem;bottom:.25rem}
 .turno span{position:absolute;top:1.125rem;transform:translateX(-50%);font-size:14px;color:var(--mute);white-space:nowrap}
@@ -762,14 +780,14 @@ h2+.puntos{padding-top:.75rem}
 .obra-lado .acciones>*{flex:1 1 auto;white-space:nowrap}
 .horario-actual{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1.75rem;align-items:center}
 .horario-actual .turno{margin-bottom:1.625rem}
-.segmentos{display:flex;padding:.25rem;border-radius:99px;border:1px solid rgba(16,18,21,.2);background:rgba(16,18,21,.1)}
+.segmentos{display:flex;padding:.25rem;border-radius:99px;border:1px solid rgba(16,18,21,.16);background:rgba(16,18,21,.07)}
 .segmentos label{position:relative;margin:0!important;cursor:pointer}
 .segmentos input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
 .segmentos span{display:grid;place-items:center;min-height:44px;padding:0 1.125rem;border-radius:99px;font-weight:600}
 .segmentos input:checked+span{background:var(--negro);color:#fff}
 .segmentos input:focus-visible+span{outline:3px solid var(--rojo);outline-offset:2px}
 .horarios .dias{gap:.5rem;margin-top:.25rem}
-.horarios .dias label{position:relative;margin:0;cursor:pointer;min-height:44px;padding:0 1rem;border-radius:99px;border:1px solid var(--line2);background:rgba(255,255,255,.7);font-weight:500}
+.horarios .dias label{position:relative;margin:0;cursor:pointer;min-height:44px;padding:0 1rem;border-radius:99px;border:1px solid var(--line2);background:rgba(255,255,255,.6);font-weight:500}
 .horarios .dias label:has(:checked){background:var(--negro);border-color:var(--negro);color:#fff;font-weight:600}
 .horarios .dias label:has(:focus-visible){outline:3px solid var(--rojo);outline-offset:2px}
 .horarios .dias input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -779,12 +797,12 @@ h2+.puntos{padding-top:.75rem}
 #agregarHorario{margin-top:.25rem}
 @media(max-width:1250px){.obra-form{grid-template-columns:minmax(0,1fr) 20rem}.horario-actual{grid-template-columns:minmax(0,1fr)}.segmentos{justify-self:start}}
 @media(max-width:899px){
-  .app .contenido::before{left:0;opacity:.4;background-size:auto,auto 62%}.app .contenido::after{left:0}
-  .app .contenido>.barra{background:var(--negro);backdrop-filter:none}
+  .app .contenido::before{left:0;background-size:auto,auto,auto,auto 62%}
   .obras,.obra-form,.obra-partes{grid-template-columns:minmax(0,1fr)}
   .app .obra-lado{position:relative;top:0}
   .obra-cabeza{gap:.75rem}.obra-cabeza h2{font-size:1.75rem}.radar{width:6.5rem;height:6.5rem}
   .cuatro{grid-template-columns:1fr 1fr;gap:0 .6875rem}
   .horas span{margin-left:0;flex-basis:100%}
   .segmentos{justify-self:stretch}.segmentos label{flex:1}.segmentos span{padding:0 .375rem;text-align:center}
+  .app tbody tr{background:rgba(255,255,255,.6)}
 }
