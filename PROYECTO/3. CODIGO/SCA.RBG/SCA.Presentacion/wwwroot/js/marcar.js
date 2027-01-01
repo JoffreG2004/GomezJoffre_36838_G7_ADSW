@@ -10,10 +10,12 @@ const Local = {
     disponible: !!(window.crypto && crypto.subtle && window.indexedDB),
     abrir() {
         return this.bd ??= new Promise((ok, mal) => {
-            const p = indexedDB.open("sca-rbg", 1);
-            p.onupgradeneeded = () => ["claves", "datos", "cola", "conflictos"].forEach(t => p.result.createObjectStore(t));
-            p.onsuccess = () => ok(p.result);
+            const p = indexedDB.open("sca-rbg", 2);
+            // Crea solo los almacenes que falten: así se repara un dispositivo donde quedó incompleto
+            p.onupgradeneeded = () => ["claves", "datos", "cola", "conflictos"].filter(t => !p.result.objectStoreNames.contains(t)).forEach(t => p.result.createObjectStore(t));
+            p.onsuccess = () => { p.result.onversionchange = () => p.result.close(); ok(p.result); };
             p.onerror = () => mal(p.error);
+            p.onblocked = () => mal(new Error("El sistema está abierto en otra pestaña."));
         });
     },
     async pedir(tienda, modo, accion) {
@@ -85,12 +87,16 @@ async function revisarLocal(pedido, datos) {
 }
 
 // ---------------- Envío y cola ----------------
-const enviar = p => fetch("/api/marcar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
+const ESPERA = 15000;              // si el servidor no responde en 15 segundos, se trata como falta de conexión
+const enviar = p => fetch("/api/marcar", { signal: AbortSignal.timeout(ESPERA), method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(p) });
 
-async function marcar(pedido) {
+// La pantalla siempre termina con un resultado: si algo falla, lo dice en vez de quedarse en "Registrando…"
+const marcar = pedido => registrar(pedido).catch(() => mostrar(false, "No registrada", "No se pudo completar la marcación en este dispositivo. Recarga la página y vuelve a intentar."));
+async function registrar(pedido) {
     pedido.id = crypto.randomUUID?.() ?? ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
     const captura = new Date().toISOString();
-    if (Local.disponible && (await Local.todos("cola")).length > 0 && navigator.onLine) await sincronizar();     // las pendientes van primero
+    try { if (Local.disponible && (await Local.todos("cola")).length > 0 && navigator.onLine) await sincronizar(); }     // las pendientes van primero
+    catch { /* si falla el almacén del dispositivo, con conexión se marca igual */ }
     let r;
     try { r = await enviar(pedido); }
     catch {
@@ -116,7 +122,7 @@ async function sincronizar() {
     try {
         const cola = (await Local.todos("cola")).sort((a, b) => a.captura.localeCompare(b.captura));     // en el orden en que se marcaron
         if (cola.length === 0) return;
-        const cuenta = await fetch("/api/datos-locales").then(r => r.ok ? r.json() : null);
+        const cuenta = await fetch("/api/datos-locales", { signal: AbortSignal.timeout(ESPERA) }).then(r => r.ok ? r.json() : null);
         for (const p of cola.filter(x => cuenta && x.cuenta === cuenta.idCuenta)) {
             const { cuenta: _, ...pedido } = p, r = await enviar(pedido);
             if (!r.ok) break;
@@ -126,33 +132,55 @@ async function sincronizar() {
         }
         document.dispatchEvent(new CustomEvent("marcada", { detail: {} }));
     } catch { /* se intentará otra vez cuando vuelva la conexión */ }
-    finally { sincronizando = false; await pintarCola(); }
+    finally { sincronizando = false; await pintarCola().catch(() => { }); }
 }
 
 // ---------------- Cámara y ubicación (solo mientras se marca) ----------------
-let camara = null;
+let camara = null, abriendo = false;
 function cerrarCamara() {
     camara?.getTracks().forEach(t => t.stop());
     camara = null;
     if ($("lector")) $("lector").hidden = true;
 }
+const FALLAS_CAMARA = {
+    NotAllowedError: "Activa el permiso de cámara en el navegador o sube una foto del QR.",
+    NotReadableError: "Otra aplicación está usando la cámara. Ciérrala y vuelve a intentar.",
+    NotFoundError: "Este dispositivo no tiene una cámara disponible. Sube una foto del QR."
+};
 async function escanear(alLeer) {
+    if (abriendo || camara) return;                     // un segundo toque no abre otra cámara
     if (!navigator.mediaDevices?.getUserMedia) return mostrar(false, "Cámara no disponible", "El navegador solo permite la cámara con HTTPS. Abre la dirección que empieza con https:// o sube una foto del QR.");
-    try { camara = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
-    catch { return mostrar(false, "Cámara no disponible", "Activa el permiso de cámara en el navegador o sube una foto del QR."); }
-    const video = $("video"), lienzo = document.createElement("canvas"), g = lienzo.getContext("2d", { willReadFrequently: true });
-    $("lector").hidden = false;
-    video.srcObject = camara;
-    await video.play();
+    const video = $("video");
+    abriendo = true;
+    try {
+        camara = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } });
+        $("lector").hidden = false;
+        video.srcObject = camara;
+        await video.play();
+    }
+    catch (e) {
+        cerrarCamara();
+        return mostrar(false, "Cámara no disponible", FALLAS_CAMARA[e.name] ?? `No se pudo abrir la cámara (${e.name}). Vuelve a intentar o sube una foto del QR.`);
+    }
+    finally { abriendo = false; }
+    const actual = camara;
+    actual.getVideoTracks()[0].onended = () => {
+        if (camara !== actual) return;
+        cerrarCamara();
+        mostrar(false, "La cámara se apagó", "El celular cerró la cámara. Pulsa Escanear QR otra vez o sube una foto del QR.");
+    };
+    // Se lee una copia pequeña de la imagen, unas cinco veces por segundo, para no trabar el celular
+    const lienzo = document.createElement("canvas"), g = lienzo.getContext("2d", { willReadFrequently: true });
     (function leer() {
-        if (!camara) return;
+        if (camara !== actual) return;
         if (video.videoWidth) {
-            lienzo.width = video.videoWidth; lienzo.height = video.videoHeight;
-            g.drawImage(video, 0, 0);
-            const q = jsQR(g.getImageData(0, 0, lienzo.width, lienzo.height).data, lienzo.width, lienzo.height);
+            const escala = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight)), w = Math.round(video.videoWidth * escala), h = Math.round(video.videoHeight * escala);
+            if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h; }
+            g.drawImage(video, 0, 0, w, h);
+            const q = jsQR(g.getImageData(0, 0, w, h).data, w, h);
             if (q?.data) { cerrarCamara(); return alLeer(q.data); }
         }
-        requestAnimationFrame(leer);
+        setTimeout(leer, 200);
     })();
 }
 async function leerFoto(archivo, alLeer) {
@@ -207,7 +235,7 @@ async function pintarCola() {
 
 function iniciarMarcacion() {
     const conQR = token => { mostrar(null, "Registrando…", "Espera la confirmación."); return marcar({ modalidad: "qr", idObra: $("obra").value, token: token.trim() }); };
-    $("escanear")?.addEventListener("click", () => { mostrar(null, "Escaneando", "Pon el código QR del Colaborador frente a la cámara."); escanear(conQR); });
+    $("escanear")?.addEventListener("click", () => { if (camara || abriendo) return; mostrar(null, "Escaneando", "Pon el código QR del Colaborador frente a la cámara."); escanear(conQR); });
     $("detener")?.addEventListener("click", () => { cerrarCamara(); mostrar(null, "Escaneo cancelado", "La cámara se apagó."); });
     $("foto")?.addEventListener("change", e => { if (e.target.files[0]) leerFoto(e.target.files[0], conQR); e.target.value = ""; });
     $("demoQR")?.addEventListener("click", () => conQR($("demoToken").value));
@@ -225,6 +253,6 @@ function iniciarMarcacion() {
     addEventListener("pagehide", cerrarCamara);
     setInterval(() => { sincronizar(); }, 30000);
     setInterval(actualizarDatos, 600000);
-    pintarCola().then(sincronizar).then(actualizarDatos);
+    pintarCola().catch(() => { }).then(sincronizar).then(actualizarDatos);
     navigator.serviceWorker?.register("/sw.js").catch(() => { });
 }

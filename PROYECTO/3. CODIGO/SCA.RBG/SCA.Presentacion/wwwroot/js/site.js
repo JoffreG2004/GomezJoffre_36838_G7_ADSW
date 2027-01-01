@@ -49,5 +49,6 @@ actualizarBloques();
 // Al cerrar la sesión se borran del dispositivo los datos guardados para marcar sin conexión (la cola pendiente se conserva).
 document.querySelector("form[action='/Acceso/Salir']")?.addEventListener("submit", () => {
     const p = indexedDB.open("sca-rbg");
+    p.onupgradeneeded = () => p.transaction.abort();          // en este dispositivo nunca se marcó: no se crea un almacén vacío
     p.onsuccess = () => { if (p.result.objectStoreNames.contains("datos")) p.result.transaction("datos", "readwrite").objectStore("datos").clear(); };
 });
